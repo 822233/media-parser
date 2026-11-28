@@ -1315,5 +1315,65 @@
             });
         });
     </script>
+
+<script id="homepage-customizer">
+(() => {
+  const config = {{ homepage_config|tojson }};
+  const selectors = {
+    hero: 'main > section:nth-of-type(1)',
+    parser: '#parser',
+    capabilities: '#capabilities',
+    docs: '#docs',
+    faq: '#faq',
+    footer: 'footer'
+  };
+  const root = document.querySelector('main');
+  const footer = document.querySelector('footer');
+  const customNodes = {};
+  Object.entries(config.blocks || {}).forEach(([id, item]) => {
+    if (item.custom) {
+      const section = document.createElement('section');
+      section.className = 'border-t border-slate-200 bg-white';
+      section.dataset.homeCustom = id;
+      const wrap = document.createElement('div');
+      wrap.className = 'max-w-5xl mx-auto px-5 sm:px-8 py-16';
+      const title = document.createElement('h2');
+      title.className = 'text-2xl font-bold text-slate-900 mb-4';
+      title.textContent = item.title || '';
+      const body = document.createElement('p');
+      body.className = 'text-slate-600 whitespace-pre-wrap leading-7';
+      body.textContent = item.description || '';
+      wrap.append(title, body);
+      section.appendChild(wrap);
+      customNodes[id] = section;
+    }
+  });
+  (config.order || []).forEach(id => {
+    const item = (config.blocks || {})[id];
+    const node = selectors[id] ? document.querySelector(selectors[id]) : customNodes[id];
+    if (!node || !item) return;
+    node.hidden = item.enabled === false;
+    if (item.title) {
+      const heading = node.querySelector('h1, h2');
+      if (heading) heading.textContent = item.title;
+    }
+    if (item.description) {
+      const paragraph = node.querySelector('p');
+      if (paragraph) paragraph.textContent = item.description;
+    }
+    if (id === 'footer' && item.title) {
+      const label = node.querySelector('.flex.items-center.gap-3 span');
+      if (label) label.textContent = item.title;
+    }
+    if (item.custom) {
+      if (footer && footer.parentNode) footer.parentNode.insertBefore(node, footer);
+      else if (root) root.appendChild(node);
+    } else if (root && node.parentNode === root) {
+      root.appendChild(node);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
