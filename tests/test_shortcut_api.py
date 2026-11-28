@@ -1,0 +1,123 @@
+import os
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+from app import create_app
+from src.db import get_db
+
+
+class ShortcutApiTest(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.app = create_app({
+            "TESTING": True,
+            "SECRET_KEY": "test-secret",
+            "DATABASE": os.path.join(self.temp_dir.name, "test.db"),
+            "KEYDROP_API_URL": "https://keydrop.example",
+            "KEYDROP_API_TOKEN": "kd_test_token",
+            "KEYDROP_IDENTITY_SECRET": "22" * 32,
+            "KEYDROP_PRODUCT_ID": "12345678-1234-1234-1234-123456789012",
+            "SHORTCUT_TOKEN_SECRET": "33" * 32,
+        })
+        self.client = self.app.test_client()
+        self.install_id = "11111111-1111-4111-8111-111111111111"
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def activate(self, code="TEST-CARD-001", installation_id=None):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {"status": "applied"}
+        with patch("src.api.keydrop._ensure_keydrop_user", return_value="keydrop-user-1"), patch(
+            "src.api.shortcut.requests.post", return_value=response
+        ) as post:
+            result = self.client.post(
+                "/api/v1/shortcut/activate",
+                json={"code": code, "installation_id": installation_id or self.install_id},
+            )
+        return result, post
+
+    def test_activation_creates_one_user_without_default_trial_credits(self):
+        response, post = self.activate()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["succ"])
+        self.assertEqual(len(response.get_json()["data"]["access_token"]), 64)
+        self.assertEqual(post.call_count, 1)
+        with self.app.app_context():
+            db = get_db()
+            users = db.execute("SELECT id, credits, expires_at FROM users").fetchall()
+            activations = db.execute("SELECT status FROM shortcut_activations").fetchall()
+            tokens = db.execute("SELECT COUNT(*) AS n FROM shortcut_tokens").fetchone()["n"]
+        self.assertEqual(len(users), 1)
+        self.assertEqual(users[0]["credits"], 0)
+        self.assertIsNone(users[0]["expires_at"])
+        self.assertEqual(activations[0]["status"], "active")
+        self.assertEqual(tokens, 1)
+
+    def test_same_installation_retry_is_idempotent_and_does_not_redeem_twice(self):
+        first, _ = self.activate()
+        second, post = self.activate()
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(
+            first.get_json()["data"]["access_token"],
+            second.get_json()["data"]["access_token"],
+        )
+        self.assertEqual(post.call_count, 0)
+
+    def test_same_card_cannot_be_activated_on_another_installation(self):
+        first, _ = self.activate()
+        second, post = self.activate(installation_id="22222222-2222-4222-8222-222222222222")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(second.get_json()["error_code"], "CARD_ALREADY_USED")
+        self.assertEqual(post.call_count, 0)
+
+    def test_parse_requires_token_and_bound_installation(self):
+        activation, _ = self.activate()
+        token = activation.get_json()["data"]["access_token"]
+        with self.app.app_context():
+            db = get_db()
+            db.execute("UPDATE users SET credits=5")
+            db.commit()
+        from unittest.mock import patch
+        with patch("src.api.parse._execute_parse", return_value=({"succ": True}, 200)) as parse:
+            denied = self.client.post(
+                "/api/v1/shortcut/parse",
+                json={"url": "https://example.com/video"},
+                headers={"Authorization": f"Bearer {token}", "X-Shortcut-Installation": "wrong-install"},
+            )
+            allowed = self.client.post(
+                "/api/v1/shortcut/parse",
+                json={"url": "https://example.com/video"},
+                headers={"Authorization": f"Bearer {token}", "X-Shortcut-Installation": self.install_id},
+            )
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(denied.get_json()["error_code"], "SHORTCUT_INSTALLATION_MISMATCH")
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(parse.call_count, 1)
+
+    def test_revoked_token_is_rejected(self):
+        activation, _ = self.activate()
+        token = activation.get_json()["data"]["access_token"]
+        with self.app.app_context():
+            get_db().execute("UPDATE users SET credits=5")
+            get_db().commit()
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "X-Shortcut-Installation": self.install_id,
+        }
+        revoked = self.client.post("/api/v1/shortcut/revoke", headers=headers)
+        rejected = self.client.post(
+            "/api/v1/shortcut/parse",
+            json={"url": "https://example.com/video"},
+            headers=headers,
+        )
+        self.assertEqual(revoked.status_code, 200)
+        self.assertEqual(rejected.status_code, 401)
+
+
+if __name__ == "__main__":
+    unittest.main()
