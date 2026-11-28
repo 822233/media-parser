@@ -92,11 +92,11 @@ def _identity_secret_bytes():
     return secret if len(secret) == 32 else None
 
 
-def _keydrop_identity_credentials(local_user_id):
+def _keydrop_identity_credentials(local_user_id, identity_subject):
     secret = _identity_secret_bytes()
     if secret is None:
         return None
-    subject = str(int(local_user_id)).encode("ascii")
+    subject = identity_subject.encode("ascii")
     email_digest = hmac.new(secret, b"email:" + subject, hashlib.sha256).hexdigest()
     password = hmac.new(secret, b"password:" + subject, hashlib.sha256).hexdigest()
     return {
@@ -130,7 +130,20 @@ def _ensure_keydrop_user(local_user_id, base_url):
     if linked:
         return linked["keydrop_user_id"]
 
-    credentials = _keydrop_identity_credentials(local_user_id)
+    # 使用本地随机 UUID 作为不可复用的身份主体，避免用户删除后 SQLite ID 重用导致旧 Keydrop 账号被继承。
+    with transaction(immediate=True) as tx:
+        tx.execute(
+            "INSERT OR IGNORE INTO keydrop_user_identity_subjects(user_id,identity_subject,created_at) VALUES(?,?,?)",
+            (local_user_id, str(uuid.uuid4()), utcnow()),
+        )
+        identity = tx.execute(
+            "SELECT identity_subject FROM keydrop_user_identity_subjects WHERE user_id=?",
+            (local_user_id,),
+        ).fetchone()
+    if identity is None:
+        return None
+
+    credentials = _keydrop_identity_credentials(local_user_id, identity["identity_subject"])
     if credentials is None:
         return None
 
