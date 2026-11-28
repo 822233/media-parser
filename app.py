@@ -120,12 +120,16 @@ def create_app(config=None):
 
         @app.context_processor
         def inject_purchase_link():
-            user = g.get("user")
-            if not user or user["role"] == "admin":
-                return {"purchase_link": None}
             link = setting("purchase_link_url", "")
             enabled = setting("purchase_link_enabled", "0") == "1"
-            return {"purchase_link": link if enabled and is_http_url(link) else None}
+            valid_link = link if enabled and is_http_url(link) else None
+            user = g.get("user")
+            # 主页购买入口对所有访客开放；控制台侧栏仍仅向普通用户显示。
+            sidebar_link = valid_link if user and user["role"] != "admin" else None
+            return {
+                "purchase_link": sidebar_link,
+                "homepage_purchase_link": valid_link,
+            }
 
         app.register_blueprint(web_bp)
         app.register_blueprint(auth_bp)
