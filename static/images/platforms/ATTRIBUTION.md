@@ -14,7 +14,9 @@
 | 梨视频 | [App Store](https://apps.apple.com/cn/app/id1165731962) |
 | 绿洲 | [App Store](https://apps.apple.com/cn/app/id1459204896) |
 | 美拍 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-meipai.png) |
-| 配音秀 | [配音秀官方网站 Logo](https://img7.peiyinxiu.com/web/images/dubbing_logo.png?t=2) |
+| 配音秀 | [Apple App Store 官方应用图标](https://apps.apple.com/cn/app/id746925035) |
+| 番茄小说 | [Apple App Store 官方应用图标](https://apps.apple.com/cn/app/id1468454200) |
+| 得物 | [Apple App Store 官方应用图标](https://apps.apple.com/cn/app/id1012871328) |
 | 松果时刻 | [松果时刻官方网站图标](https://www.pineconemoment.com/_next/image?q=75&url=%2F_next%2Fstatic%2Fmedia%2Flogo-icon.7214a9f6.png&w=256) |
 | 皮皮搞笑 | [App Store](https://apps.apple.com/cn/app/id1423061888) |
 | 皮皮虾 | [App Store](https://apps.apple.com/cn/app/id1393912676) |
@@ -70,8 +72,8 @@
 
 ## 得物图标
 
-- 来源：[MedyMa/luci-app](https://github.com/MedyMa/luci-app/blob/main/Luci-app/luci-app-traffic/tools/icons-local/dewu.svg)。
-- 图标来源标注为 Iconify Arcticons 集合，采用 CC BY-SA 4.0；遵循署名及相同方式共享要求。
+- 当前使用 [Apple App Store 官方应用图标](https://apps.apple.com/cn/app/id1012871328)，对应应用为“得物 - 得到美好事物”，开发者为上海得物信息集团有限公司。
+- 原 dewu.svg 来自 [MedyMa/luci-app](https://github.com/MedyMa/luci-app/blob/main/Luci-app/luci-app-traffic/tools/icons-local/dewu.svg) 的 Iconify Arcticons 集合，因与当前 App Store 应用图标不一致，已停止用于平台展示；文件暂保留并遵循 CC BY-SA 4.0。
 - 许可：[Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
 
 ## 央视图标
@@ -79,12 +81,12 @@
 - 来源：[MedyMa/luci-app](https://github.com/MedyMa/luci-app/blob/main/Luci-app/luci-app-traffic/tools/icons-local/cctv.svg)。
 - 原始标识来源：[Wikimedia Commons - CCTVNewLogo cropped.svg](https://commons.wikimedia.org/wiki/File:CCTVNewLogo_cropped.svg)，页面标注为公有领域；商标权仍归中国中央电视台。
 
-## 红果短剧、红果漫剧、番茄小说与闲鱼图标
+## 红果短剧、红果漫剧与闲鱼旧版图标
 
-- 来源：[Iconify Arcticons 图标集](https://github.com/iconify/icon-sets/blob/master/json/arcticons.json)；图标标识分别为 `hongguo`、`fanqie-novel`、`xianyu`。
+- 来源：[Iconify Arcticons 图标集](https://github.com/iconify/icon-sets/blob/master/json/arcticons.json)；旧版图标标识为 `hongguo`、`fanqie-novel`、`xianyu`。
 - 上游图标集采用 CC BY-SA 4.0，遵循署名及相同方式共享要求。
 - 许可：[Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
-- 红果短剧与红果漫剧使用同一红果品牌标识；闲鱼与番茄小说分别使用各自的图标。
+- 番茄小说已改用 Apple App Store 官方应用图标；原 `fanqie-novel.svg` 保留但不再用于平台展示。红果短剧与红果漫剧仍使用同一红果品牌标识；闲鱼仍使用其对应图标。
 
 
 ## 红果短剧与闲鱼官方应用图标
