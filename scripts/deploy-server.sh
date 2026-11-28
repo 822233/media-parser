@@ -25,7 +25,7 @@ command -v docker >/dev/null 2>&1 || fail "未安装 Docker Engine。"
 docker compose version >/dev/null 2>&1 || fail "未安装 Docker Compose v2。"
 docker info >/dev/null 2>&1 || fail "Docker 服务未运行，或当前用户没有 Docker 权限。"
 
-for key in KEYDROP_API_URL KEYDROP_API_TOKEN KEYDROP_PRODUCT_ID KEYDROP_IDENTITY_SECRET KEYDROP_EXTERNAL_REWARD_SECRET; do
+for key in KEYDROP_API_URL KEYDROP_API_TOKEN KEYDROP_PRODUCT_ID KEYDROP_IDENTITY_SECRET KEYDROP_EXTERNAL_REWARD_SECRET SHORTCUT_TOKEN_SECRET; do
   value="$(read_env "$key")"
   [[ -n "$value" ]] || fail ".env 缺少必填项：$key"
 done
@@ -35,6 +35,7 @@ api_token="$(read_env KEYDROP_API_TOKEN)"
 product_id="$(read_env KEYDROP_PRODUCT_ID)"
 identity_secret="$(read_env KEYDROP_IDENTITY_SECRET)"
 reward_secret="$(read_env KEYDROP_EXTERNAL_REWARD_SECRET)"
+shortcut_secret="$(read_env SHORTCUT_TOKEN_SECRET)"
 bind_address="$(read_env WEB_BIND_ADDRESS)"
 port="$(read_env WEB_PORT)"
 
@@ -43,7 +44,9 @@ port="$(read_env WEB_PORT)"
 [[ "$product_id" =~ ^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$ ]] || fail "KEYDROP_PRODUCT_ID 必须是 UUID。"
 [[ "$identity_secret" =~ ^[a-fA-F0-9]{64}$ ]] || fail "KEYDROP_IDENTITY_SECRET 必须是 64 位十六进制密钥。"
 [[ "$reward_secret" =~ ^[a-fA-F0-9]{64}$ ]] || fail "KEYDROP_EXTERNAL_REWARD_SECRET 必须是 64 位十六进制密钥。"
+[[ "$shortcut_secret" =~ ^[a-fA-F0-9]{64}$ ]] || fail "SHORTCUT_TOKEN_SECRET 必须是 64 位十六进制密钥。"
 [[ "$identity_secret" != "$reward_secret" ]] || fail "身份派生密钥与 HMAC 回调密钥必须相互独立。"
+[[ "$shortcut_secret" != "$identity_secret" && "$shortcut_secret" != "$reward_secret" ]] || fail "快捷指令令牌密钥必须与其他密钥相互独立。"
 
 bind_address="${bind_address:-127.0.0.1}"
 port="${port:-8051}"
