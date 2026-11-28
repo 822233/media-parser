@@ -21,7 +21,7 @@ class ShortcutApiTest(unittest.TestCase):
             "SHORTCUT_TOKEN_SECRET": "33" * 32,
         })
         self.client = self.app.test_client()
-        self.install_id = "test-installation-0001"
+        self.install_id = "11111111-1111-4111-8111-111111111111"
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -69,7 +69,7 @@ class ShortcutApiTest(unittest.TestCase):
 
     def test_same_card_cannot_be_activated_on_another_installation(self):
         first, _ = self.activate()
-        second, post = self.activate(installation_id="different-installation")
+        second, post = self.activate(installation_id="22222222-2222-4222-8222-222222222222")
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 409)
         self.assertEqual(second.get_json()["error_code"], "CARD_ALREADY_USED")
