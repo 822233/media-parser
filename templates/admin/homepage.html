@@ -65,10 +65,11 @@
       card.querySelector('[data-remove]').addEventListener('click',()=>{items.splice(index,1);renderList(containerId,items,kind);});root.append(card);
     });
   }
-  document.getElementById('add-feature').addEventListener('click',()=>{state.features.push({title:'新功能',description:''});renderList('homepage-features',state.features,'feature');});
-  document.getElementById('add-faq').addEventListener('click',()=>{state.faq_items.push({question:'新问题',answer:''});renderList('homepage-faq',state.faq_items,'faq');});
+  document.getElementById('add-feature').addEventListener('click',()=>{if(state.features.length>=12){alert('最多添加 12 张能力卡片');return;}state.features.push({title:'新功能',description:''});renderList('homepage-features',state.features,'feature');});
+  document.getElementById('add-faq').addEventListener('click',()=>{if(state.faq_items.length>=30){alert('最多添加 30 条常见问题');return;}state.faq_items.push({question:'新问题',answer:''});renderList('homepage-faq',state.faq_items,'faq');});
   document.getElementById('add-custom').addEventListener('click',()=>{
     const title=document.getElementById('custom-title').value.trim(),body=document.getElementById('custom-body').value.trim();
+    if(state.order.length>=30){alert('主页最多设置 30 个区块');return;}
     if(!title){alert('请填写区块标题');return;}
     const id='custom_'+Math.random().toString(36).slice(2,12);state.blocks[id]={name:'自定义区块',title,description:body,enabled:true,custom:true};
     state.order.splice(Math.max(0,state.order.length-1),0,id);document.getElementById('custom-title').value='';document.getElementById('custom-body').value='';renderBlocks();
