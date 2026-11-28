@@ -97,7 +97,8 @@ def _keydrop_identity_credentials(local_user_id, identity_subject):
     if secret is None:
         return None
     subject = identity_subject.encode("ascii")
-    email_digest = hmac.new(secret, b"email:" + subject, hashlib.sha256).hexdigest()
+    # RFC 5321 将邮箱 local-part 限制为最多 64 个字符；保留 244 位 HMAC 熵。
+    email_digest = hmac.new(secret, b"email:" + subject, hashlib.sha256).hexdigest()[:61]
     password = hmac.new(secret, b"password:" + subject, hashlib.sha256).hexdigest()
     return {
         "name": f"Media Parser 用户 {local_user_id}",
