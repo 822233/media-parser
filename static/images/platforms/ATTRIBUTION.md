@@ -37,3 +37,15 @@
 - 来源：[goodgithubloveu/trust-my-app](https://github.com/goodgithubloveu/trust-my-app/tree/main/logo/拼多多)
 - 对应文件：`拼多多.svg`。
 - 上游仓库采用 MIT License，正文随附于 `LICENSE-TRUST-MY-APP.txt`。
+
+## 番茄小说图标
+
+- 来源：[ReyYang/yubai 品牌图标库](https://github.com/ReyYang/yubai/tree/main/docs/brand-icons/svg/fanqie.svg)。
+- 上游目录标注该图标来自 IconPark，采用 Apache License 2.0。
+- 许可证正文随附于 `LICENSE-ICONPARK-APACHE-2.0.txt`。
+
+## 腾讯元宝图标
+
+- 来源：[ReyYang/yubai 品牌图标库](https://github.com/ReyYang/yubai/tree/main/docs/brand-icons/svg/yuanbao.svg)。
+- 上游目录标注该图标来自 LobeHub Icons，采用 MIT License。
+- 许可证正文随附于 `LICENSE-LOBEHUB-MIT.txt`。
