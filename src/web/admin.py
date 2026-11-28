@@ -1,5 +1,6 @@
 import csv
 from datetime import datetime, time, timedelta, timezone
+
 import io
 from zoneinfo import ZoneInfo
 
@@ -14,6 +15,7 @@ from src.utils.proxy_manager import (
     DEFAULT_FETCH_PER_SECOND, DEFAULT_POOL_SIZE, MAX_FETCH_PER_SECOND, MAX_POOL_SIZE, PROXY_MODES,
 )
 from src.utils.table_query import paginate_memory_list, query_paginated_table
+from src.utils.url_validation import is_http_url
 
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -135,6 +137,14 @@ def settings():
 def update_settings():
     db = get_db()
     is_ajax_request = request.headers.get("X-Requested-With") == "XMLHttpRequest" or "application/json" in request.headers.get("Accept", "")
+
+    purchase_link_url = (request.form.get("purchase_link_url") or "").strip()
+    if "purchase_link_enabled_field" in request.form and purchase_link_url and not is_http_url(purchase_link_url):
+        message = "购买卡密链接格式无效，仅支持完整的 HTTP 或 HTTPS 地址"
+        if is_ajax_request:
+            return jsonify({"succ": False, "message": message}), 400
+        flash(message, "error")
+        return redirect(url_for("admin.settings"))
     if "ip_blacklist" in request.form:
         from src.api.access import get_client_ip
         from src.ip_rules import BLACKLIST_SETTING_KEY, ip_matches, parse_ip_rules
@@ -153,6 +163,12 @@ def update_settings():
         set_setting(BLACKLIST_SETTING_KEY, "\n".join(dict.fromkeys(normalized)))
     for name in ("global_api_enabled", "homepage_enabled", "demo_enabled", "registration_enabled", "api_tip_enabled"):
         set_setting(name, "1" if request.form.get(name) else "0")
+    if "purchase_link_enabled_field" in request.form:
+        set_setting("purchase_link_url", purchase_link_url)
+        set_setting(
+            "purchase_link_enabled",
+            "1" if request.form.get("purchase_link_enabled") and purchase_link_url else "0",
+        )
     set_setting("default_user_qps", _positive_int(request.form.get("default_user_qps"), 2))
     # 未配置 SMTP 时开关为 disabled、不随表单提交，此时保留原值，避免被误改为关闭
     if "email_verification_field" in request.form:
