@@ -7,7 +7,7 @@
 - Keydrop：负责卡密生成、批次管理、导出、禁用、兑换校验、兑换记录和管理后台。
 - Media Parser：继续使用现有用户、API Key、SQLite 额度与有效期；只增加兑换代理和签名权益接收接口。
 - 卡密兑换通过 Keydrop REST API 完成；Keydrop 通过 HMAC 签名回调发放权益。
-- Media Parser 用户与 Keydrop 用户必须建立服务端可信映射。Keydrop 的 `codes.redeem` 要求 `userId` 已存在于 Keydrop 用户表，不能直接使用 `mp:<Media Parser users.id>`。当前映射实现尚未完成，真实兑换暂不可用。
+- Media Parser 用户与 Keydrop 用户通过服务端自动关联。首次兑换时，Media Parser 使用独立身份密钥为本地用户生成稳定的内部邮箱和密码，通过 Keydrop 的注册/登录接口创建或恢复对应的 Keydrop 账号，并把双方 ID 映射持久化在本地 SQLite。客户端不能指定 Keydrop 用户 ID；回调只接受已保存映射中的 Keydrop 账号。
 
 Keydrop 采用 MIT 许可证，可以修改和自部署，但当前上游标记为 1.0 之前版本，正式销售前必须先完成自己的部署测试。它使用 Node.js 24、Next.js、Cloudflare Workers 和 D1；本地开发也支持本地 D1。不要把它的数据库或管理后台代码复制进本项目，优先通过官方 API 接入。
 
@@ -71,6 +71,7 @@ openssl rand -hex 32
 KEYDROP_API_URL=https://<你的-keydrop-workers-域名>
 KEYDROP_API_TOKEN=kd_你的受限API令牌
 KEYDROP_PRODUCT_ID=Keydrop商品UUID
+KEYDROP_IDENTITY_SECRET=独立生成并长期保存的64位十六进制密钥
 KEYDROP_EXTERNAL_REWARD_SECRET=与Keydrop相同的64位十六进制密钥
 ```
 
@@ -162,5 +163,6 @@ Keydrop 回调地址：
 - Keydrop 上游仍处于 1.0 之前，先在独立测试商品和测试卡密上验证。
 - 当前适配器只接受 `repeat: "add"`。
 - 卡密回调域名已指定为 `york.qd.je`，但 DNS、HTTPS 证书和公网可达性尚未验证。
-- 尚未连接真实 Keydrop 实例；此外，Media Parser 与 Keydrop 的用户身份映射尚未实现，因此当前版本不能用于真实卡密兑换。
+- 已实现自动创建/恢复 Keydrop 用户及本地双向映射；首次使用前必须配置 `KEYDROP_IDENTITY_SECRET`（32 字节随机密钥，64 位十六进制），并长期保持不变。该密钥与 API Token、HMAC 回调密钥相互独立。
+- 仍需连接真实 Keydrop 实例验证 Better Auth 注册/登录响应、真实兑换、重复提交、超时恢复及撤销流程；在完成端到端测试前，不应投入正式使用。
 - 需要在本地/CI 执行新增单元测试，再完成 Keydrop 测试环境的端到端兑换、重复提交、超时恢复、撤销和限流测试。
