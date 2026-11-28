@@ -191,6 +191,14 @@ class KeydropIntegrationTest(unittest.TestCase):
         upstream.status_code = 200
         upstream.json.return_value = {"ok": True}
         mock_post.return_value = upstream
+        # 余额耗尽且套餐到期时仍允许兑换续费卡。
+        with self.app.app_context():
+            db = get_db()
+            db.execute(
+                "UPDATE users SET credits=0, expires_at=? WHERE id=?",
+                ((datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec="seconds"), self.user_id),
+            )
+            db.commit()
 
         response = self.client.post(
             "/api/v1/redeem",
