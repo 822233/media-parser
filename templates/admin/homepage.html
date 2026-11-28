@@ -30,11 +30,36 @@
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const siteRoot=document.getElementById('homepage-site-fields');
   Object.entries(siteLabels).forEach(([key,label])=>{
-    const input=document.createElement('label');input.className='block text-xs text-slate-500';input.textContent=label;
+    const field=document.createElement('div');field.className='min-w-0';
+    const title=document.createElement('label');title.className='block text-xs text-slate-500';title.textContent=label;
     const control=document.createElement(key.includes('description')||key==='meta_description'?'textarea':'input');
     control.className='mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';control.value=state.site[key]||'';control.maxLength=key.endsWith('_url')?2048:1500;
     if(control.tagName==='TEXTAREA')control.rows=2;
-    control.addEventListener('input',()=>state.site[key]=control.value);input.append(control);siteRoot.append(input);
+    let preview=null;
+    control.addEventListener('input',()=>{state.site[key]=control.value;if(preview){preview.src=control.value;preview.hidden=!control.value;}});
+    title.append(control);field.append(title);
+    if(key==='logo_url'||key==='hero_image_url'){
+      const tools=document.createElement('div');tools.className='mt-2 flex flex-wrap items-center gap-3';
+      const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/gif';picker.className='block w-full text-xs text-slate-500';
+      const status=document.createElement('span');status.className='text-xs text-slate-500';status.textContent='支持 JPG、PNG、WebP、GIF，单张最大 5 MiB';
+      preview=document.createElement('img');preview.className='max-h-24 max-w-full rounded-lg border border-slate-200 object-contain';preview.alt=label+'预览';preview.hidden=!control.value;
+      if(control.value)preview.src=control.value;
+      picker.addEventListener('change',async()=>{
+        const file=picker.files&&picker.files[0];if(!file)return;
+        if(file.size>5*1024*1024){status.textContent='图片不能超过 5 MiB';picker.value='';return;}
+        status.textContent='正在上传…';picker.disabled=true;
+        try{
+          const body=new FormData();body.append('csrf_token','{{ csrf_token() }}');body.append('image',file);
+          const response=await fetch('{{ url_for("admin.upload_homepage_image") }}',{method:'POST',body,credentials:'same-origin',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}});
+          const result=await response.json();
+          if(!response.ok||!result.success)throw new Error(result.message||'上传失败');
+          control.value=result.url;state.site[key]=result.url;preview.src=result.url;preview.hidden=false;status.textContent='上传成功，保存并发布后生效';
+        }catch(error){status.textContent=error.message||'上传失败，请重试';}
+        finally{picker.disabled=false;picker.value='';}
+      });
+      tools.append(picker,status);field.append(tools,preview);
+    }
+    siteRoot.append(field);
   });
   const blocksRoot=document.getElementById('homepage-blocks');
   function renderBlocks(){
