@@ -45,7 +45,7 @@ _BRANDS = {
     "汽水音乐": ("qishui-music.svg", "16B8A6"),
     "最右": ("zuiyou.svg", "5F27CD"),
     "拼多多": ("pinduoduo.svg", "E32C1C"),
-    "番茄小说": ("fanqie-novel.svg", "FF4F00"),
+    "番茄小说": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dd/c7/af/ddc7af1b-7744-5b13-b7ca-d9986c9e9a78/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png", "FF4F00"),
     "腾讯元宝": ("yuanbao.svg", "00C896"),
     "央视": ("cctv.svg", "1F2937"),
     "得物": ("dewu.svg", "8B98A5"),
