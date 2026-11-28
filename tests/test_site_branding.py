@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from app import create_app
-from src.db import set_setting
+from src.db import get_db, set_setting
 from src.web.views import DEFAULT_HOMEPAGE_CONFIG
 
 
@@ -21,6 +21,7 @@ class SiteBrandingTest(unittest.TestCase):
             config["site"]["brand_text"] = "示例媒体平台"
             config["site"]["logo_url"] = "/static/test-brand-logo.png"
             set_setting("homepage_content_config", json.dumps(config, ensure_ascii=False))
+            get_db().commit()
 
     def tearDown(self):
         self.temp_dir.cleanup()
