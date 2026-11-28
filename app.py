@@ -62,6 +62,7 @@ def create_app(config=None):
     ).strip().lower() in {'1', 'true', 'yes', 'on'}
     app.config['KEYDROP_EXTERNAL_REWARD_SECRET'] = os.getenv('KEYDROP_EXTERNAL_REWARD_SECRET', '').strip()
     app.config['KEYDROP_API_URL'] = os.getenv('KEYDROP_API_URL', '').strip()
+    app.config['KEYDROP_IDENTITY_SECRET'] = os.getenv('KEYDROP_IDENTITY_SECRET', '').strip()
     app.config['KEYDROP_API_TOKEN'] = os.getenv('KEYDROP_API_TOKEN', '').strip()
     app.config['KEYDROP_PRODUCT_ID'] = os.getenv('KEYDROP_PRODUCT_ID', '').strip()
     app.config.update(load_smtp_config())
