@@ -28,6 +28,8 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         self.assertTrue(platforms)
         self.assertIn('id="supported-platform-list"', html)
         self.assertIn('class="hero-copy-sticky"', html)
+        self.assertIn("top:calc(50% + 2rem)", html)
+        self.assertIn("transform:translateY(-50%)", html)
         self.assertIn(f"支持 {len(platforms)} 个内容平台", html)
         for platform in platforms:
             self.assertIn(platform["name"], html)
