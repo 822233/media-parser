@@ -18,7 +18,7 @@ from flask import Blueprint, current_app, jsonify, request
 from urllib.parse import urlparse, urlunparse
 
 from src.api.access import authenticate_api_key, consume_rate_limit
-from src.db import get_db, transaction, utcnow
+from src.db import transaction, utcnow
 
 
 bp = Blueprint("keydrop", __name__)
@@ -72,7 +72,10 @@ def _verify_signature(raw_body):
 def _parse_datetime(value):
     if not value:
         return None
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
+        return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
@@ -311,6 +314,10 @@ def redeem_card():
     if current_app.config.get("API_ONLY"):
         return jsonify({"succ": False, "error_code": "BILLING_AUTH_REQUIRED", "message": "纯 API 模式不允许执行卡密兑换"}), 503
 
+    authorization = request.headers.get("Authorization", "")
+    if not authorization.lower().startswith("bearer "):
+        return jsonify({"succ": False, "error_code": "API_KEY_REQUIRED", "message": "请在 Authorization 请求头中提供 API Key"}), 401
+
     access, error = authenticate_api_key()
     if error:
         status, message, code = error
@@ -379,7 +386,12 @@ def redeem_card():
     except ValueError:
         result = {}
 
-    if response.status_code == 200 and isinstance(result, dict) and not result.get("error"):
+    if (
+        response.status_code == 200
+        and isinstance(result, dict)
+        and not result.get("error")
+        and result.get("status") != "rejected"
+    ):
         return jsonify({
             "succ": True,
             "message": "卡密兑换成功",
