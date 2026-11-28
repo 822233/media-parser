@@ -32,11 +32,15 @@ def get_homepage_config():
         config["order"] = [key for key in config.get("order", []) if key in allowed or key in custom_ids]
         for key in allowed:
             config["blocks"].setdefault(key, DEFAULT_HOMEPAGE_CONFIG["blocks"][key].copy())
-        for key, value in config["blocks"].items():
-            if key in allowed or key in custom_ids:
-                value["enabled"] = bool(value.get("enabled", True))
-                value["title"] = str(value.get("title", ""))[:200]
-                value["description"] = str(value.get("description", ""))[:3000]
+        for key, value in list(config["blocks"].items()):
+            if key not in allowed and key not in custom_ids:
+                continue
+            if not isinstance(value, dict):
+                config["blocks"][key] = DEFAULT_HOMEPAGE_CONFIG["blocks"].get(key, {}).copy()
+                value = config["blocks"][key]
+            value["enabled"] = bool(value.get("enabled", True))
+            value["title"] = str(value.get("title", ""))[:200]
+            value["description"] = str(value.get("description", ""))[:3000]
         return config
     except (TypeError, ValueError, json.JSONDecodeError):
         return json.loads(json.dumps(DEFAULT_HOMEPAGE_CONFIG))
