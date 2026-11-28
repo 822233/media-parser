@@ -6,7 +6,10 @@
   <div><h1 class="text-xl font-bold text-slate-900">主页装修</h1><p class="text-sm text-slate-500 mt-1">可编辑首页文字、导航、按钮链接、Logo、能力卡片和 FAQ；支持区块排序、隐藏及自定义文字区块。保存后立即生效。</p></div>
   <form method="post" id="homepage-builder-form" class="space-y-5">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="homepage_config" id="homepage-config">
-    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><h2 class="font-semibold text-slate-900">网站基础信息与导航</h2><div id="homepage-site-fields" class="grid md:grid-cols-2 gap-3"></div></section>
+    <section class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/70 p-5 md:p-6 space-y-4 shadow-sm">
+      <div class="flex items-start gap-3"><div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white text-lg">✦</div><div><h2 class="font-semibold text-slate-900">全站品牌与基础信息</h2><p class="mt-1 text-sm text-slate-600">品牌名称和 Logo 由全站共用：修改一次，即同步到主页、登录、注册、初始化页面及控制台导航与浏览器标题。</p></div></div>
+      <div id="homepage-site-fields" class="grid md:grid-cols-2 gap-3"></div>
+    </section>
     <div id="homepage-blocks" class="space-y-3"></div>
     <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><div class="flex items-center justify-between"><h2 class="font-semibold text-slate-900">平台能力卡片</h2><button type="button" id="add-feature" class="text-sm text-indigo-600">添加卡片</button></div><div id="homepage-features" class="space-y-3"></div></section>
     <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><div class="flex items-center justify-between"><h2 class="font-semibold text-slate-900">常见问题（FAQ）</h2><button type="button" id="add-faq" class="text-sm text-indigo-600">添加问答</button></div><div id="homepage-faq" class="space-y-3"></div></section>
@@ -19,7 +22,7 @@
   const state=JSON.parse(JSON.stringify({{ homepage_config|tojson }}));
   const labels={hero:'首屏主视觉',parser:'在线解析区',capabilities:'平台能力区',docs:'API 接入说明',faq:'常见问题',footer:'页脚'};
   const siteLabels={
-    page_title:'浏览器标题',meta_description:'搜索摘要',brand_text:'品牌文字',logo_url:'Logo 图片地址',hero_image_url:'首屏图片地址（可选）',hero_image_alt:'首屏图片说明',
+    page_title:'浏览器标题',meta_description:'搜索摘要',brand_text:'全站品牌名称（统一）',logo_url:'Logo 图片地址',hero_image_url:'首屏图片地址（可选）',hero_image_alt:'首屏图片说明',
     nav_parser:'导航：在线解析',nav_capabilities:'导航：平台能力',nav_docs:'导航：接入示例',nav_faq:'导航：常见问题',login_text:'登录按钮文字',register_text:'注册按钮文字',
     hero_title:'首屏主标题',hero_description:'首屏介绍文字',hero_bullet_1:'首屏卖点一',hero_bullet_2:'首屏卖点二',hero_bullet_3:'首屏卖点三',hero_code_title:'首屏代码卡片标题',hero_primary_text:'首屏主按钮文字',hero_primary_url:'首屏主按钮链接',hero_secondary_text:'首屏次按钮文字',hero_secondary_url:'首屏次按钮链接',
     parser_eyebrow:'解析区小标题',parser_title:'解析区标题',parser_description:'解析区介绍',parser_input_placeholder:'分享链接输入提示',parser_parse_button:'解析按钮文字',parser_paste_button:'粘贴按钮文字',parser_clear_button:'清空按钮文字',parser_login_title:'登录引导标题',parser_login_description:'登录引导介绍',parser_login_button:'登录引导按钮',parser_disabled_title:'暂停提示标题',parser_disabled_description:'暂停提示介绍',parser_disabled_button:'暂停提示按钮',
