@@ -34,7 +34,7 @@
         .hero-action-secondary:hover{border-color:#a5b4fc;color:#4f46e5;background:#f8faff}
         .hero-bullets{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem;margin-top:2rem;font-size:.875rem;line-height:1.7;color:#64748b}
         .platform-icon-box{position:relative;display:grid;width:2.875rem;height:2.875rem;flex:0 0 2.875rem;place-items:center;overflow:hidden;border:1px solid #e2e8f0;border-radius:.875rem;background:#fff}
-        .platform-icon-image{display:block;width:1.9rem;height:1.9rem;object-fit:contain}
+        .platform-icon-image{display:block;width:1.9rem;height:1.9rem;object-fit:contain}.platform-icon-image-remote{object-fit:cover}
         .platform-monogram{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:inherit;background:var(--platform-color,#64748b);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:0}
         .platform-monogram[hidden]{display:none}
         @media (min-width:1024px) and (min-height:640px){
@@ -136,7 +136,7 @@
                         <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 sm:py-3.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
                             <div class="platform-icon-box transition group-hover:scale-105" style="--platform-color: {{ platform.color }}">
                                 {% if platform.logo_path %}
-                                <img src="{{ url_for('static', filename=platform.logo_path) }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" class="platform-icon-image" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                <img src="{{ platform.logo_path if platform.logo_path.startswith('https://') else url_for('static', filename=platform.logo_path) }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="platform-icon-image{% if platform.logo_path.startswith('https://') %} platform-icon-image-remote{% endif %}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
                                 <span class="platform-monogram" hidden>{{ platform.monogram }}</span>
                                 {% else %}
                                 <span class="platform-monogram">{{ platform.monogram }}</span>

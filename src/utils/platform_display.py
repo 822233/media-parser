@@ -3,9 +3,7 @@
 from src.parser_factory import ParserFactory
 
 
-# 图标均由项目静态目录提供，不依赖第三方 CDN。
-# 已核实的品牌标志使用对应素材；无可靠官方图形素材的平台使用项目原创文字型 SVG 标识。
-# 文字型标识用于界面识别，不冒充平台官方商标图形。
+# 平台品牌图标优先使用 App Store 图标或可核实的品牌标志；远程来源均记录在 ATTRIBUTION.md。
 _BRANDS = {
     "小红书": ("xiaohongshu.svg", "FF2442"),
     "抖音": ("douyin.svg", "161823"),
@@ -54,23 +52,23 @@ _BRANDS = {
     "红果短剧": ("hongguo.svg", "FF4F4F"),
     "红果漫剧": ("hongguo.svg", "FF4F4F"),
     "闲鱼": ("xianyu.svg", "FEE50F"),
-    "星绘AI": ("xinghui-ai.svg", "7158E2"),
-    "好看视频": ("haokan-video.svg", "246BCE"),
-    "快影": ("kuaijing.svg", "16A6A0"),
-    "梨视频": ("pear-video.svg", "F5A623"),
-    "绿洲": ("oasis.svg", "38A879"),
-    "美拍": ("meipai.svg", "F05A9D"),
-    "配音秀": ("peiyinxiu.svg", "7657C8"),
-    "松果时刻": ("pinecone-moment.svg", "D18A35"),
-    "皮皮搞笑": ("pipigaoxiao.svg", "F07835"),
-    "皮皮虾": ("pipixia.svg", "F18A2A"),
-    "全民K歌": ("quanmin-kge.svg", "22A6D5"),
-    "Soul": ("soul.svg", "101010"),
-    "腾讯频道": ("tencent-channel.svg", "1686E8"),
-    "微视": ("weishi.svg", "F34F65"),
-    "小云雀AI": ("xiaoyunque-ai.svg", "3B73D9"),
-    "新片场": ("xinpianchang.svg", "222222"),
-    "央视频": ("yangshipin.svg", "D92B32"),
+    "星绘AI": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d2/78/e6/d278e6cc-c337-60c5-a3aa-233f94f2e6fc/AppIcon-0-0-1x_U007ephone-0-11-0-0-85-220.png/1200x630wa.png", "7158E2"),
+    "好看视频": ("https://raw.githubusercontent.com/cherry2401/tai-video/main/public/icon/haokan.png", "246BCE"),
+    "快影": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/fb/91/8a/fb918af8-3d76-d6f2-d276-993423fdfbbb/Placeholder.mill/1200x630wa.jpg", "16A6A0"),
+    "梨视频": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/b6/fe/6bb6fe1d-c9ae-46f8-65f3-13ee715311e4/AppIcon-0-0-1x_U007emarketing-0-6-0-0-85-220.png/1200x630wa.png", "F5A623"),
+    "绿洲": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/5b/b0/345bb010-ff63-1723-9ddb-d3166cbf1e11/AppIcon-0-0-1x_U007emarketing-0-3-0-0-85-220.png/1200x630wa.png", "38A879"),
+    "美拍": ("https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-meipai.png", "F05A9D"),
+    "配音秀": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1f/c0/cd/1fc0cdde-b15d-707b-dea4-e35a37fe76bb/Placeholder.mill/1200x630wa.jpg", "7657C8"),
+    "松果时刻": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/18/15/ba/1815bab4-b4f4-1751-bfab-2b9f3a61f50c/Placeholder.mill/1200x630wa.jpg", "D18A35"),
+    "皮皮搞笑": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/51/1d/2a/511d2acb-d927-b4e2-a910-f5983162323d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1200x630wa.png", "F07835"),
+    "皮皮虾": ("https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c8/f7/2f/c8f72f74-2e4c-8a19-a4c1-2bc5f287537e/AppIcon-0-0-1x_U007emarketing-0-0-0-6-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png", "F18A2A"),
+    "全民K歌": ("https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/af/0a/87/af0a8709-c8a6-094a-830c-8cc0842f9a18/AppIcon-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png", "22A6D5"),
+    "Soul": ("https://is5-ssl.mzstatic.com/image/thumb/Purple112/v4/08/dc/4d/08dc4dd6-e956-7e0a-2009-55922c93fdd7/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png", "101010"),
+    "腾讯频道": ("https://upload.wikimedia.org/wikipedia/commons/9/91/QQ%E9%A2%91%E9%81%93Logo.svg", "1686E8"),
+    "微视": ("https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-microview.png", "F34F65"),
+    "小云雀AI": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ac/a8/ce/aca8ceb5-de67-8ef9-6e02-e712b3ae6879/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/1200x630wa.png", "3B73D9"),
+    "新片场": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/38/53/a7/3853a7af-fe40-6a33-8008-a71912cc467e/Placeholder.mill/1200x630wa.jpg", "222222"),
+    "央视频": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/68/19/62/68196204-7949-8e89-866b-84f23eeb4210/AppIcon-1x_U007emarketing-0-8-0-0-sRGB-85-220-0.png/1200x630wa.png", "D92B32"),
 }
 
 
@@ -93,7 +91,7 @@ def platform_display_info(name):
     color = "64748B"
     if brand:
         filename, color = brand
-        logo_path = f"images/platforms/{filename}"
+        logo_path = filename if filename.startswith("https://") else f"images/platforms/{filename}"
 
     return {
         "name": label,

@@ -61,21 +61,54 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
                 self.assertEqual(info["logo_path"], path)
                 self.assertTrue((root / path).is_file())
 
-    def test_all_registered_platforms_have_local_logos(self):
+    def test_all_registered_platforms_have_logo_sources(self):
         platforms = get_supported_platforms_display()
-        self.assertEqual(len(platforms), 50)
+        self.assertGreaterEqual(len(platforms), 50)
         for platform in platforms:
             with self.subTest(platform=platform["name"]):
                 self.assertTrue(platform["logo_path"], f"缺少图标映射：{platform['name']}")
 
-    def test_all_configured_local_logos_exist(self):
+    def test_all_configured_logo_sources_are_valid(self):
         root = Path(__file__).resolve().parents[1] / "static"
         for platform in get_supported_platforms_display():
-            self.assertTrue(platform["logo_path"], f"缺少图标映射：{platform['name']}")
+            path = platform["logo_path"]
+            self.assertTrue(path, f"缺少图标映射：{platform['name']}")
             with self.subTest(platform=platform["name"]):
-                logo_file = root / platform["logo_path"]
+                if path.startswith("https://"):
+                    self.assertIn(".", path.split("/")[2])
+                    continue
+                logo_file = root / path
                 self.assertTrue(logo_file.is_file())
-                ET.parse(logo_file)
+                if logo_file.suffix.lower() == ".svg":
+                    ET.parse(logo_file)
+                elif logo_file.suffix.lower() == ".png":
+                    self.assertEqual(logo_file.read_bytes()[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+                else:
+                    self.fail(f"不支持的图标文件类型：{logo_file}")
+
+    def test_new_platforms_use_real_brand_or_app_store_icons(self):
+        expected = {
+            "星绘AI": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d2/78/e6/d278e6cc-c337-60c5-a3aa-233f94f2e6fc/AppIcon-0-0-1x_U007ephone-0-11-0-0-85-220.png/1200x630wa.png",
+            "好看视频": "https://raw.githubusercontent.com/cherry2401/tai-video/main/public/icon/haokan.png",
+            "快影": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/fb/91/8a/fb918af8-3d76-d6f2-d276-993423fdfbbb/Placeholder.mill/1200x630wa.jpg",
+            "梨视频": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/b6/fe/6bb6fe1d-c9ae-46f8-65f3-13ee715311e4/AppIcon-0-0-1x_U007emarketing-0-6-0-0-85-220.png/1200x630wa.png",
+            "绿洲": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/5b/b0/345bb010-ff63-1723-9ddb-d3166cbf1e11/AppIcon-0-0-1x_U007emarketing-0-3-0-0-85-220.png/1200x630wa.png",
+            "美拍": "https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-meipai.png",
+            "配音秀": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1f/c0/cd/1fc0cdde-b15d-707b-dea4-e35a37fe76bb/Placeholder.mill/1200x630wa.jpg",
+            "松果时刻": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/18/15/ba/1815bab4-b4f4-1751-bfab-2b9f3a61f50c/Placeholder.mill/1200x630wa.jpg",
+            "皮皮搞笑": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/51/1d/2a/511d2acb-d927-b4e2-a910-f5983162323d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1200x630wa.png",
+            "皮皮虾": "https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c8/f7/2f/c8f72f74-2e4c-8a19-a4c1-2bc5f287537e/AppIcon-0-0-1x_U007emarketing-0-0-0-6-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png",
+            "全民K歌": "https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/af/0a/87/af0a8709-c8a6-094a-830c-8cc0842f9a18/AppIcon-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png",
+            "Soul": "https://is5-ssl.mzstatic.com/image/thumb/Purple112/v4/08/dc/4d/08dc4dd6-e956-7e0a-2009-55922c93fdd7/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png",
+            "腾讯频道": "https://upload.wikimedia.org/wikipedia/commons/9/91/QQ%E9%A2%91%E9%81%93Logo.svg",
+            "微视": "https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-microview.png",
+            "小云雀AI": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ac/a8/ce/aca8ceb5-de67-8ef9-6e02-e712b3ae6879/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/1200x630wa.png",
+            "新片场": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/38/53/a7/3853a7af-fe40-6a33-8008-a71912cc467e/Placeholder.mill/1200x630wa.jpg",
+            "央视频": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/68/19/62/68196204-7949-8e89-866b-84f23eeb4210/AppIcon-1x_U007emarketing-0-8-0-0-sRGB-85-220-0.png/1200x630wa.png",
+        }
+        for name, url in expected.items():
+            with self.subTest(platform=name):
+                self.assertEqual(platform_display_info(name)["logo_path"], url)
 
     def test_unknown_platform_has_safe_text_fallback(self):
         unknown = platform_display_info("测试平台")

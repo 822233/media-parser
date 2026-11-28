@@ -2,17 +2,31 @@
 
 本目录中的图标用于识别解析器支持的平台。品牌名称、标志和商标权利归各自权利人所有。本项目与这些平台不存在官方关联或背书关系。
 
-## 本项目原创文字型 SVG 标识
+## 新增平台真实图标来源
 
-以下 17 个平台暂未找到来源和授权信息均可核实的官方品牌图形。本项目为保证平台列表图标完整，制作了简洁的文字型 SVG 标识，使用平台名称或简称及独立配色：
+以下平台改用对应 App Store 应用图标或可核实的平台标志，不再使用项目原创文字 SVG：
 
-- 星绘 AI、好看视频、快影、梨视频、绿洲、美拍、配音秀
-- 松果时刻、皮皮搞笑、皮皮虾、全民 K 歌、Soul、腾讯频道
-- 微视、小云雀 AI、新片场、央视频
+| 平台 | 图标来源 |
+|---|---|
+| 星绘 AI | [App Store](https://apps.apple.com/cn/app/id6475072892) |
+| 好看视频 | [tai-video 平台图标素材](https://github.com/cherry2401/tai-video/blob/main/public/icon/haokan.png) |
+| 快影 | [App Store](https://apps.apple.com/cn/app/id1195860596) |
+| 梨视频 | [App Store](https://apps.apple.com/cn/app/id1165731962) |
+| 绿洲 | [App Store](https://apps.apple.com/cn/app/id1459204896) |
+| 美拍 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-meipai.png) |
+| 配音秀 | [App Store](https://apps.apple.com/cn/app/id746925035) |
+| 松果时刻 | [App Store](https://apps.apple.com/cn/app/id6749265472) |
+| 皮皮搞笑 | [App Store](https://apps.apple.com/cn/app/id1423061888) |
+| 皮皮虾 | [App Store](https://apps.apple.com/cn/app/id1393912676) |
+| 全民 K 歌 | [App Store](https://apps.apple.com/cn/app/id910513149) |
+| Soul | [App Store](https://apps.apple.com/jp/app/id1472322409) |
+| 腾讯频道 | [Wikimedia Commons - QQ频道 Logo](https://commons.wikimedia.org/wiki/File:QQ频道Logo.svg)，作者 Huangsijun17，CC BY-SA 4.0 |
+| 微视 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-microview.png) |
+| 小云雀 AI | [App Store](https://apps.apple.com/cn/app/id6746231056) |
+| 新片场 | [App Store](https://apps.apple.com/cn/app/id1383153382) |
+| 央视频 | [App Store](https://apps.apple.com/cn/app/id1479814602) |
 
-这些图形是界面识别用的原创文字标识，不是平台官方 Logo，也不代表获得品牌方授权或认可；不从第三方复制商标图形。
-
-## SVGLOGO 图标
+App Store 图标直接引用 Apple 提供的应用图标资源，商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。## SVGLOGO 图标
 
 以下图标来自 [HeyHuazi/SVGLOGO](https://github.com/HeyHuazi/SVGLOGO)，上游仓库采用 MIT License：
 
