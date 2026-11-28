@@ -1307,7 +1307,7 @@
   }
   if(config.site&&config.site.hero_image_url){
     const code=document.querySelector('[data-home-hero-code]');
-    if(code){const image=document.createElement('img');image.src=safeUrl(config.site.hero_image_url);image.alt=config.site.hero_image_alt||'';image.className='w-full h-auto max-h-[520px] object-contain rounded-2xl border border-slate-200 bg-white shadow-xl';code.hidden=true;code.parentNode.append(image);}
+    if(code){const image=document.createElement('img');image.src=safeUrl(config.site.hero_image_url);image.alt=config.site.hero_image_alt||'';image.referrerPolicy='no-referrer';image.className='w-full h-auto max-h-[520px] object-contain rounded-2xl border border-slate-200 bg-white shadow-xl';code.hidden=true;code.parentNode.append(image);}
   }
   const featureRoot=document.getElementById('homepage-feature-list');
   if(featureRoot){
