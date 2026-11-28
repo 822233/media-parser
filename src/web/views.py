@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from flask import Blueprint, redirect, render_template, session, url_for
 from src.db import get_db, setting
-from src.parser_factory import ParserFactory
+from src.utils.platform_display import get_supported_platforms_display
 
 bp = Blueprint('web', __name__)
 
@@ -181,5 +181,5 @@ def index():
         demo_enabled=demo_enabled,
         parser_enabled=api_enabled and demo_enabled,
         homepage_config=get_homepage_config(),
-        supported_platforms=ParserFactory.get_supported_platforms(),
+        supported_platforms=get_supported_platforms_display(),
     )

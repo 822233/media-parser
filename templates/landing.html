@@ -289,9 +289,19 @@
                     </div>
                     <span class="rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-xs font-semibold text-brand">持续扩展</span>
                 </div>
-                <div id="supported-platform-list" class="flex flex-wrap gap-2">
+                <div id="supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4">
                     {% for platform in supported_platforms %}
-                    <span class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm">{{ platform }}</span>
+                    <article class="group flex min-w-0 flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-2 py-4 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
+                        <div class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 text-sm font-bold text-slate-600 transition group-hover:scale-105">
+                            {% if platform.logo_url %}
+                            <img src="{{ platform.logo_url }}" alt="{{ platform.name }} 图标" loading="lazy" referrerpolicy="no-referrer" class="h-7 w-7 object-contain" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')">
+                            <span class="hidden">{{ platform.monogram }}</span>
+                            {% else %}
+                            <span>{{ platform.monogram }}</span>
+                            {% endif %}
+                        </div>
+                        <span class="max-w-full truncate text-center text-xs sm:text-sm font-semibold text-slate-700">{{ platform.name }}</span>
+                    </article>
                     {% endfor %}
                 </div>
             </div>
