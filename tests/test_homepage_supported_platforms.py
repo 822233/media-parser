@@ -149,6 +149,22 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         portal_template = (Path(__file__).resolve().parents[1] / "templates/portal/parse.html").read_text(encoding="utf-8")
         self.assertIn("platform.logo_variant == 'wide'", portal_template)
 
+    def test_logged_in_parse_platform_icons_use_homepage_sizing_rules(self):
+        template = (
+            Path(__file__).resolve().parents[1]
+            / "templates/portal/parse.html"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn(".console-platform-icon-box", template)
+        self.assertIn("width:2.875rem;height:2.875rem", template)
+        self.assertIn(".console-platform-icon-image", template)
+        self.assertIn("width:2.25rem;height:2.25rem", template)
+        self.assertIn(".console-platform-icon-image-wide", template)
+        self.assertIn("object-fit:contain", template)
+        self.assertIn('loading="eager"', template)
+        self.assertIn(".console-platform-icon-image[hidden]", template)
+        self.assertIn("platform.logo_variant == 'wide'", template)
+
     def test_unknown_platform_has_safe_text_fallback(self):
         unknown = platform_display_info("测试平台")
         self.assertEqual(unknown["logo_path"], "")
