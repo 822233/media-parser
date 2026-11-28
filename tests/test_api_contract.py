@@ -22,7 +22,7 @@ class ApiContractTest(unittest.TestCase):
         self.assertIn("多平台媒体解析", response.get_data(as_text=True))
         self.assertNotIn("navGithubStars", response.get_data(as_text=True))
         self.assertNotIn("api.github.com/repos/ucmao/media-parser", response.get_data(as_text=True))
-        self.assertIn("开源自部署", response.get_data(as_text=True))
+        self.assertNotIn("开源自部署", response.get_data(as_text=True))
         self.assertNotIn("套餐资费", response.get_data(as_text=True))
         self.assertNotIn("SLA 99.9%", response.get_data(as_text=True))
         self.assertNotIn("绝对保证", response.get_data(as_text=True))
