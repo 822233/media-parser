@@ -85,3 +85,10 @@
 - 上游图标集采用 CC BY-SA 4.0，遵循署名及相同方式共享要求。
 - 许可：[Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
 - 红果短剧与红果漫剧使用同一红果品牌标识；闲鱼与番茄小说分别使用各自的图标。
+
+
+## 红果短剧与闲鱼官方应用图标
+
+- 红果短剧、红果漫剧：使用 Apple App Store 官方应用图标，应用页面：https://apps.apple.com/cn/app/id6451407032。
+- 闲鱼：使用 Apple App Store 官方应用图标，应用页面：https://apps.apple.com/cn/app/id510909506。
+- 图标图片由 Apple CDN 提供，商标及图像版权归各自权利人所有，仅用于识别对应解析平台。
