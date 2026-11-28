@@ -65,7 +65,7 @@ _BRANDS = {
     "全民K歌": ("https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/af/0a/87/af0a8709-c8a6-094a-830c-8cc0842f9a18/AppIcon-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/512x512bb.png", "22A6D5"),
     "Soul": ("https://is5-ssl.mzstatic.com/image/thumb/Purple112/v4/08/dc/4d/08dc4dd6-e956-7e0a-2009-55922c93fdd7/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/512x512bb.png", "101010"),
     "腾讯频道": ("https://upload.wikimedia.org/wikipedia/commons/9/91/QQ%E9%A2%91%E9%81%93Logo.svg", "1686E8"),
-    "微视": ("https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-microview.png", "F34F65"),
+    "微视": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4f/e3/ab/4fe3ab3b-95ae-6c4f-1a1a-7bfb9738ed3a/AppIcon-0-0-1x_U007emarketing-0-7-0-0-sRGB-85-220.png/1200x630wa.png", "111111"),
     "小云雀AI": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ac/a8/ce/aca8ceb5-de67-8ef9-6e02-e712b3ae6879/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/512x512bb.png", "3B73D9"),
     "新片场": ("https://play-lh.googleusercontent.com/udQZA7C5CWqe57shGZdjL34Q3QKir4-gvie9pXR1sLC1e5uO9d_9gXTvzipN1KzlP3Ty43GggbKohXnePyCy=w512", "222222"),
     "央视频": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/68/19/62/68196204-7949-8e89-866b-84f23eeb4210/AppIcon-1x_U007emarketing-0-8-0-0-sRGB-85-220-0.png/512x512bb.png", "D92B32"),
