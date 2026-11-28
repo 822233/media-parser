@@ -10,12 +10,12 @@
 |---|---|
 | 星绘 AI | [App Store](https://apps.apple.com/cn/app/id6475072892) |
 | 好看视频 | [tai-video 平台图标素材](https://github.com/cherry2401/tai-video/blob/main/public/icon/haokan.png) |
-| 快影 | [App Store](https://apps.apple.com/cn/app/id1195860596) |
+| 快影 | [App Store](https://apps.apple.com/cn/app/id1195860596)（暂未取得可直接使用的真实图标资源，保留文字标识，不使用占位图片） |
 | 梨视频 | [App Store](https://apps.apple.com/cn/app/id1165731962) |
 | 绿洲 | [App Store](https://apps.apple.com/cn/app/id1459204896) |
 | 美拍 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-meipai.png) |
-| 配音秀 | [App Store](https://apps.apple.com/cn/app/id746925035) |
-| 松果时刻 | [App Store](https://apps.apple.com/cn/app/id6749265472) |
+| 配音秀 | [配音秀官方网站 Logo](https://img7.peiyinxiu.com/web/images/dubbing_logo.png?t=2) |
+| 松果时刻 | [松果时刻官方网站图标](https://www.pineconemoment.com/) |
 | 皮皮搞笑 | [App Store](https://apps.apple.com/cn/app/id1423061888) |
 | 皮皮虾 | [App Store](https://apps.apple.com/cn/app/id1393912676) |
 | 全民 K 歌 | [App Store](https://apps.apple.com/cn/app/id910513149) |
@@ -23,10 +23,10 @@
 | 腾讯频道 | [Wikimedia Commons - QQ频道 Logo](https://commons.wikimedia.org/wiki/File:QQ频道Logo.svg)，作者 Huangsijun17，CC BY-SA 4.0 |
 | 微视 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-microview.png) |
 | 小云雀 AI | [App Store](https://apps.apple.com/cn/app/id6746231056) |
-| 新片场 | [App Store](https://apps.apple.com/cn/app/id1383153382) |
+| 新片场 | [Google Play 官方应用图标](https://play.google.com/store/apps/details?id=com.xinpianchang.newstudios) |
 | 央视频 | [App Store](https://apps.apple.com/cn/app/id1479814602) |
 
-App Store 图标直接引用 Apple 提供的应用图标资源，商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。## SVGLOGO 图标
+官方平台图标直接引用其官方网站或官方应用商店提供的图像资源；商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。快影暂时没有可核实的直接图标资源，因此使用文字兜底，不以占位图片冒充真实 Logo。## SVGLOGO 图标
 
 以下图标来自 [HeyHuazi/SVGLOGO](https://github.com/HeyHuazi/SVGLOGO)，上游仓库采用 MIT License：
 
