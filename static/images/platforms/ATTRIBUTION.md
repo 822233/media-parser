@@ -60,3 +60,10 @@
 
 - 来源：[MedyMa/luci-app](https://github.com/MedyMa/luci-app/blob/main/Luci-app/luci-app-traffic/tools/icons-local/cctv.svg)。
 - 原始标识来源：[Wikimedia Commons - CCTVNewLogo cropped.svg](https://commons.wikimedia.org/wiki/File:CCTVNewLogo_cropped.svg)，页面标注为公有领域；商标权仍归中国中央电视台。
+
+## 红果短剧、红果漫剧、番茄小说与闲鱼图标
+
+- 来源：[Iconify Arcticons 图标集](https://github.com/iconify/icon-sets/blob/master/json/arcticons.json)；图标标识分别为 `hongguo`、`fanqie-novel`、`xianyu`。
+- 上游图标集采用 CC BY-SA 4.0，遵循署名及相同方式共享要求。
+- 许可：[Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
+- 红果短剧与红果漫剧使用同一红果品牌标识；闲鱼与番茄小说分别使用各自的图标。
