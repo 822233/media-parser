@@ -7,7 +7,7 @@ from flask_cors import CORS
 from src.api.parse import bp as api_bp
 from src.api.keydrop import bp as keydrop_bp, api_bp as keydrop_api_bp
 from src.api.shortcut import bp as shortcut_bp, init_shortcut_schema
-from src.web.views import bp as web_bp
+from src.web.views import bp as web_bp, get_homepage_config
 from src.auth import bp as auth_bp, register_template_helpers
 from src.web.portal import bp as portal_bp
 from src.web.admin import bp as admin_bp
@@ -107,6 +107,16 @@ def create_app(config=None):
     app.register_blueprint(shortcut_bp, url_prefix='/api')
     if not app.config.get('API_ONLY'):
         register_template_helpers(app)
+
+        @app.context_processor
+        def inject_site_branding():
+            site = get_homepage_config().get("site", {})
+            return {
+                "site_branding": {
+                    "brand_text": site.get("brand_text") or "Media Parser API",
+                    "logo_url": site.get("logo_url") or "",
+                }
+            }
 
         @app.context_processor
         def inject_purchase_link():
