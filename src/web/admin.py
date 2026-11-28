@@ -1,4 +1,5 @@
 import csv
+import json
 from datetime import datetime, time, timedelta, timezone
 
 import io
@@ -1415,3 +1416,61 @@ def batch_logs():
 
     db.commit()
     return redirect(url_for("admin.logs"))
+
+
+# 主页装修：只保存结构化文字与区块状态，不执行用户输入的 HTML/JavaScript
+
+@bp.get("/homepage")
+@admin_required
+def homepage():
+    from src.web.views import get_homepage_config
+    return render_template("admin/homepage.html", homepage_config=get_homepage_config(), active_nav="homepage")
+
+
+@bp.post("/homepage")
+@admin_required
+@csrf_protected
+def update_homepage():
+    from src.web.views import DEFAULT_HOMEPAGE_CONFIG
+    try:
+        config = json.loads(request.form.get("homepage_config", ""))
+        if not isinstance(config, dict) or not isinstance(config.get("blocks"), dict):
+            raise ValueError("配置格式无效")
+        allowed = {"hero", "parser", "capabilities", "docs", "faq", "footer"}
+        blocks = {}
+        for key, value in config["blocks"].items():
+            if not isinstance(value, dict):
+                continue
+            if key not in allowed and not (key.startswith("custom_") and value.get("custom")):
+                continue
+            blocks[key] = {
+                "name": str(value.get("name", "自定义区块"))[:80],
+                "title": str(value.get("title", ""))[:200],
+                "description": str(value.get("description", ""))[:3000],
+                "enabled": bool(value.get("enabled", True)),
+                "custom": bool(value.get("custom", False)),
+            }
+        order = config.get("order", [])
+        if not isinstance(order, list) or len(order) > 30:
+            raise ValueError("区块顺序无效")
+        order = [key for key in order if key in blocks]
+        for key in allowed:
+            if key not in blocks:
+                blocks[key] = DEFAULT_HOMEPAGE_CONFIG["blocks"][key].copy()
+            if key not in order:
+                order.append(key)
+        set_setting("homepage_content_config", json.dumps({"order": order, "blocks": blocks}, ensure_ascii=False))
+        get_db().commit()
+        flash("主页内容已保存并发布", "success")
+    except (TypeError, ValueError, json.JSONDecodeError, AttributeError):
+        flash("主页配置格式无效，未保存任何更改", "error")
+    return redirect(url_for("admin.homepage"))
+
+
+@bp.get("/homepage/reset")
+@admin_required
+def homepage_reset():
+    set_setting("homepage_content_config", "")
+    get_db().commit()
+    flash("已恢复默认主页内容", "success")
+    return redirect(url_for("admin.homepage"))
