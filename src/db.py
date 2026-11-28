@@ -207,6 +207,8 @@ def init_db():
         "api_tip_author": "ucmao",
         "api_tip_website": "https://github.com/ucmao/media-parser",
         "api_tip_notice": "本接口由开源项目 media-parser 提供服务",
+        "purchase_link_enabled": "0",
+        "purchase_link_url": "",
     }
     db.executemany(
         "INSERT OR IGNORE INTO system_settings(key, value) VALUES (?, ?)",
