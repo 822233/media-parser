@@ -120,6 +120,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             "配音秀": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1f/c0/cd/1fc0cdde-b15d-707b-dea4-e35a37fe76bb/Placeholder.mill/1200x630wa.jpg",
             "番茄小说": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dd/c7/af/ddc7af1b-7744-5b13-b7ca-d9986c9e9a78/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1200x630wa.png",
             "得物": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a4/98/94/a4989486-4e95-9393-216d-f61fcfd14c63/Placeholder.mill/1200x630wa.jpg",
+            "微视": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4f/e3/ab/4fe3ab3b-95ae-6c4f-1a1a-7bfb9738ed3a/AppIcon-0-0-1x_U007emarketing-0-7-0-0-sRGB-85-220.png/1200x630wa.png",
         }
         for name, url in expected.items():
             with self.subTest(platform=name):
