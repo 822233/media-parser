@@ -6,6 +6,7 @@ import tempfile
 import time
 import unittest
 import uuid
+from unittest.mock import Mock, patch
 from datetime import datetime, timedelta, timezone
 
 from app import create_app
@@ -23,6 +24,9 @@ class KeydropIntegrationTest(unittest.TestCase):
             "SECRET_KEY": "test-secret",
             "DATABASE": os.path.join(self.temp_dir.name, "test.db"),
             "KEYDROP_EXTERNAL_REWARD_SECRET": SECRET,
+            "KEYDROP_API_URL": "https://keydrop.example",
+            "KEYDROP_API_TOKEN": "kd_test_token",
+            "KEYDROP_PRODUCT_ID": "12345678-1234-1234-1234-123456789012",
         })
         self.client = self.app.test_client()
         with self.app.app_context():
@@ -34,6 +38,10 @@ class KeydropIntegrationTest(unittest.TestCase):
             )
             self.user_id = cursor.lastrowid
             self.before_expiry = expires_at
+            db.execute(
+                "INSERT INTO api_keys(user_id,name,key,created_at) VALUES(?,?,?,?)",
+                (self.user_id, "测试密钥", "mp_test_api_key", utcnow()),
+            )
             db.commit()
 
     def tearDown(self):
@@ -175,6 +183,56 @@ class KeydropIntegrationTest(unittest.TestCase):
                 "SELECT credits FROM users WHERE id=?", (self.user_id,)
             ).fetchone()["credits"]
         self.assertEqual(credits, 10)
+
+
+    @patch("src.api.keydrop.requests.post")
+    def test_api_redeem_calls_keydrop_with_external_user_id(self, mock_post):
+        upstream = Mock()
+        upstream.status_code = 200
+        upstream.json.return_value = {"ok": True}
+        mock_post.return_value = upstream
+
+        response = self.client.post(
+            "/api/v1/redeem",
+            json={"code": "KD-TEST-123"},
+            headers={"Authorization": "Bearer mp_test_api_key"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["succ"])
+        args, kwargs = mock_post.call_args
+        self.assertEqual(args[0], "https://keydrop.example/api/v1/operations")
+        self.assertEqual(kwargs["json"]["action"], "codes.redeem")
+        self.assertEqual(kwargs["json"]["userId"], f"mp:{self.user_id}")
+        self.assertEqual(kwargs["json"]["code"], "KD-TEST-123")
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer kd_test_token")
+
+    @patch("src.api.keydrop.requests.post")
+    def test_redeem_retry_uses_the_same_idempotency_key(self, mock_post):
+        upstream = Mock()
+        upstream.status_code = 200
+        upstream.json.return_value = {"ok": True}
+        mock_post.return_value = upstream
+        headers = {"Authorization": "Bearer mp_test_api_key"}
+
+        first = self.client.post("/api/v1/redeem", json={"code": "KD-RETRY-123"}, headers=headers)
+        second = self.client.post("/api/v1/redeem", json={"code": "KD-RETRY-123"}, headers=headers)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        first_key = mock_post.call_args_list[0].kwargs["json"]["idempotencyKey"]
+        second_key = mock_post.call_args_list[1].kwargs["json"]["idempotencyKey"]
+        self.assertEqual(first_key, second_key)
+
+    def test_api_only_mode_cannot_bypass_card_authentication(self):
+        api_only_app = create_app({
+            "TESTING": True,
+            "API_ONLY": True,
+            "SECRET_KEY": "test-secret",
+            "DATABASE": os.path.join(self.temp_dir.name, "api-only.db"),
+        })
+        response = api_only_app.test_client().post(
+            "/api/v1/redeem", json={"code": "KD-TEST-123"}
+        )
+        self.assertEqual(response.status_code, 503)
 
 
 if __name__ == "__main__":
