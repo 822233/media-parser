@@ -19,7 +19,7 @@
   const state=JSON.parse(JSON.stringify({{ homepage_config|tojson }}));
   const labels={hero:'首屏主视觉',parser:'在线解析区',capabilities:'平台能力区',docs:'API 接入说明',faq:'常见问题',footer:'页脚'};
   const siteLabels={
-    page_title:'浏览器标题',meta_description:'搜索摘要',brand_text:'品牌文字',logo_url:'Logo 图片地址',
+    page_title:'浏览器标题',meta_description:'搜索摘要',brand_text:'品牌文字',logo_url:'Logo 图片地址',hero_image_url:'首屏图片地址（可选）',hero_image_alt:'首屏图片说明',
     nav_parser:'导航：在线解析',nav_capabilities:'导航：平台能力',nav_docs:'导航：接入示例',nav_faq:'导航：常见问题',login_text:'登录按钮文字',register_text:'注册按钮文字',
     hero_title:'首屏主标题',hero_description:'首屏介绍文字',hero_primary_text:'首屏主按钮文字',hero_primary_url:'首屏主按钮链接',hero_secondary_text:'首屏次按钮文字',hero_secondary_url:'首屏次按钮链接',
     parser_eyebrow:'解析区小标题',parser_title:'解析区标题',parser_description:'解析区介绍',
@@ -32,7 +32,7 @@
   Object.entries(siteLabels).forEach(([key,label])=>{
     const input=document.createElement('label');input.className='block text-xs text-slate-500';input.textContent=label;
     const control=document.createElement(key.includes('description')||key==='meta_description'?'textarea':'input');
-    control.className='mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';control.value=state.site[key]||'';control.maxLength=key==='logo_url'?2048:1500;
+    control.className='mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';control.value=state.site[key]||'';control.maxLength=key.endsWith('_url')?2048:1500;
     if(control.tagName==='TEXTAREA')control.rows=2;
     control.addEventListener('input',()=>state.site[key]=control.value);input.append(control);siteRoot.append(input);
   });
