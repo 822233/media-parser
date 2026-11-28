@@ -108,7 +108,7 @@ def normalize_homepage_config(config):
     order = config.get("order", result["order"])
     if not isinstance(order, list) or len(order) > 30:
         raise ValueError("区块顺序无效")
-    order = [key for key in order if isinstance(key, str) and key in blocks]
+    order = list(dict.fromkeys(key for key in order if isinstance(key, str) and key in blocks))
     for key in blocks:
         if key not in order:
             order.append(key)
