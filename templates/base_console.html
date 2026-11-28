@@ -99,6 +99,9 @@
                 <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('book', 'w-4 h-4') }}</span><span>开发者文档</span>
             </a>
             {% else %}
+            <a href="{{ url_for('portal.online_parse') }}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ 'bg-indigo-50/80 text-brand font-semibold shadow-2xs' if active_nav == 'parse' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('play', 'w-4 h-4') }}</span><span>在线解析</span>
+            </a>
             <div class="nav-group-title text-xs font-bold text-slate-400 px-3 pt-2 pb-1 uppercase tracking-wider">概览与统计</div>
             <a href="{{ url_for('portal.overview') }}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ 'bg-indigo-50/80 text-brand font-semibold shadow-2xs' if active_nav == 'overview' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                 <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('chart', 'w-4 h-4') }}</span><span>概览</span>
@@ -188,7 +191,7 @@
                             {%- elif active_nav == 'docs' -%}参考文档
                             {%- else -%}系统管理{%- endif -%}
                         {%- else -%}
-                            {%- if active_nav in ['overview', 'logs'] -%}概览与统计
+                            {%- if active_nav in ['overview', 'logs', 'parse'] -%}概览与统计
                             {%- elif active_nav in ['keys', 'platforms', 'docs'] -%}开发者中心
                             {%- else -%}控制中心{%- endif -%}
                         {%- endif -%}

@@ -377,23 +377,23 @@ def register():
                     session.permanent = True
 
                     # 对应场景文案：
-                    # A（赠送额度，无时间限制）: 欢迎使用 Media Parser！已发放 {credits} 点免费额度，前往「API 密钥」获取凭证
-                    # B（无限额度，无到期）: 欢迎使用 Media Parser！无限额度已启用，前往「API 密钥」获取凭证
-                    # C（限时试用，固定额度）: 欢迎使用 Media Parser！试用开通，{credits} 点额度已发放，前往「API 密钥」获取凭证
-                    # D（限时试用，无限额度）: 欢迎使用 Media Parser！试用开通，无限额度已启用，前往「API 密钥」获取凭证
+                    # A（赠送额度，无时间限制）: 欢迎使用 Media Parser！已发放 {credits} 点免费额度，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
+                    # B（无限额度，无到期）: 欢迎使用 Media Parser！无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
+                    # C（限时试用，固定额度）: 欢迎使用 Media Parser！试用开通，{credits} 点额度已发放，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
+                    # D（限时试用，无限额度）: 欢迎使用 Media Parser！试用开通，无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
                     if trial_days > 0:
                         if initial_credits == -1:
-                            msg = "欢迎使用 Media Parser！试用开通，无限额度已启用，前往「API 密钥」获取凭证"
+                            msg = "欢迎使用 Media Parser！试用开通，无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
                         else:
-                            msg = f"欢迎使用 Media Parser！试用开通，{initial_credits} 点额度已发放，前往「API 密钥」获取凭证"
+                            msg = f"欢迎使用 Media Parser！试用开通，{initial_credits} 点额度已发放，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
                     else:
                         if initial_credits == -1:
-                            msg = "欢迎使用 Media Parser！无限额度已启用，前往「API 密钥」获取凭证"
+                            msg = "欢迎使用 Media Parser！无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
                         else:
-                            msg = f"欢迎使用 Media Parser！已发放 {initial_credits} 点免费额度，前往「API 密钥」获取凭证"
+                            msg = f"欢迎使用 Media Parser！已发放 {initial_credits} 点免费额度，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
 
                     flash(msg, "success")
-                    return redirect(url_for("portal.dashboard"))
+                    return redirect(url_for("portal.online_parse"))
                 except Exception as exc:
                     if "UNIQUE" not in str(exc).upper():
                         raise
@@ -442,7 +442,7 @@ def login():
                     or target.startswith("/auth/")
                     or (user["role"] != "admin" and target.startswith("/admin"))
                 ):
-                    target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.dashboard")
+                    target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.online_parse")
                 return redirect(target)
     return render_template(
         "auth/login.html",
