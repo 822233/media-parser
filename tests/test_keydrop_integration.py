@@ -1,0 +1,181 @@
+import hashlib
+import hmac
+import json
+import os
+import tempfile
+import time
+import unittest
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from app import create_app
+from src.db import get_db, utcnow
+
+
+SECRET = "11" * 32
+
+
+class KeydropIntegrationTest(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.app = create_app({
+            "TESTING": True,
+            "SECRET_KEY": "test-secret",
+            "DATABASE": os.path.join(self.temp_dir.name, "test.db"),
+            "KEYDROP_EXTERNAL_REWARD_SECRET": SECRET,
+        })
+        self.client = self.app.test_client()
+        with self.app.app_context():
+            db = get_db()
+            expires_at = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(timespec="seconds")
+            cursor = db.execute(
+                "INSERT INTO users(username,password_hash,credits,expires_at,created_at) VALUES(?,?,?,?,?)",
+                ("keydrop_user", "unused", 10, expires_at, utcnow()),
+            )
+            self.user_id = cursor.lastrowid
+            self.before_expiry = expires_at
+            db.commit()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def send(self, payload, signature_valid=True):
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+        timestamp = str(int(time.time()))
+        secret = bytes.fromhex(SECRET)
+        signature = hmac.new(secret, timestamp.encode() + b"." + raw, hashlib.sha256).hexdigest()
+        if not signature_valid:
+            signature = "0" * 64
+        return self.client.post(
+            "/api/integrations/keydrop/reward",
+            data=raw,
+            content_type="application/json",
+            headers={
+                "Keydrop-Signature": f"t={timestamp},v1={signature}",
+                "Idempotency-Key": payload["operationId"],
+            },
+        )
+
+    def payload(self, kind, **values):
+        return {
+            "version": 1,
+            "operationId": str(uuid.uuid4()),
+            "productId": "product-test",
+            "codeId": "code-test",
+            "userId": f"mp:{self.user_id}",
+            "reward": {
+                "payload": {"kind": kind, **values},
+                "repeat": "add",
+                "reclaimOnRevoke": True,
+            },
+        }
+
+    def test_credit_reward_is_applied_once(self):
+        payload = self.payload("credits", amount=40)
+        first = self.send(payload)
+        second = self.send(payload)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.get_json()["status"], "applied")
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.get_json()["status"], "applied")
+        with self.app.app_context():
+            user = get_db().execute("SELECT credits FROM users WHERE id=?", (self.user_id,)).fetchone()
+            count = get_db().execute(
+                "SELECT COUNT(*) AS n FROM keydrop_reward_operations WHERE action='apply'"
+            ).fetchone()["n"]
+        self.assertEqual(user["credits"], 50)
+        self.assertEqual(count, 1)
+
+    def test_same_operation_id_with_different_payload_is_rejected(self):
+        payload = self.payload("credits", amount=40)
+        self.assertEqual(self.send(payload).status_code, 200)
+        changed = dict(payload)
+        changed["reward"] = {
+            "payload": {"kind": "credits", "amount": 90},
+            "repeat": "add",
+            "reclaimOnRevoke": True,
+        }
+        response = self.send(changed)
+        self.assertEqual(response.status_code, 409)
+
+    def test_invalid_signature_does_not_change_account(self):
+        payload = self.payload("credits", amount=40)
+        response = self.send(payload, signature_valid=False)
+        self.assertEqual(response.status_code, 401)
+        with self.app.app_context():
+            credits = get_db().execute(
+                "SELECT credits FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["credits"]
+        self.assertEqual(credits, 10)
+
+    def test_membership_reward_extends_existing_expiry(self):
+        payload = self.payload("membership", days=30)
+        response = self.send(payload)
+        self.assertEqual(response.status_code, 200)
+        with self.app.app_context():
+            expiry = get_db().execute(
+                "SELECT expires_at FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["expires_at"]
+        self.assertGreater(
+            datetime.fromisoformat(expiry),
+            datetime.fromisoformat(self.before_expiry) + timedelta(days=29),
+        )
+
+    def test_credit_revocation_does_not_make_balance_negative(self):
+        payload = self.payload("credits", amount=40)
+        self.assertEqual(self.send(payload).get_json()["status"], "applied")
+        with self.app.app_context():
+            db = get_db()
+            db.execute("UPDATE users SET credits=5 WHERE id=?", (self.user_id,))
+            db.commit()
+        revoke = {
+            **payload,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": payload["operationId"],
+        }
+        response = self.send(revoke)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "applied")
+        with self.app.app_context():
+            credits = get_db().execute(
+                "SELECT credits FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["credits"]
+        self.assertEqual(credits, 0)
+
+    def test_membership_revocation_restores_previous_expiry(self):
+        payload = self.payload("membership", days=30)
+        self.assertEqual(self.send(payload).get_json()["status"], "applied")
+        revoke = {
+            **payload,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": payload["operationId"],
+        }
+        response = self.send(revoke)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "applied")
+        with self.app.app_context():
+            expiry = get_db().execute(
+                "SELECT expires_at FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["expires_at"]
+        self.assertLessEqual(
+            abs((datetime.fromisoformat(expiry) - datetime.fromisoformat(self.before_expiry)).total_seconds()),
+            2,
+        )
+
+    def test_unsupported_repeat_policy_is_not_applied(self):
+        payload = self.payload("credits", amount=40)
+        payload["reward"]["repeat"] = "replace"
+        response = self.send(payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "rejected")
+        with self.app.app_context():
+            credits = get_db().execute(
+                "SELECT credits FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["credits"]
+        self.assertEqual(credits, 10)
+
+
+if __name__ == "__main__":
+    unittest.main()
