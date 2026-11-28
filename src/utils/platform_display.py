@@ -41,6 +41,11 @@ _BRANDS = {
     "百度": ("baidu.svg", "2932E1"),
     "QQ": ("qq.svg", "EA1C26"),
     "剪映": ("capcut.svg", "111111"),
+    "AcFun": ("acfun.svg", "FD4C5D"),
+    "酷狗音乐": ("kugou-music.svg", "3D8BFA"),
+    "汽水音乐": ("qishui-music.svg", "16B8A6"),
+    "最右": ("zuiyou.svg", "5F27CD"),
+    "拼多多": ("pinduoduo.svg", "E32C1C"),
 }
 
 
