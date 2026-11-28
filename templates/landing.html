@@ -73,7 +73,7 @@
                 <div>
                     <h1 data-home-text="hero_title" class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">{{ homepage_config.site.hero_title }}</h1>
                     <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600" data-home-text="hero_description">{{ homepage_config.site.hero_description }}</p>
-                    <div class="mt-8 flex flex-wrap items-center gap-4"><a href="#parser" class="rounded-xl bg-brand px-6 py-3 font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition">立即在线解析</a><a href="#docs" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:border-indigo-300 hover:text-brand transition">查看 API 示例</a></div>
+                    <div class="mt-8 flex flex-wrap items-center gap-4"><a data-home-href="hero_primary_url" href="{{ homepage_config.site.hero_primary_url|e }}" class="rounded-xl bg-brand px-6 py-3 font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition" data-home-text="hero_primary_text">{{ homepage_config.site.hero_primary_text }}</a><a data-home-href="hero_secondary_url" href="{{ homepage_config.site.hero_secondary_url|e }}" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:border-indigo-300 hover:text-brand transition" data-home-text="hero_secondary_text">{{ homepage_config.site.hero_secondary_text }}</a></div>
                     <div class="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm text-slate-500"><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}统一 JSON 返回</span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}API Key 鉴权</span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}独立 QPS 限制</span></div>
                 </div>
                 <div class="code-shadow rounded-2xl overflow-hidden border border-slate-200 bg-white">
@@ -83,7 +83,7 @@
             </div>
         </section>
         <section id="parser" class="border-y border-slate-200 bg-slate-50/80"><div class="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-            <div class="max-w-2xl"><p class="font-mono text-sm font-semibold text-brand">LIVE PARSER</p><h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">粘贴链接，立即解析</h2><p class="mt-3 text-slate-600 text-base leading-7">支持分享短链和包含链接的完整分享文案。</p></div>
+            <div class="max-w-2xl"><p class="font-mono text-sm font-semibold text-brand" data-home-text="parser_eyebrow">{{ homepage_config.site.parser_eyebrow }}</p><h2 data-home-text="parser_title" class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">{{ homepage_config.site.parser_title }}</h2><p data-home-text="parser_description" class="mt-3 text-slate-600 text-base leading-7">{{ homepage_config.site.parser_description }}</p></div>
             <div class="mt-8 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm">
                 <input type="text" id="hpWebsite" name="website" style="display:none !important; opacity:0; position:absolute; left:-9999px" tabindex="-1" autocomplete="off">
                 {% if parser_enabled %}
@@ -256,22 +256,22 @@
             </div>
         </div>
 
-        <section id="capabilities" class="max-w-7xl mx-auto px-5 sm:px-8 py-20"><div class="grid lg:grid-cols-[.7fr_1.3fr] gap-12 items-start"><div class="lg:sticky lg:top-28"><p class="font-mono text-sm font-semibold text-brand">ONE ENDPOINT</p><h2 class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">面向真实业务的解析能力</h2><p class="mt-4 text-slate-600 leading-7">解析器按平台独立维护，对外保持一致的数据结构。后台可随时关闭异常平台，不影响其他接口。</p></div><div class="grid sm:grid-cols-2 gap-4">
+        <section id="capabilities" class="max-w-7xl mx-auto px-5 sm:px-8 py-20"><div class="grid lg:grid-cols-[.7fr_1.3fr] gap-12 items-start"><div class="lg:sticky lg:top-28"><p class="font-mono text-sm font-semibold text-brand" data-home-text="capabilities_eyebrow">{{ homepage_config.site.capabilities_eyebrow }}</p><h2 data-home-text="capabilities_title" class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">{{ homepage_config.site.capabilities_title }}</h2><p data-home-text="capabilities_description" class="mt-4 text-slate-600 leading-7">{{ homepage_config.site.capabilities_description }}</p></div><div class="grid sm:grid-cols-2 gap-4">
             {% for number,title,description in [('01','多类型媒体','统一获取视频、图集、Live Photo、背景音频、封面及字幕。'),('02','密钥与限流','每位客户独立管理 API Key，支持用户级、密钥级和平台级 QPS。'),('03','状态可控制','管理员可控制全局服务和单个平台，并配置客户有效期。'),('04','调用可追踪','记录平台、响应状态、错误码和耗时，快速定位解析异常。')] %}<article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="text-brand font-mono font-semibold">{{ number }}</div><h3 class="mt-8 text-xl font-bold text-slate-950">{{ title }}</h3><p class="mt-3 text-slate-600 leading-7">{{ description }}</p></article>{% endfor %}
         </section>
 
         <!-- 开源使用与部署方式 -->
         
 
-        <section id="docs" class="border-t border-slate-200 bg-slate-50"><div class="max-w-7xl mx-auto px-5 sm:px-8 py-20 grid lg:grid-cols-2 gap-12 items-center"><div><p class="font-mono text-sm font-semibold text-brand">QUICK START</p><h2 class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">GET 接口，小白也能用</h2><p class="mt-4 text-slate-600 leading-7">注册并由管理员开通有效期后，在控制台创建 API Key。推荐使用请求头传递密钥，也兼容直接放入查询参数。</p><div class="mt-7 flex gap-3"><a href="{{ url_for('auth.register') }}" class="rounded-xl bg-brand px-5 py-3 font-bold text-white">注册账号</a><a href="{{ url_for('auth.login') }}" class="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-800">进入控制台</a></div></div><div class="rounded-2xl border border-slate-200 bg-white p-6 font-mono text-sm leading-7 overflow-x-auto custom-scroll shadow-sm"><p class="text-slate-500"># 最简单的 URL 调用方式</p><p class="mt-2 whitespace-nowrap"><span class="text-sky-700">GET</span> /api/v1/parse?<span class="text-brand">key</span>=mp-xxx&amp;<span class="text-brand">url</span>=分享链接</p><div class="my-5 border-t border-slate-200"></div><p class="text-slate-500"># 推荐：密钥放在请求头</p><p class="mt-2 text-emerald-700">Authorization: Bearer mp-xxx</p></div></div></section>
+        <section id="docs" class="border-t border-slate-200 bg-slate-50"><div class="max-w-7xl mx-auto px-5 sm:px-8 py-20 grid lg:grid-cols-2 gap-12 items-center"><div><p class="font-mono text-sm font-semibold text-brand" data-home-text="docs_eyebrow">{{ homepage_config.site.docs_eyebrow }}</p><h2 data-home-text="docs_title" class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">{{ homepage_config.site.docs_title }}</h2><p data-home-text="docs_description" class="mt-4 text-slate-600 leading-7">{{ homepage_config.site.docs_description }}</p><div class="mt-7 flex gap-3"><a data-home-href="docs_register_url" href="{{ homepage_config.site.docs_register_url|e }}" data-home-text="docs_register_text" class="rounded-xl bg-brand px-5 py-3 font-bold text-white">{{ homepage_config.site.docs_register_text }}</a><a data-home-href="docs_login_url" href="{{ homepage_config.site.docs_login_url|e }}" data-home-text="docs_login_text" class="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-800">{{ homepage_config.site.docs_login_text }}</a></div></div><div class="rounded-2xl border border-slate-200 bg-white p-6 font-mono text-sm leading-7 overflow-x-auto custom-scroll shadow-sm"><p class="text-slate-500"># 最简单的 URL 调用方式</p><p class="mt-2 whitespace-nowrap"><span class="text-sky-700">GET</span> /api/v1/parse?<span class="text-brand">key</span>=mp-xxx&amp;<span class="text-brand">url</span>=分享链接</p><div class="my-5 border-t border-slate-200"></div><p class="text-slate-500"># 推荐：密钥放在请求头</p><p class="mt-2 text-emerald-700">Authorization: Bearer mp-xxx</p></div></div></section>
 
         <!-- 常见问题 FAQ 板块 -->
         <section id="faq" class="border-t border-slate-200 bg-white">
             <div class="max-w-5xl mx-auto px-5 sm:px-8 py-20">
                 <div class="text-center max-w-2xl mx-auto mb-14">
-                    <p class="font-mono text-sm font-semibold text-brand">FREQUENTLY ASKED QUESTIONS</p>
-                    <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">常见问题解答</h2>
-                    <p class="mt-3 text-slate-600 leading-7">解答你在对接与使用 Media Parser API 过程中的常见疑问。</p>
+                    <p class="font-mono text-sm font-semibold text-brand" data-home-text="faq_eyebrow">{{ homepage_config.site.faq_eyebrow }}</p>
+                    <h2 data-home-text="faq_title" class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">{{ homepage_config.site.faq_title }}</h2>
+                    <p data-home-text="faq_description" class="mt-3 text-slate-600 leading-7">{{ homepage_config.site.faq_description }}</p>
                 </div>
 
                 <div class="space-y-4">
