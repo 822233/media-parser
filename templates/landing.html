@@ -45,6 +45,11 @@
                 <a href="{{ url_for('auth.login') }}" class="hidden sm:inline text-sm font-medium text-slate-600 hover:text-brand" data-home-text="login_text">{{ homepage_config.site.login_text }}</a>
                 <a href="{{ url_for('auth.register') }}" class="rounded-lg bg-brand px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 transition"><span class="sm:hidden" data-home-text="register_text">{{ homepage_config.site.register_text }}</span><span class="hidden sm:inline" data-home-text="register_text">{{ homepage_config.site.register_text }}</span></a>
                 {% endif %}
+                {% if homepage_purchase_link %}
+                <a href="{{ homepage_purchase_link|e }}" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-brand hover:bg-indigo-100 hover:border-indigo-300 transition">
+                    {{ icon('tag', 'w-4 h-4') }}<span>购买卡密</span>
+                </a>
+                {% endif %}
                 <!-- 移动端导航菜单开关按钮 -->
                 <button type="button" id="landingMobileMenuBtn" onclick="toggleLandingMobileMenu()" class="lg:hidden p-2 -mr-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition" aria-label="切换导航菜单">
                     <svg id="menuIconOpen" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -71,6 +76,11 @@
                 {% else %}
                 <a href="{{ url_for('auth.login') }}" class="flex-1 text-center py-2 text-xs font-semibold text-slate-700 hover:text-brand bg-slate-50 hover:bg-slate-100 rounded-lg transition border border-slate-200" data-home-text="login_text">{{ homepage_config.site.login_text }}</a>
                 <a href="{{ url_for('auth.register') }}" class="flex-1 text-center py-2 text-xs font-semibold text-white bg-brand hover:bg-indigo-700 rounded-lg transition shadow-xs" data-home-text="register_text">{{ homepage_config.site.register_text }}</a>
+                {% endif %}
+                {% if homepage_purchase_link %}
+                <a href="{{ homepage_purchase_link|e }}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-brand bg-indigo-50 hover:bg-indigo-100 rounded-lg transition border border-indigo-200">
+                    {{ icon('tag', 'w-4 h-4') }}<span>购买卡密</span>
+                </a>
                 {% endif %}
             </div>
         </div>
