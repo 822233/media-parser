@@ -61,14 +61,21 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
                 self.assertEqual(info["logo_path"], path)
                 self.assertTrue((root / path).is_file())
 
+    def test_all_registered_platforms_have_local_logos(self):
+        platforms = get_supported_platforms_display()
+        self.assertEqual(len(platforms), 50)
+        for platform in platforms:
+            with self.subTest(platform=platform["name"]):
+                self.assertTrue(platform["logo_path"], f"缺少图标映射：{platform['name']}")
+
     def test_all_configured_local_logos_exist(self):
         root = Path(__file__).resolve().parents[1] / "static"
         for platform in get_supported_platforms_display():
-            if platform["logo_path"]:
-                with self.subTest(platform=platform["name"]):
-                    logo_file = root / platform["logo_path"]
-                    self.assertTrue(logo_file.is_file())
-                    ET.parse(logo_file)
+            self.assertTrue(platform["logo_path"], f"缺少图标映射：{platform['name']}")
+            with self.subTest(platform=platform["name"]):
+                logo_file = root / platform["logo_path"]
+                self.assertTrue(logo_file.is_file())
+                ET.parse(logo_file)
 
     def test_unknown_platform_has_safe_text_fallback(self):
         unknown = platform_display_info("测试平台")

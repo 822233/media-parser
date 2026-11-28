@@ -4,7 +4,8 @@ from src.parser_factory import ParserFactory
 
 
 # 图标均由项目静态目录提供，不依赖第三方 CDN。
-# 仅为核实过的品牌配置真实标志；没有可靠品牌素材时保留清晰的文字兜底。
+# 已核实的品牌标志使用对应素材；无可靠官方图形素材的平台使用项目原创文字型 SVG 标识。
+# 文字型标识用于界面识别，不冒充平台官方商标图形。
 _BRANDS = {
     "小红书": ("xiaohongshu.svg", "FF2442"),
     "抖音": ("douyin.svg", "161823"),
@@ -53,6 +54,23 @@ _BRANDS = {
     "红果短剧": ("hongguo.svg", "FF4F4F"),
     "红果漫剧": ("hongguo.svg", "FF4F4F"),
     "闲鱼": ("xianyu.svg", "FEE50F"),
+    "星绘AI": ("xinghui-ai.svg", "7158E2"),
+    "好看视频": ("haokan-video.svg", "246BCE"),
+    "快影": ("kuaijing.svg", "16A6A0"),
+    "梨视频": ("pear-video.svg", "F5A623"),
+    "绿洲": ("oasis.svg", "38A879"),
+    "美拍": ("meipai.svg", "F05A9D"),
+    "配音秀": ("peiyinxiu.svg", "7657C8"),
+    "松果时刻": ("pinecone-moment.svg", "D18A35"),
+    "皮皮搞笑": ("pipigaoxiao.svg", "F07835"),
+    "皮皮虾": ("pipixia.svg", "F18A2A"),
+    "全民K歌": ("quanmin-kge.svg", "22A6D5"),
+    "Soul": ("soul.svg", "101010"),
+    "腾讯频道": ("tencent-channel.svg", "1686E8"),
+    "微视": ("weishi.svg", "F34F65"),
+    "小云雀AI": ("xiaoyunque-ai.svg", "3B73D9"),
+    "新片场": ("xinpianchang.svg", "222222"),
+    "央视频": ("yangshipin.svg", "D92B32"),
 }
 
 
