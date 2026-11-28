@@ -91,7 +91,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 
 ---
 
-## 3. 统一响应模型 (Data Contract)
+## 4. 统一响应模型 (Data Contract)
 
 所有接口统一采用如下标准 JSON 响应结构：
 
@@ -105,7 +105,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 }
 ```
 
-### 3.1 字段含义
+### 4.1 字段含义
 
 | 字段 | 类型 | 说明 |
 | :--- | :--- | :--- |
@@ -115,7 +115,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 | `data` | Object / null | 解析成功时为解析结果对象，失败时为 `null` |
 | `error_code` | String (可选) | 机器可读的全局唯一错误枚举代号（仅在失败时提供） |
 
-### 3.2 成功响应示例 (`retcode: 200`)
+### 4.2 成功响应示例 (`retcode: 200`)
 ```json
 {
   "retcode": 200,
@@ -150,7 +150,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 }
 ```
 
-### 3.3 字段设计与兼容兜底规则
+### 4.3 字段设计与兼容兜底规则
 
 为了让调用方使用最简逻辑接入并兼容 50 个平台的不同媒体形态，系统制定了以下统一字段语义与兜底策略：
 
@@ -177,7 +177,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 
 ---
 
-## 4. 全局错误码定义 (Error Codes)
+## 5. 全局错误码定义 (Error Codes)
 
 在解析或鉴权失败时，响应体中包含 `error_code` 字段，调用方可依据此字段进行自动化分支判断：
 
