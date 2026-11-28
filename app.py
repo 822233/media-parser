@@ -2,7 +2,7 @@ import os
 import secrets
 import fcntl
 from datetime import timedelta
-from flask import Flask
+from flask import Flask, g
 from flask_cors import CORS
 from src.api.parse import bp as api_bp
 from src.api.keydrop import bp as keydrop_bp, api_bp as keydrop_api_bp
@@ -11,7 +11,8 @@ from src.web.views import bp as web_bp
 from src.auth import bp as auth_bp, register_template_helpers
 from src.web.portal import bp as portal_bp
 from src.web.admin import bp as admin_bp
-from src.db import init_app as init_database
+from src.db import init_app as init_database, setting
+from src.utils.url_validation import is_http_url
 from src.utils.proxy_manager import ProxyManager
 from src.mailer import load_smtp_config
 from configs.logging_config import get_logger
@@ -106,6 +107,16 @@ def create_app(config=None):
     app.register_blueprint(shortcut_bp, url_prefix='/api')
     if not app.config.get('API_ONLY'):
         register_template_helpers(app)
+
+        @app.context_processor
+        def inject_purchase_link():
+            user = g.get("user")
+            if not user or user["role"] == "admin":
+                return {"purchase_link": None}
+            link = setting("purchase_link_url", "")
+            enabled = setting("purchase_link_enabled", "0") == "1"
+            return {"purchase_link": link if enabled and is_http_url(link) else None}
+
         app.register_blueprint(web_bp)
         app.register_blueprint(auth_bp)
         app.register_blueprint(portal_bp)
