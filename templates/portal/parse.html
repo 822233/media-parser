@@ -99,7 +99,7 @@
         const source = document.getElementById('result-source-url');
         const sourceText = input.value.trim();
         source.textContent = sourceText;
-        const sourceUrl = sourceText.split(/\\s+/).find(part => part.startsWith('https://') || part.startsWith('http://'));
+        const sourceUrl = sourceText.split(/\s+/).find(part => part.startsWith('https://') || part.startsWith('http://'));
         if (sourceUrl && safeUrl(sourceUrl)) { source.href = safeUrl(sourceUrl); source.classList.remove('hidden'); }
         else { source.removeAttribute('href'); source.classList.add('hidden'); }
         document.getElementById('result-json').textContent = JSON.stringify(data, null, 2);
