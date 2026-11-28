@@ -48,6 +48,7 @@ def init_shortcut_schema():
             install_fingerprint TEXT NOT NULL,
             user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
             status TEXT NOT NULL CHECK(status IN ('pending', 'active')),
+            token_generation INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS shortcut_tokens (
@@ -61,6 +62,15 @@ def init_shortcut_schema():
             ON shortcut_tokens(user_id, active);
         """
     )
+    # 兼容已创建过旧版快捷指令表的数据库，安全补充令牌代数列。
+    activation_columns = {
+        row["name"] for row in db.execute("PRAGMA table_info(shortcut_activations)").fetchall()
+    }
+    if "token_generation" not in activation_columns:
+        db.execute(
+            "ALTER TABLE shortcut_activations "
+            "ADD COLUMN token_generation INTEGER NOT NULL DEFAULT 0"
+        )
     db.commit()
 
 
@@ -68,9 +78,12 @@ def _fingerprint(secret, purpose, value):
     return hmac.new(secret, purpose.encode("ascii") + b":" + value.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def _token_for(secret, card_fingerprint, install_fingerprint):
-    # 确定性令牌允许同一安装在激活响应丢失后安全重试，不需要保存令牌明文。
-    message = f"media-parser-shortcut-v1:{card_fingerprint}:{install_fingerprint}".encode("ascii")
+def _token_for(secret, card_fingerprint, install_fingerprint, generation):
+    # 同一代令牌可幂等重试；撤销会递增代数，确保旧令牌永远无法重新启用。
+    message = (
+        f"media-parser-shortcut-v1:{card_fingerprint}:"
+        f"{install_fingerprint}:{generation}"
+    ).encode("ascii")
     return hmac.new(secret, message, hashlib.sha256).hexdigest()
 
 
@@ -224,12 +237,22 @@ def activate():
                 (card_fingerprint, user_id),
             )
 
-    token = _token_for(secret, card_fingerprint, install_fingerprint)
-    token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
     with transaction(immediate=True) as tx:
+        activation = tx.execute(
+            "SELECT token_generation FROM shortcut_activations WHERE card_fingerprint=? AND user_id=?",
+            (card_fingerprint, user_id),
+        ).fetchone()
+        if activation is None:
+            current_app.logger.error("快捷指令激活记录丢失，user_id=%s", user_id)
+            return jsonify({"succ": False, "error_code": "ACTIVATION_STATE_MISSING", "message": "激活状态异常，请联系管理员"}), 500
+        token = _token_for(
+            secret, card_fingerprint, install_fingerprint, activation["token_generation"]
+        )
+        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
         tx.execute(
             "INSERT INTO shortcut_tokens(token_hash,user_id,active,created_at) VALUES(?,?,1,?) "
-            "ON CONFLICT(token_hash) DO UPDATE SET active=1, revoked_at=NULL",
+            "ON CONFLICT(user_id) DO UPDATE SET "
+            "token_hash=excluded.token_hash, active=1, created_at=excluded.created_at, revoked_at=NULL",
             (token_hash, user_id, utcnow()),
         )
     return jsonify({
@@ -300,6 +323,11 @@ def revoke_shortcut_token():
     token = authorization[7:].strip()
     token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
     with transaction(immediate=True) as tx:
+        # 先推进代数，再停用当前哈希；后续同卡密重激活只会签发新令牌。
+        tx.execute(
+            "UPDATE shortcut_activations SET token_generation=token_generation+1 WHERE user_id=?",
+            (access["user_id"],),
+        )
         tx.execute(
             "UPDATE shortcut_tokens SET active=0, revoked_at=? WHERE token_hash=? AND user_id=?",
             (utcnow(), token_hash, access["user_id"]),
