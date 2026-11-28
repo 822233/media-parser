@@ -320,6 +320,13 @@ class KeydropIntegrationTest(unittest.TestCase):
                 (self.user_id,),
             ).fetchone()
         self.assertEqual(link["keydrop_user_id"], "keydrop-created-user")
+        with self.app.app_context():
+            identity = get_db().execute(
+                "SELECT identity_subject FROM keydrop_user_identity_subjects WHERE user_id=?",
+                (self.user_id,),
+            ).fetchone()
+        self.assertIsNotNone(identity)
+        self.assertNotEqual(identity["identity_subject"], str(self.user_id))
 
     @patch("src.api.keydrop.requests.post")
     def test_redeem_retry_uses_the_same_idempotency_key(self, mock_post):
