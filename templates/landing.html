@@ -34,7 +34,7 @@
     <header class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div class="max-w-7xl mx-auto min-h-16 px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
             <a href="#top" class="flex items-center gap-2.5 sm:gap-3 shrink-0" aria-label="Media Parser 首页">
-                <img src="{{ url_for('static', filename='images/logo-web.png') }}" alt="" class="w-9 h-9 rounded-xl border border-slate-200 bg-white p-1">
+                <img data-home-logo src="{{ homepage_config.site.logo_url or url_for('static', filename='images/logo-web.png') }}" alt="" class="w-9 h-9 rounded-xl border border-slate-200 bg-white p-1">
                 <span data-home-text="brand_text" class="font-bold tracking-tight text-slate-950 text-sm sm:text-base">{{ homepage_config.site.brand_text }}</span>
             </a>
             <nav class="hidden lg:flex items-center gap-8 text-sm text-slate-600"><a href="#parser" class="hover:text-brand" data-home-text="nav_parser">{{ homepage_config.site.nav_parser }}</a><a href="#capabilities" class="hover:text-brand" data-home-text="nav_capabilities">{{ homepage_config.site.nav_capabilities }}</a><a href="#deployment" class="hover:text-brand">部署方式</a><a href="#docs" class="hover:text-brand" data-home-text="nav_docs">{{ homepage_config.site.nav_docs }}</a><a href="#faq" class="hover:text-brand" data-home-text="nav_faq">{{ homepage_config.site.nav_faq }}</a></nav>
@@ -257,7 +257,7 @@
         </div>
 
         <section id="capabilities" class="max-w-7xl mx-auto px-5 sm:px-8 py-20"><div class="grid lg:grid-cols-[.7fr_1.3fr] gap-12 items-start"><div class="lg:sticky lg:top-28"><p class="font-mono text-sm font-semibold text-brand" data-home-text="capabilities_eyebrow">{{ homepage_config.site.capabilities_eyebrow }}</p><h2 data-home-text="capabilities_title" class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">{{ homepage_config.site.capabilities_title }}</h2><p data-home-text="capabilities_description" class="mt-4 text-slate-600 leading-7">{{ homepage_config.site.capabilities_description }}</p></div><div class="grid sm:grid-cols-2 gap-4">
-            {% for number,title,description in [('01','多类型媒体','统一获取视频、图集、Live Photo、背景音频、封面及字幕。'),('02','密钥与限流','每位客户独立管理 API Key，支持用户级、密钥级和平台级 QPS。'),('03','状态可控制','管理员可控制全局服务和单个平台，并配置客户有效期。'),('04','调用可追踪','记录平台、响应状态、错误码和耗时，快速定位解析异常。')] %}<article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="text-brand font-mono font-semibold">{{ number }}</div><h3 class="mt-8 text-xl font-bold text-slate-950">{{ title }}</h3><p class="mt-3 text-slate-600 leading-7">{{ description }}</p></article>{% endfor %}
+            <div id="homepage-feature-list" class="grid sm:grid-cols-2 gap-4"></div>
         </section>
 
         <!-- 开源使用与部署方式 -->
@@ -274,67 +274,7 @@
                     <p data-home-text="faq_description" class="mt-3 text-slate-600 leading-7">{{ homepage_config.site.faq_description }}</p>
                 </div>
 
-                <div class="space-y-4">
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white" open>
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>解析出来的视频和图集是高清无水印的吗？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            Media Parser 会尽量返回目标平台当前可获取的原始媒体地址，不主动对资源进行二次压缩。实际清晰度和水印情况取决于作品、平台接口、登录状态及平台后续调整，无法对所有链接作统一保证。
-                        </p>
-                    </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>提取出的音视频/图片直链会过期或遭遇防盗链吗？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            可能会。媒体地址通常由目标平台的 CDN 提供，可能包含时效签名、登录校验或防盗链策略，具体有效期由平台决定。对于拥有合法保存权且需要持久化的内容，请在解析后及时转存到自己的存储服务。
-                        </p>
-                    </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>遇到目标平台改版导致解析失败怎么办？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            请检查该平台是否需要 Cookie 等额外配置。如果问题仍然存在，请联系服务管理员，并提供脱敏后的示例链接和错误日志。
-                        </p>
-                    </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>如何获取和配置 API Key？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            首次使用时，访问 <code class="font-mono text-sm">/auth/setup</code> 创建管理员。用户登录控制台后可以创建和管理自己的 API Key；调用接口时推荐使用 <code class="font-mono text-sm">Authorization: Bearer mp-xxx</code>，也兼容 <code class="font-mono text-sm">?key=mp-xxx</code> 查询参数。
-                        </p>
-                    </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>QPS、有效期和解析积分如何配置？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            这些限制均由服务管理员配置，并非固定商业套餐。默认新用户试用期为 7 天、初始积分为 100、账号限制为 2 QPS；管理员可在后台调整。触发 QPS 限制时返回 429，积分耗尽时返回 402，账号未开通或过期时返回 403。
-                        </p>
-                    </details>
-                </div>
+                <div id="homepage-faq-list" class="space-y-4"></div>
             </div>
         </section>
     </main>
@@ -344,7 +284,7 @@
     <footer class="border-t border-slate-200 bg-white">
         <div class="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row gap-4 justify-between items-center text-sm text-slate-500">
             <div class="flex items-center gap-3">
-                <img src="{{ url_for('static', filename='images/logo-web.png') }}" alt="" class="w-7 h-7 rounded-lg border border-slate-200 bg-white p-1">
+                <img data-home-logo src="{{ homepage_config.site.logo_url or url_for('static', filename='images/logo-web.png') }}" alt="" class="w-7 h-7 rounded-lg border border-slate-200 bg-white p-1">
                 <span data-home-text="footer_text">{{ homepage_config.site.footer_text }}</span>
             </div>
             <div class="flex items-center gap-6">
