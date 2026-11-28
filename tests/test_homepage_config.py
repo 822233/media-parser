@@ -42,6 +42,16 @@ class HomepageConfigTest(unittest.TestCase):
         self.assertEqual(config["features"][0]["title"], "能力")
         self.assertEqual(config["faq_items"][0]["question"], "问题")
 
+    def test_too_many_blocks_and_malformed_ports_are_rejected(self):
+        blocks = {"custom_" + str(i): {"custom": True} for i in range(30)}
+        with self.assertRaises(ValueError):
+            normalize_homepage_config({"blocks": blocks})
+        config = normalize_homepage_config({
+            "blocks": {},
+            "site": {"hero_primary_url": "https://example.com:invalid/path"},
+        })
+        self.assertEqual(config["site"]["hero_primary_url"], "")
+
     def test_unsafe_logo_and_protocol_relative_urls_are_rejected(self):
         config = normalize_homepage_config({"blocks": {}, "site": {
             "logo_url": "javascript:alert(1)", "docs_login_url": "//evil.example"}})
