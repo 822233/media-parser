@@ -27,7 +27,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
 
         self.assertTrue(platforms)
         self.assertIn('id="supported-platform-list"', html)
-        self.assertIn(f"覆盖 {len(platforms)} 个内容平台", html)
+        self.assertIn(f"支持 {len(platforms)} 个内容平台", html)
         for platform in platforms:
             self.assertIn(f">{platform['name']}</span>", html)
             self.assertIn(platform['name'], html)
