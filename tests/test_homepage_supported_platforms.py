@@ -59,10 +59,8 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             with self.subTest(platform=name):
                 info = platform_display_info(name)
                 self.assertEqual(info["logo_path"], path)
-                if path.startswith("https://"):
-                    self.assertIn("mzstatic.com", path)
-                else:
-                    self.assertTrue((root / path).is_file())
+                self.assertTrue(path.startswith("images/platforms/"), path)
+                self.assertTrue((root / path).is_file())
 
     def test_all_registered_platforms_have_logo_or_explicit_fallback(self):
         platforms = get_supported_platforms_display()
