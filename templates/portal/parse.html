@@ -1,252 +1,978 @@
 {% extends 'base_console.html' %}
+{% macro icon(name, class_name='w-4 h-4') -%}
+<svg class="{{ class_name }}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#icon-{{ name }}"></use></svg>
+{%- endmacro %}
 {% block title %}在线解析 · 用户控制台{% endblock %}
 {% block page_title %}在线解析{% endblock %}
 {% block console_content %}
-<main class="max-w-5xl mx-auto space-y-6">
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs">
-        <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
-            <div>
-                <h2 class="text-lg font-bold text-slate-900">在线媒体解析</h2>
-                <p class="mt-1 text-sm text-slate-500">粘贴平台分享链接或分享文案，自动识别并提取媒体资源。</p>
+<style>.custom-scroll::-webkit-scrollbar{width:6px;height:6px}.custom-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:10px}</style>
+<main class="max-w-6xl mx-auto">
+<section id="parser" class="border-y border-slate-200 bg-slate-50/80"><div class="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+            <div class="mb-5"><h2 class="text-xl sm:text-2xl font-bold text-slate-900">在线媒体解析</h2><p class="mt-2 text-sm text-slate-500">完整保留主页解析器的媒体预览、视频切换、图集、Live Photo、字幕、JSON 和复制功能。</p></div>
+            <div class="mt-5 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="parseUrl" class="sr-only">媒体分享链接</label>
+                <textarea id="parseUrl" rows="4" maxlength="2000" placeholder="粘贴抖音、快手、小红书、B站等平台的分享链接或文案" class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 px-4 py-3.5 text-sm sm:text-base leading-relaxed outline-none transition-all"></textarea>
+                <div class="mt-4 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+                    <button id="parseBtn" onclick="handleParse()" class="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-2.5 font-semibold text-sm text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-all" data-home-text="parser_parse_button">开始解析</button>
+                    <button onclick="pasteFromClipboard()" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-semibold text-sm text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all shadow-2xs" data-home-text="parser_paste_button">粘贴内容</button>
+                    <button onclick="clearParser()" class="inline-flex items-center justify-center rounded-xl px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-800 hover:bg-slate-100/60 active:scale-[0.98] transition-all" data-home-text="parser_clear_button">清空</button>
+                </div>
             </div>
-            <div class="rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">
-                剩余积分：{{ '不限制' if g.user['credits'] == -1 else (g.user['credits'] or 0) }}
+            <div id="loadingState" class="hidden mt-6 rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 text-center text-sm font-medium text-slate-600 shadow-sm"><span class="inline-block w-4 h-4 mr-2.5 align-middle rounded-full border-2 border-slate-200 border-t-indigo-600 animate-spin"></span>正在识别平台并获取媒体信息…</div>
+            <!-- 友好型解析提示/错误状态卡片 -->
+            <div id="errorState" class="hidden mt-6 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm transition-all duration-200">
+                <div class="flex items-start gap-4">
+                    <div class="shrink-0 w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 ring-1 ring-amber-500/20 flex items-center justify-center">
+                        {{ icon('alert', 'w-5 h-5') }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-3 flex-wrap">
+                            <h4 id="errorTitle" class="text-[15px] font-semibold text-slate-900 leading-snug">暂时无法解析该内容</h4>
+                            <span id="errorTag" class="hidden rounded-full border border-slate-200 bg-slate-100/80 px-2.5 py-0.5 text-xs font-medium text-slate-600"></span>
+                        </div>
+                        <p id="errorMsg" class="mt-1 text-sm text-slate-600 leading-relaxed"></p>
+                        <div id="errorHintBox" class="mt-3.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs leading-5 text-amber-900 flex items-start gap-2">
+                            <span class="font-semibold text-amber-900 shrink-0">排查建议</span>
+                            <span class="text-amber-400/80 shrink-0">·</span>
+                            <span id="errorHint" class="flex-1 text-amber-800"></span>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
-        {% if user_is_expired(g.user) or not g.user['active'] %}
-        <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">账号尚未开通、已到期或已停用。请联系管理员处理后再使用解析功能。</div>
-        {% endif %}
-        <form id="online-parse-form" class="space-y-4">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <label for="online-parse-text" class="block text-sm font-semibold text-slate-700">分享链接或文案</label>
-            <textarea id="online-parse-text" name="text" rows="4" maxlength="2000" required placeholder="粘贴抖音、快手、小红书、B站等平台的分享链接或文案" class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"></textarea>
-            <div class="flex flex-wrap gap-2">
-                <button id="online-parse-submit" type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">开始解析</button>
-                <button id="online-parse-paste" type="button" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">粘贴内容</button>
-                <button id="online-parse-clear" type="button" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-100">清空</button>
+
+            <!-- 解析结果区（支持视觉预览与 JSON 模式切换） -->
+            <div id="resultState" class="hidden mt-6 rounded-2xl border border-indigo-200 bg-white overflow-hidden shadow-sm">
+                <!-- 头部卡片：第一行 Meta/按钮，第二行 独占文案区 -->
+                <div class="p-5 sm:p-6 border-b border-slate-200 bg-slate-50/50 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 flex-wrap min-w-0">
+                            <span id="resultPlatform" class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-brand border border-indigo-100/80"></span>
+                            <img id="resultAuthorAvatar" src="" alt="" referrerpolicy="no-referrer" class="hidden h-7 w-7 shrink-0 rounded-full border border-slate-200 bg-slate-100 object-cover">
+                            <span id="resultAuthor" class="text-xs font-medium text-slate-500"></span>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button onclick="copyCurrentJson()" class="whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-brand transition shadow-sm flex items-center gap-1.5">
+                                {{ icon('clipboard', 'w-4 h-4') }} 复制完整 JSON
+                            </button>
+                            <button onclick="copyFormattedResult()" class="whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-brand transition shadow-sm flex items-center gap-1.5">
+                                {{ icon('clipboard', 'w-4 h-4') }} 格式化复制
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 id="resultTitle" class="text-base font-semibold leading-relaxed text-slate-900 break-words max-h-40 overflow-y-auto custom-scroll"></h3>
+                        <div id="resultDesc" class="hidden mt-3 border-l-2 border-indigo-200 pl-3 text-sm leading-6 text-slate-600 break-words whitespace-pre-wrap max-h-40 overflow-y-auto custom-scroll"><span id="resultDescText"></span></div>
+                    </div>
+                </div>
+
+                <!-- 视图切换选项卡 -->
+                <div class="px-5 sm:px-7 pt-4 pb-1 flex items-center gap-6 border-b border-slate-200 text-sm font-medium">
+                    <button id="tabVisual" onclick="switchResultTab('visual')" class="py-2.5 border-b-2 border-brand text-brand font-bold transition">视觉媒体预览</button>
+                    <button id="tabJson" onclick="switchResultTab('json')" class="py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-900 transition">JSON 原始结构</button>
+                </div>
+
+                <!-- 视觉媒体预览区 -->
+                <div id="viewVisual" class="p-5 sm:p-7 space-y-6">
+                    <!-- 视频播放栏 -->
+                    <div id="videoContainer" class="hidden scroll-mt-24">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+                            <h4 class="text-sm font-semibold text-slate-900 flex items-center gap-2">{{ icon('video', 'w-4 h-4 text-slate-500') }} 视频文件预览 (<span id="videoCount">0</span>)</h4>
+                            <div class="flex items-center gap-2">
+                                <a id="videoOpenDirectLink" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-indigo-300 hover:text-brand transition shadow-sm" title="在新窗口中打开当前视频">{{ icon('link', 'w-3.5 h-3.5') }}新窗口打开</a>
+                                <button type="button" onclick="copyCurrentVideoUrl()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-indigo-300 hover:text-brand transition shadow-sm" title="复制当前视频直链">{{ icon('clipboard', 'w-3.5 h-3.5') }}复制直链</button>
+                                <button id="previousVideoBtn" type="button" onclick="stepVideo(-1)" class="hidden rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-indigo-300 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 transition">← 上一个</button>
+                                <button id="nextVideoBtn" type="button" onclick="stepVideo(1)" class="hidden rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-indigo-300 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 transition">下一个 →</button>
+                            </div>
+                        </div>
+                        <div class="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-950 shadow-sm">
+                            <!-- 原生视频播放器 -->
+                            <video id="videoPlayer" controls playsinline preload="metadata" referrerpolicy="no-referrer" class="absolute inset-0 h-full w-full bg-black object-contain"></video>
+
+                            <!-- 播放受限 / 降级封面与占位容器 (极简现代风) -->
+                            <div id="videoFallbackContainer" class="absolute inset-0 hidden select-none overflow-hidden bg-slate-950 group/fallback">
+                                <!-- 封面图背景高斯模糊（填满 16:9 比例） -->
+                                <img id="videoCoverBg" src="" alt="" aria-hidden="true" referrerpolicy="no-referrer" class="absolute inset-0 hidden h-full w-full object-cover scale-125 blur-2xl opacity-35 brightness-75 pointer-events-none">
+                                
+                                <!-- 居中封面主体（保持原比例不失真） -->
+                                <img id="videoCoverImg" src="" alt="视频封面" referrerpolicy="no-referrer" class="absolute inset-0 z-10 hidden h-full w-full object-contain pointer-events-none drop-shadow-2xl">
+                                
+                                <!-- 兜底通用占位图（无封面或封面加载失败时） -->
+                                <img id="videoDefaultPlaceholder" src="{{ url_for('static', filename='images/video-placeholder.svg') }}" alt="已成功解析视频，但当前浏览器无法预览" class="absolute inset-0 z-10 hidden h-full w-full object-cover pointer-events-none">
+
+                                <!-- 半透明暗色微遮罩层 -->
+                                <div class="absolute inset-0 z-20 bg-slate-950/30 backdrop-blur-[0.5px] pointer-events-none transition duration-300 group-hover/fallback:bg-slate-950/40"></div>
+
+                                <!-- 中央核心交互区：大播放按钮 + 极简轻量文案 (点击整块区域在新窗口播放) -->
+                                <a id="videoFallbackPlayBtn" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="group/btn absolute inset-0 z-30 flex flex-col items-center justify-center p-4 text-center cursor-pointer text-white no-underline" title="在新窗口中播放视频" aria-label="在新窗口中播放视频">
+                                    <div class="flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/25 backdrop-blur-md border border-white/40 shadow-2xl text-white transition-all duration-300 group-hover/btn:scale-110 group-hover/btn:bg-white/35 active:scale-95 mb-2.5">
+                                        <svg class="w-7 h-7 sm:w-8 sm:h-8 translate-x-0.5 fill-white drop-shadow" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                                    </div>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 px-3.5 py-1 text-xs font-medium text-white/95 shadow drop-shadow-sm group-hover/btn:bg-black/60 transition">
+                                        点击在新窗口播放 {{ icon('link', 'w-3 h-3') }}
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                        <div id="videoStrip" class="hidden mt-3 overflow-x-auto custom-scroll scroll-smooth snap-x snap-mandatory pb-2">
+                            <div id="videoTrack" class="flex min-w-max gap-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- 背景音频播放栏 -->
+                    <div id="audioContainer" class="hidden scroll-mt-24">
+                        <h4 class="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-2">{{ icon('music', 'w-4 h-4 text-slate-500') }} 背景音频</h4>
+                        <audio id="audioPlayer" controls referrerpolicy="no-referrer" class="w-full rounded-xl"></audio>
+                        <p id="audioPreviewNotice" class="hidden mt-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600"></p>
+                    </div>
+
+                    <!-- 平台字幕或歌词 -->
+                    <div id="subtitleContainer" class="hidden scroll-mt-24">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+                            <h4 class="text-sm font-semibold text-slate-900 flex items-center gap-2">{{ icon('scroll', 'w-4 h-4 text-slate-500') }} 字幕/歌词 (<span id="subtitleCount">0</span>)</h4>
+                        </div>
+                        <div id="subtitleList" class="max-h-72 space-y-2 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 custom-scroll"></div>
+                    </div>
+
+                    <!-- 高清图集网格 -->
+                    <div id="imageContainer" class="hidden scroll-mt-24">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                            <h4 class="text-sm font-semibold text-slate-900 flex items-center gap-2">{{ icon('image', 'w-4 h-4 text-slate-500') }} 高清图集/封面 (<span id="imageCount">0</span>)</h4>
+                        </div>
+                        <div id="imageGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+                    </div>
+
+                    <!-- 无可用多媒体提示 -->
+                    <div id="emptyMediaNotice" class="hidden py-8 text-center text-slate-400 text-sm">未解析到可直观预览的多媒体资源</div>
+                </div>
+
+                <!-- JSON 结构视角 -->
+                <div id="viewJson" class="hidden p-5 sm:p-7">
+                    <pre class="rounded-2xl border border-slate-800 bg-slate-950 p-5 font-mono text-xs text-slate-200 overflow-x-auto max-h-[480px] custom-scroll leading-relaxed"><code id="jsonCode"></code></pre>
+                </div>
             </div>
-        </form>
-    </section>
-    <div id="online-parse-loading" class="hidden rounded-xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-600">正在识别平台并获取媒体信息…</div>
-    <div id="online-parse-error" class="hidden rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert"></div>
-    <section id="online-parse-result" class="hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs">
-        <div class="mb-5">
-            <h2 id="result-title" class="text-lg font-bold text-slate-900"></h2>
-            <p id="result-meta" class="mt-1 text-sm text-slate-500"></p>
-            <div class="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3">
-                <div class="text-xs font-semibold text-slate-500 mb-1">原始分享内容</div>
-                <a id="result-source-url" href="#" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="break-all text-sm text-indigo-600 hover:underline"></a>
-            </div>
-        </div>
-        <div id="result-media" class="space-y-4"></div>
-        <div class="mt-6 rounded-xl border border-slate-200 overflow-hidden">
-            <div class="flex items-center justify-between gap-3 bg-slate-50 px-4 py-3 border-b border-slate-200">
-                <h3 class="text-sm font-semibold text-slate-800">完整解析数据（JSON）</h3>
-                <button id="result-copy-json" type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300">复制 JSON</button>
-            </div>
-            <pre id="result-json" class="max-h-96 overflow-auto whitespace-pre-wrap break-all p-4 text-xs leading-6 text-slate-700 bg-white"></pre>
-        </div>
-    </section>
+        </div></section>
+<div id="landingToastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2.5 pointer-events-none w-auto max-w-[90vw]"></div>
+<div id="lightboxModal" class="hidden fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-sm p-4 flex flex-col items-center justify-center" onclick="closeLightbox()">
+<button onclick="closeLightbox()" class="absolute top-5 right-5 text-white text-3xl">&times;</button>
+<img id="lightboxImg" src="" alt="" referrerpolicy="no-referrer" class="max-w-full max-h-[80vh] rounded-xl object-contain shadow-2xl" onclick="event.stopPropagation()">
+<div class="mt-4 flex flex-wrap items-center justify-center gap-3" onclick="event.stopPropagation()">
+<button id="lightboxCopyBtn" onclick="copyLightboxUrl()" class="rounded-xl bg-white/20 text-white px-4 py-2 text-xs font-semibold">复制图片链接</button>
+<a id="lightboxOpenLink" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="rounded-xl bg-white/20 text-white px-4 py-2 text-xs font-semibold">打开图片 ↗</a>
+<button id="lightboxCopyLiveBtn" onclick="copyLightboxLiveUrl()" class="hidden rounded-xl bg-indigo-600 text-white px-4 py-2 text-xs font-semibold">复制实况视频</button>
+<a id="lightboxOpenLiveLink" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="hidden rounded-xl bg-indigo-600 text-white px-4 py-2 text-xs font-semibold">打开实况 ↗</a>
+</div></div>
 </main>
 {% endblock %}
 {% block scripts %}
 <script>
-(() => {
-    const form = document.getElementById('online-parse-form');
-    const input = document.getElementById('online-parse-text');
-    const submit = document.getElementById('online-parse-submit');
-    const loading = document.getElementById('online-parse-loading');
-    const error = document.getElementById('online-parse-error');
-    const result = document.getElementById('online-parse-result');
-    const media = document.getElementById('result-media');
+        const input=document.getElementById('parseUrl');
+        const csrfToken = document.querySelector('input[name="csrf_token"]')?.value || '';
+        let lastParsedData = null;
+        let activeLightboxUrl = '';
+        let currentVideoUrls = [];
+        let currentCoverUrl = '';
+        let activeVideoIndex = 0;
+        const iconMarkup = (name, className) => `<svg class="${className}" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#icon-${name}"></use></svg>`;
 
-    function addText(tag, text, className) {
-        const node = document.createElement(tag);
-        node.textContent = text || '';
-        if (className) node.className = className;
-        media.appendChild(node);
-        return node;
-    }
-
-    function safeUrl(value) {
-        try {
-            const url = new URL(value, window.location.href);
-            return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
-        } catch (_) { return null; }
-    }
-
-    function addLink(label, value) {
-        const href = safeUrl(value);
-        if (!href) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'rounded-xl border border-slate-200 p-4';
-        const title = document.createElement('div');
-        title.className = 'mb-2 text-xs font-semibold text-slate-500';
-        title.textContent = label;
-        const link = document.createElement('a');
-        link.href = href;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = '打开媒体资源';
-        link.className = 'break-all text-sm font-semibold text-indigo-600 hover:underline';
-        wrap.append(title, link);
-        media.appendChild(wrap);
-    }
-
-    function render(data) {
-        lastResultData = data;
-        media.replaceChildren();
-        const source = document.getElementById('result-source-url');
-        const sourceText = input.value.trim();
-        source.textContent = sourceText;
-        const sourceUrl = sourceText.split(/\s+/).find(part => part.startsWith('https://') || part.startsWith('http://'));
-        if (sourceUrl && safeUrl(sourceUrl)) { source.href = safeUrl(sourceUrl); source.classList.remove('hidden'); }
-        else { source.removeAttribute('href'); source.classList.add('hidden'); }
-        document.getElementById('result-json').textContent = JSON.stringify(data, null, 2);
-        document.getElementById('result-title').textContent = data.title || '解析成功';
-        const author = data.author && (data.author.nickname || data.author.name || data.author);
-        document.getElementById('result-meta').textContent = [data.platform, author, data.desc].filter(Boolean).join(' · ');
-        if (data.video_url) {
-            const wrap = document.createElement('div');
-            wrap.className = 'rounded-xl border border-slate-200 p-4';
-            const label = document.createElement('div');
-            label.className = 'mb-2 text-xs font-semibold text-slate-500';
-            label.textContent = '视频预览';
-            const video = document.createElement('video');
-            video.controls = true;
-            video.preload = 'metadata';
-            video.className = 'max-h-[520px] w-full rounded-lg bg-black';
-            video.src = safeUrl(data.video_url) || '';
-            wrap.append(label, video);
-            media.appendChild(wrap);
-            addLink('视频直链', data.video_url);
-        }
-        (data.video_list || []).forEach((url, i) => addLink('视频资源 ' + (i + 1), url));
-        if (data.audio_url) addLink('音频资源', data.audio_url);
-        if (data.cover_url) {
-            const href = safeUrl(data.cover_url);
-            if (href) {
-                const wrap = document.createElement('div');
-                wrap.className = 'rounded-xl border border-slate-200 p-4';
-                const label = document.createElement('div');
-                label.className = 'mb-2 text-xs font-semibold text-slate-500';
-                label.textContent = '封面';
-                const image = document.createElement('img');
-                image.src = href;
-                image.alt = '媒体封面';
-                image.loading = 'lazy';
-                image.className = 'max-h-80 max-w-full rounded-lg object-contain';
-                wrap.append(label, image);
-                media.appendChild(wrap);
-                addLink('封面原图', href);
-            }
-        }
-        (data.image_list || []).forEach((item, i) => {
-            const href = safeUrl(typeof item === 'string' ? item : item && item.url);
-            if (!href) return;
-            const wrap = document.createElement('div');
-            wrap.className = 'rounded-xl border border-slate-200 p-4';
-            const label = document.createElement('div');
-            label.className = 'mb-2 text-xs font-semibold text-slate-500';
-            label.textContent = '图片 ' + (i + 1);
-            const image = document.createElement('img');
-            image.src = href;
-            image.alt = label.textContent;
-            image.loading = 'lazy';
-            image.className = 'max-h-96 max-w-full rounded-lg object-contain';
-            wrap.append(label, image);
-            media.appendChild(wrap);
-            addLink('图片原图 ' + (i + 1), href);
-            if (item && item.live_photo_url) addLink('Live Photo 动态资源', item.live_photo_url);
-        });
-        const discoveredUrls = new Set();
-        const knownUrls = new Set([data.video_url, data.audio_url, data.cover_url, data.cover, ...(data.video_list || [])].filter(Boolean));
-        const collectUrls = (value, key = '') => {
-            if (typeof value === 'string') {
-                if (/(url|link|uri|地址|链接)/i.test(key) && (value.trim().startsWith('https://') || value.trim().startsWith('http://'))) {
-                    const href = safeUrl(value.trim());
-                    if (href && !knownUrls.has(href)) discoveredUrls.add(href);
-                }
-            } else if (Array.isArray(value)) {
-                value.forEach(item => collectUrls(item, key));
-            } else if (value && typeof value === 'object') {
-                Object.entries(value).forEach(([childKey, child]) => collectUrls(child, childKey));
-            }
-        };
-        collectUrls(data);
-        discoveredUrls.forEach(href => addLink('资源地址', href));
-
-        if (data.subtitles) {
-            const lines = Array.isArray(data.subtitles) ? data.subtitles.map(x => typeof x === 'string' ? x : x.text || '').filter(Boolean).join('\n') : String(data.subtitles);
-            if (lines) {
-                const pre = addText('pre', lines, 'whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700');
-                pre.style.maxHeight = '24rem';
-                pre.style.overflow = 'auto';
-            }
-        }
-        result.classList.remove('hidden');
-    }
-
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        error.classList.add('hidden');
-        result.classList.add('hidden');
-        if (!input.value.trim()) {
-            error.textContent = '请先粘贴分享链接或文案。';
-            error.classList.remove('hidden');
-            return;
-        }
-        submit.disabled = true;
-        loading.classList.remove('hidden');
-        try {
-            const response = await fetch('{{ url_for("portal.online_parse_submit") }}', {
-                method: 'POST',
-                body: new FormData(form),
-                headers: { 'Accept': 'application/json' },
-                credentials: 'same-origin'
+        function showToast(message, type = 'success', duration = 3000) {
+            const container = document.getElementById('landingToastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const isError = type === 'error';
+            const isWarning = type === 'warning';
+            const iconColor = isError ? 'text-red-500' : isWarning ? 'text-amber-500' : 'text-emerald-500';
+            const icon = isError ? iconMarkup('circle-x', `w-4 h-4 shrink-0 ${iconColor}`) : isWarning ? iconMarkup('alert', `w-4 h-4 shrink-0 ${iconColor}`) : iconMarkup('check', `w-4 h-4 shrink-0 ${iconColor}`);
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md shadow-lg shadow-slate-900/5 text-xs sm:text-sm font-medium text-slate-800 transition-all duration-300 transform -translate-y-2 opacity-0`;
+            toast.innerHTML = `${icon}<span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('-translate-y-2', 'opacity-0');
             });
-            const payload = await response.json();
-            if (!response.ok || !payload.succ) {
-                error.textContent = payload.retdesc || payload.message || '解析失败，请稍后重试。';
-                error.classList.remove('hidden');
-            } else {
-                render(payload.data || {});
-                result.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        } catch (_) {
-            error.textContent = '请求失败，请检查网络连接后重试。';
-            error.classList.remove('hidden');
-        } finally {
-            loading.classList.add('hidden');
-            submit.disabled = false;
+            setTimeout(() => {
+                toast.classList.add('-translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
         }
-    });
 
-    document.getElementById('online-parse-paste').addEventListener('click', async () => {
-        try { input.value = await navigator.clipboard.readText(); input.focus(); }
-        catch (_) { error.textContent = '无法读取剪贴板，请手动粘贴。'; error.classList.remove('hidden'); }
-    });
-    document.getElementById('result-copy-json').addEventListener('click', async () => {
-        if (!lastResultData) return;
-        try {
-            await navigator.clipboard.writeText(JSON.stringify(lastResultData, null, 2));
-            const button = document.getElementById('result-copy-json');
-            const previous = button.textContent;
-            button.textContent = '已复制';
-            setTimeout(() => { button.textContent = previous; }, 1500);
-        } catch (_) {
-            error.textContent = '复制失败，请手动选择 JSON 内容复制。';
-            error.classList.remove('hidden');
+        function clearParser(){
+            input.value = '';
+            document.getElementById('errorState').classList.add('hidden');
+            input.focus();
         }
-    });
-    document.getElementById('online-parse-clear').addEventListener('click', () => {
-        form.reset();
-        error.classList.add('hidden');
-        result.classList.add('hidden');
-        media.replaceChildren();
-        lastResultData = null;
-        input.focus();
-    });
-})();
+
+        function fillSampleUrl(){
+            input.value = 'https://www.bilibili.com/video/BV1xx411c7mD';
+            document.getElementById('errorState').classList.add('hidden');
+            input.focus();
+            showToast('已填入示例链接，可直接点击“开始解析”', 'success', 2500);
+        }
+        async function pasteFromClipboard(){
+            try {
+                input.value = await navigator.clipboard.readText();
+                input.focus();
+                showToast('已从剪贴板粘贴内容', 'success', 2000);
+            } catch {
+                showToast('无法直接读取剪贴板，请使用快捷键 Ctrl+V / ⌘+V 粘贴', 'warning', 3500);
+            }
+        }
+
+        function copyText(text, successMsg){
+            if(!text) return;
+            if(navigator.clipboard && navigator.clipboard.writeText){
+                navigator.clipboard.writeText(text).then(()=>{
+                    showToast(successMsg || '已复制到剪贴板', 'success');
+                }).catch(()=>{
+                    fallbackCopy(text, successMsg);
+                });
+            } else {
+                fallbackCopy(text, successMsg);
+            }
+        }
+
+        function fallbackCopy(text, successMsg){
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                ta.style.top = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if(ok){
+                    showToast(successMsg || '已复制到剪贴板', 'success');
+                    return;
+                }
+            } catch(e){}
+            showToast('复制失败，请手动选择复制', 'error');
+        }
+
+        function copyCurrentJson(){
+            if(lastParsedData){
+                copyText(JSON.stringify(lastParsedData, null, 2), '已复制完整 API 返回 JSON 数据');
+            }
+        }
+
+        function uniqueMediaUrls(urls){
+            return [...new Set(urls.filter(url => typeof url === 'string' && url.trim()).map(url => url.trim()))];
+        }
+
+        function formatCopyValue(value, fallback = '未获取到'){
+            if(typeof value === 'number' && Number.isFinite(value)) return String(value);
+            if(typeof value !== 'string') return fallback;
+            const normalized = value.replace(/\s+/g, ' ').trim();
+            return normalized || fallback;
+        }
+
+        function formatCopyMultilineValue(value){
+            return typeof value === 'string' ? value.trim() : '';
+        }
+
+        function formatCopyLink(url){
+            const normalized = formatCopyValue(url, '');
+            return normalized ? `[${normalized}]` : '未获取到';
+        }
+
+        function formatCopySubtitle(subtitle){
+            if(!subtitle || typeof subtitle.text !== 'string') return '';
+            const text = formatCopyMultilineValue(subtitle.text);
+            if(!text) return '';
+            const start = Number(subtitle.start);
+            const end = Number(subtitle.end);
+            if(!Number.isFinite(start) || start < 0) return `- ${text}`;
+            const timeRange = Number.isFinite(end) && end >= start
+                ? `${formatSubtitleTime(start)} - ${formatSubtitleTime(end)}`
+                : formatSubtitleTime(start);
+            return `- ${timeRange} ${text}`;
+        }
+
+        function copyFormattedResult(){
+            if(!lastParsedData) return;
+            const author = lastParsedData.author || {};
+            const authorName = author.nickname || author.author_id;
+            const primaryVideoUrl = lastParsedData.video_url
+                || (lastParsedData.video_list || []).find(url => typeof url === 'string' && url.trim());
+            const formattedContent = [
+                `标题：${formatCopyValue(lastParsedData.title)}`,
+                `平台：${formatCopyValue(lastParsedData.platform)}`,
+                `作者：${formatCopyValue(authorName)}`,
+                `封面：${formatCopyLink(lastParsedData.cover_url)}`,
+                `视频：${formatCopyLink(primaryVideoUrl)}`,
+                `音乐：${formatCopyLink(lastParsedData.audio_url)}`,
+            ];
+
+            if(lastParsedData.video_id){
+                formattedContent.push(`作品 ID：${formatCopyValue(lastParsedData.video_id)}`);
+            }
+            const desc = formatCopyMultilineValue(lastParsedData.desc);
+            if(desc && desc !== formatCopyMultilineValue(lastParsedData.title)){
+                formattedContent.push(`正文：${desc}`);
+            }
+            if(author.author_id && author.author_id !== authorName){
+                formattedContent.push(`作者 ID：${formatCopyValue(author.author_id)}`);
+            }
+            if(author.avatar){
+                formattedContent.push(`作者头像：${formatCopyLink(author.avatar)}`);
+            }
+
+            const videoList = uniqueMediaUrls(lastParsedData.video_list || []);
+            if(videoList.length){
+                formattedContent.push('视频列表：');
+                videoList.forEach((url, index) => formattedContent.push(`- 视频 ${index + 1}：${formatCopyLink(url)}`));
+            }
+
+            const imageList = Array.isArray(lastParsedData.image_list) ? lastParsedData.image_list : [];
+            const formattedImages = imageList.flatMap((item, index) => {
+                if(typeof item === 'string' && item.trim()) return [`- 图片 ${index + 1}：${formatCopyLink(item)}`];
+                if(!item || typeof item !== 'object') return [];
+                const entries = [];
+                if(item.url) entries.push(`- 图片 ${index + 1}：${formatCopyLink(item.url)}`);
+                if(item.live_photo_url) entries.push(`- Live Photo ${index + 1}：${formatCopyLink(item.live_photo_url)}`);
+                return entries;
+            });
+            if(formattedImages.length){
+                formattedContent.push('图集：', ...formattedImages);
+            }
+
+            const formattedSubtitles = (Array.isArray(lastParsedData.subtitles) ? lastParsedData.subtitles : [])
+                .map(formatCopySubtitle)
+                .filter(Boolean);
+            if(formattedSubtitles.length){
+                formattedContent.push('字幕/歌词：', ...formattedSubtitles);
+            }
+
+            formattedContent.push('【使用声明】上述内容及素材版权均归原平台及创作者所有。请尊重原创，仅供个人学习、赏析使用，严禁用于任何商业牟利或非法用途。');
+            copyText(formattedContent.join('\n'), '已格式化复制解析结果');
+        }
+
+        function copyCurrentVideoUrl(){
+            const url = currentVideoUrls[activeVideoIndex];
+            if(url) copyText(url, '已复制当前视频链接');
+        }
+
+        function showVideoFallback(selectedUrl){
+            const videoPlayer = document.getElementById('videoPlayer');
+            const videoFallbackContainer = document.getElementById('videoFallbackContainer');
+            const videoCoverBg = document.getElementById('videoCoverBg');
+            const videoCoverImg = document.getElementById('videoCoverImg');
+            const videoDefaultPlaceholder = document.getElementById('videoDefaultPlaceholder');
+            const videoFallbackPlayBtn = document.getElementById('videoFallbackPlayBtn');
+
+            videoPlayer.pause();
+            videoPlayer.classList.add('hidden');
+            videoFallbackContainer.classList.remove('hidden');
+
+            if(videoFallbackPlayBtn) videoFallbackPlayBtn.href = selectedUrl;
+
+            if(currentCoverUrl){
+                videoDefaultPlaceholder.classList.add('hidden');
+                videoCoverImg.onload = () => {
+                    videoCoverImg.classList.remove('hidden');
+                    videoCoverBg.classList.remove('hidden');
+                };
+                videoCoverImg.onerror = () => {
+                    videoCoverImg.classList.add('hidden');
+                    videoCoverBg.classList.add('hidden');
+                    videoDefaultPlaceholder.classList.remove('hidden');
+                };
+                videoCoverImg.src = currentCoverUrl;
+                videoCoverBg.src = currentCoverUrl;
+                if(videoCoverImg.complete && videoCoverImg.naturalWidth > 0){
+                    videoCoverImg.classList.remove('hidden');
+                    videoCoverBg.classList.remove('hidden');
+                }
+            } else {
+                videoCoverImg.classList.add('hidden');
+                videoCoverBg.classList.add('hidden');
+                videoDefaultPlaceholder.classList.remove('hidden');
+            }
+        }
+
+        function selectVideo(index, autoplay = false){
+            if(index < 0 || index >= currentVideoUrls.length) return;
+            activeVideoIndex = index;
+            const videoPlayer = document.getElementById('videoPlayer');
+            const videoFallbackContainer = document.getElementById('videoFallbackContainer');
+            const videoOpenDirectLink = document.getElementById('videoOpenDirectLink');
+            const selectedUrl = currentVideoUrls[index];
+
+            videoFallbackContainer.classList.add('hidden');
+            videoPlayer.classList.remove('hidden');
+            if(videoOpenDirectLink) videoOpenDirectLink.href = selectedUrl;
+            videoPlayer.onerror = () => {
+                if(currentVideoUrls[activeVideoIndex] !== selectedUrl) return;
+                showVideoFallback(selectedUrl);
+            };
+            videoPlayer.src = selectedUrl;
+            videoPlayer.load();
+
+            document.querySelectorAll('[data-video-index]').forEach((button, buttonIndex) => {
+                const active = buttonIndex === index;
+                button.className = active
+                    ? 'snap-start min-w-[112px] rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3 text-left text-xs font-bold text-brand shadow-sm transition'
+                    : 'snap-start min-w-[112px] rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-xs font-semibold text-slate-600 hover:border-indigo-200 hover:text-brand transition';
+                button.setAttribute('aria-current', active ? 'true' : 'false');
+            });
+            const activeButton = document.querySelector(`[data-video-index="${index}"]`);
+            activeButton?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+
+            document.getElementById('previousVideoBtn').disabled = index === 0;
+            document.getElementById('nextVideoBtn').disabled = index === currentVideoUrls.length - 1;
+            if(autoplay) videoPlayer.play().catch(() => {});
+        }
+
+        function stepVideo(offset){
+            selectVideo(activeVideoIndex + offset, true);
+        }
+
+        function switchResultTab(tab){
+            const btnVisual = document.getElementById('tabVisual');
+            const btnJson = document.getElementById('tabJson');
+            const viewVisual = document.getElementById('viewVisual');
+            const viewJson = document.getElementById('viewJson');
+            if(tab === 'visual'){
+                btnVisual.className = 'py-2.5 border-b-2 border-brand text-brand font-bold transition';
+                btnJson.className = 'py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-900 transition';
+                viewVisual.classList.remove('hidden');
+                viewJson.classList.add('hidden');
+            } else {
+                btnJson.className = 'py-2.5 border-b-2 border-brand text-brand font-bold transition';
+                btnVisual.className = 'py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-900 transition';
+                viewJson.classList.remove('hidden');
+                viewVisual.classList.add('hidden');
+            }
+        }
+
+        let activeLightboxLivePhotoUrl = '';
+
+        function openLightbox(url, livePhotoUrl = ''){
+            activeLightboxUrl = url;
+            activeLightboxLivePhotoUrl = livePhotoUrl;
+            const modal = document.getElementById('lightboxModal');
+            const img = document.getElementById('lightboxImg');
+            const openLink = document.getElementById('lightboxOpenLink');
+            const copyLiveBtn = document.getElementById('lightboxCopyLiveBtn');
+            const openLiveLink = document.getElementById('lightboxOpenLiveLink');
+            img.src = url;
+            openLink.href = url;
+
+            if(livePhotoUrl){
+                copyLiveBtn.classList.remove('hidden');
+                openLiveLink.href = livePhotoUrl;
+                openLiveLink.classList.remove('hidden');
+            } else {
+                copyLiveBtn.classList.add('hidden');
+                openLiveLink.classList.add('hidden');
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeLightbox(){
+            document.getElementById('lightboxModal').classList.add('hidden');
+            document.getElementById('lightboxImg').src = '';
+        }
+
+        function copyLightboxLiveUrl(){
+            if(activeLightboxLivePhotoUrl){
+                copyText(activeLightboxLivePhotoUrl, '已复制 Live Photo 实况视频直链');
+            }
+        }
+
+        function formatSubtitleTime(seconds){
+            if(!Number.isFinite(seconds) || seconds < 0) return '';
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds - minutes * 60;
+            return `${String(minutes).padStart(2, '0')}:${remainingSeconds.toFixed(3).padStart(6, '0')}`;
+        }
+
+        function normalizeSubtitles(subtitles){
+            if(!Array.isArray(subtitles)) return [];
+            return subtitles.flatMap(subtitle => {
+                if(!subtitle || typeof subtitle.text !== 'string') return [];
+                const text = subtitle.text.trim();
+                const start = Number(subtitle.start);
+                const end = Number(subtitle.end);
+                if(!text) return [];
+                const hasStart = Number.isFinite(start) && start >= 0;
+                return [{
+                    text,
+                    start: hasStart ? start : null,
+                    end: hasStart && Number.isFinite(end) && end >= start ? end : null,
+                }];
+            });
+        }
+
+        function copyLightboxUrl(){
+            if(activeLightboxUrl){
+                copyText(activeLightboxUrl, '已复制大图链接');
+            }
+        }
+
+        function renderResult(data){
+            lastParsedData = data;
+            document.getElementById('resultPlatform').textContent = data.platform || '未知平台';
+            document.getElementById('resultTitle').textContent = data.title || '未获取到标题';
+            const desc = typeof data.desc === 'string' ? data.desc.trim() : '';
+            document.getElementById('resultDescText').textContent = desc;
+            const title = typeof data.title === 'string' ? data.title.trim() : '';
+            document.getElementById('resultDesc').classList.toggle('hidden', !desc || desc === title);
+            const author = data.author && typeof data.author === 'object' ? data.author : {};
+            const authorName = author.nickname || author.author_id || '';
+            document.getElementById('resultAuthor').textContent = authorName;
+            const authorAvatar = document.getElementById('resultAuthorAvatar');
+            const avatarUrl = typeof author.avatar === 'string' ? author.avatar.trim() : '';
+            if(avatarUrl){
+                authorAvatar.alt = authorName ? `${authorName}的头像` : '作者头像';
+                authorAvatar.onerror = () => {
+                    authorAvatar.classList.add('hidden');
+                    authorAvatar.removeAttribute('src');
+                };
+                authorAvatar.src = avatarUrl;
+                authorAvatar.classList.remove('hidden');
+            } else {
+                authorAvatar.onerror = null;
+                authorAvatar.removeAttribute('src');
+                authorAvatar.alt = '';
+                authorAvatar.classList.add('hidden');
+            }
+
+            currentCoverUrl = (typeof data.cover_url === 'string' && data.cover_url.trim())
+                || (typeof data.cover === 'string' && data.cover.trim())
+                || (Array.isArray(data.image_list) && data.image_list.length > 0 && typeof data.image_list[0] === 'string' ? data.image_list[0].trim() : '')
+                || '';
+            currentVideoUrls = uniqueMediaUrls([data.video_url, ...(data.video_list || [])]);
+
+            // 1. 视频渲染
+            const videoContainer = document.getElementById('videoContainer');
+            const videoPlayer = document.getElementById('videoPlayer');
+            const videoFallbackContainer = document.getElementById('videoFallbackContainer');
+            const videoStrip = document.getElementById('videoStrip');
+            const videoTrack = document.getElementById('videoTrack');
+            const previousVideoBtn = document.getElementById('previousVideoBtn');
+            const nextVideoBtn = document.getElementById('nextVideoBtn');
+            activeVideoIndex = 0;
+            videoTrack.replaceChildren();
+            document.getElementById('videoCount').textContent = currentVideoUrls.length;
+            if(currentVideoUrls.length){
+                currentVideoUrls.forEach((url, index) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.dataset.videoIndex = index;
+                    button.innerHTML = `<span class="block text-[10px] font-medium text-slate-400">${index + 1} / ${currentVideoUrls.length}</span><span class="mt-1 block">视频 ${index + 1}</span>`;
+                    button.onclick = () => {
+                        selectVideo(index, true);
+                        videoContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    };
+                    videoTrack.appendChild(button);
+                });
+                const hasMultipleVideos = currentVideoUrls.length > 1;
+                videoStrip.classList.toggle('hidden', !hasMultipleVideos);
+                previousVideoBtn.classList.toggle('hidden', !hasMultipleVideos);
+                nextVideoBtn.classList.toggle('hidden', !hasMultipleVideos);
+                selectVideo(0);
+                videoContainer.classList.remove('hidden');
+            } else {
+                videoPlayer.pause();
+                videoPlayer.removeAttribute('src');
+                videoPlayer.load();
+                videoPlayer.classList.remove('hidden');
+                videoFallbackContainer.classList.add('hidden');
+                document.getElementById('videoOpenDirectLink').removeAttribute('href');
+                videoStrip.classList.add('hidden');
+                previousVideoBtn.classList.add('hidden');
+                nextVideoBtn.classList.add('hidden');
+                videoContainer.classList.add('hidden');
+            }
+
+            // 2. 音频渲染
+            const audioContainer = document.getElementById('audioContainer');
+            const audioPlayer = document.getElementById('audioPlayer');
+            const audioNotice = document.getElementById('audioPreviewNotice');
+            if(data.audio_url){
+                audioNotice.classList.add('hidden');
+                audioPlayer.onerror = () => {
+                    audioNotice.textContent = '该音频直链暂时无法在浏览器中预览，可能已过期或被平台的访问策略限制；解析结果仍可在 JSON 中查看或重新获取。';
+                    audioNotice.classList.remove('hidden');
+                };
+                audioPlayer.src = data.audio_url;
+                audioContainer.classList.remove('hidden');
+            } else {
+                audioPlayer.pause();
+                audioPlayer.src = '';
+                audioNotice.classList.add('hidden');
+                audioContainer.classList.add('hidden');
+            }
+
+            // 3. 字幕/歌词渲染
+            const subtitleContainer = document.getElementById('subtitleContainer');
+            const subtitleList = document.getElementById('subtitleList');
+            const subtitles = normalizeSubtitles(data.subtitles);
+            subtitleList.replaceChildren();
+            document.getElementById('subtitleCount').textContent = subtitles.length;
+            if(subtitles.length){
+                subtitles.forEach((subtitle, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-start gap-3 rounded-xl bg-white px-3 py-2.5 text-sm shadow-sm ring-1 ring-slate-200/70';
+
+                    const time = document.createElement('span');
+                    time.className = 'shrink-0 font-mono text-xs leading-5 text-indigo-600';
+                    time.textContent = subtitle.start === null
+                        ? '未标注时间'
+                        : subtitle.end === null
+                            ? formatSubtitleTime(subtitle.start)
+                            : `${formatSubtitleTime(subtitle.start)} - ${formatSubtitleTime(subtitle.end)}`;
+
+                    const text = document.createElement('p');
+                    text.className = 'min-w-0 flex-1 leading-5 text-slate-700 whitespace-pre-wrap break-words';
+                    text.textContent = subtitle.text;
+                    text.setAttribute('aria-label', `第 ${index + 1} 条字幕`);
+
+                    row.append(time, text);
+                    subtitleList.appendChild(row);
+                });
+                subtitleContainer.classList.remove('hidden');
+            } else {
+                subtitleContainer.classList.add('hidden');
+            }
+
+            // 4. 图片网格渲染
+            const imageContainer = document.getElementById('imageContainer');
+            const imageGrid = document.getElementById('imageGrid');
+            const imageCount = document.getElementById('imageCount');
+            imageGrid.replaceChildren();
+
+            const uniqueImageList = [];
+            const seenUrls = new Set();
+
+            (data.image_list || []).forEach((item, idx) => {
+                let url = '';
+                let livePhoto = '';
+                if(typeof item === 'string'){
+                    url = item.trim();
+                } else if(item && typeof item === 'object'){
+                    url = (item.url || '').trim();
+                    livePhoto = (item.live_photo_url || '').trim();
+                }
+                if(url && !seenUrls.has(url)){
+                    seenUrls.add(url);
+                    const isLive = Boolean(livePhoto);
+                    uniqueImageList.push({
+                        label: isLive ? `Live Photo ${idx + 1}` : `图片 ${idx + 1}`,
+                        url: url,
+                        livePhoto: livePhoto
+                    });
+                }
+            });
+
+            const coverUrl = typeof data.cover_url === 'string' ? data.cover_url.trim() : '';
+            if(coverUrl && !seenUrls.has(coverUrl)){
+                seenUrls.add(coverUrl);
+                uniqueImageList.unshift({ label: '封面', url: coverUrl, livePhoto: '' });
+            }
+            if(uniqueImageList.length > 0){
+                imageCount.textContent = uniqueImageList.length;
+                uniqueImageList.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'group relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-square shadow-sm cursor-pointer';
+
+                    const img = document.createElement('img');
+                    img.src = item.url;
+                    img.referrerPolicy = 'no-referrer';
+                    img.loading = 'lazy';
+                    img.className = 'w-full h-full object-cover transition duration-300 group-hover:scale-105';
+                    img.onclick = () => openLightbox(item.url, item.livePhoto);
+                    card.appendChild(img);
+
+                    let cardVideo = null;
+                    if(item.livePhoto){
+                        cardVideo = document.createElement('video');
+                        cardVideo.src = item.livePhoto;
+                        cardVideo.loop = true;
+                        cardVideo.muted = true;
+                        cardVideo.playsInline = true;
+                        cardVideo.referrerPolicy = 'no-referrer';
+                        cardVideo.className = 'absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 pointer-events-none group-hover:opacity-100';
+                        card.appendChild(cardVideo);
+
+                        card.onmouseenter = () => cardVideo.play().catch(() => {});
+                        card.onmouseleave = () => { cardVideo.pause(); cardVideo.currentTime = 0; };
+                    }
+
+                    const badge = document.createElement('span');
+                    if(item.livePhoto){
+                        badge.className = 'absolute top-2 left-2 rounded-md bg-indigo-600/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md flex items-center gap-1 shadow-sm';
+                        badge.innerHTML = `<svg class="w-3 h-3 fill-current animate-pulse" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/></svg>${item.label}`;
+                    } else {
+                        badge.className = 'absolute top-2 left-2 rounded-md bg-slate-900/65 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md';
+                        badge.textContent = item.label;
+                    }
+
+                    const overlay = document.createElement('div');
+                    overlay.className = 'absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition duration-200 flex items-center justify-center gap-2 p-2';
+
+                    const btnZoom = document.createElement('button');
+                    btnZoom.className = 'rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-md hover:bg-white transition flex items-center gap-1.5';
+                    btnZoom.innerHTML = `${iconMarkup('search', 'w-3.5 h-3.5')}放大`;
+                    btnZoom.onclick = (e) => { e.stopPropagation(); openLightbox(item.url, item.livePhoto); };
+
+                    overlay.appendChild(btnZoom);
+
+                    img.onerror = () => {
+                        img.remove();
+                        if(cardVideo) cardVideo.remove();
+                        overlay.remove();
+                        badge.remove();
+                        card.className = 'rounded-2xl border border-slate-200/80 bg-slate-50/80 aspect-square p-4 flex items-center justify-center text-center text-xs leading-5 text-slate-500';
+                        card.textContent = '图片直链已失效或被平台访问策略限制。请重新解析后再试。';
+                    };
+                    card.append(badge, overlay);
+                    imageGrid.appendChild(card);
+                });
+                imageContainer.classList.remove('hidden');
+            } else {
+                imageContainer.classList.add('hidden');
+            }
+
+            // 5. 无资源提示
+            const emptyNotice = document.getElementById('emptyMediaNotice');
+            if(currentVideoUrls.length === 0 && !data.audio_url && uniqueImageList.length === 0){
+                emptyNotice.classList.remove('hidden');
+            } else {
+                emptyNotice.classList.add('hidden');
+            }
+
+            // 6. JSON 数据渲染
+            document.getElementById('jsonCode').textContent = JSON.stringify(data, null, 2);
+
+            // 显示结果区并默认显示视觉预览 Tab
+            switchResultTab('visual');
+            document.getElementById('resultState').classList.remove('hidden');
+        }
+
+        function formatUserErrorMessage(payload) {
+            if (!payload || typeof payload !== 'object') {
+                return {
+                    title: '解析未完成',
+                    message: '未能成功获取媒体信息，请检查链接后重试。',
+                    hint: '建议确认原作品在对应 App 中是否公开可见。',
+                    tag: '未知状态'
+                };
+            }
+            const code = payload.error_code || '';
+            const rawDesc = typeof payload.retdesc === 'string' ? payload.retdesc.trim() : '';
+
+            // 1. 凭据/Cookie 要求（敏感信息脱敏，屏蔽环境变量名与服务端配置）
+            if (code.endsWith('_COOKIE_REQUIRED') || /cookie|凭证|yuanbao_cookie/i.test(rawDesc)) {
+                return {
+                    title: '目标平台在线体验受限',
+                    message: '该平台当前启用了较严格的访问安全策略或需要环境授权，首页在线体验暂无法直接提取。',
+                    hint: '建议尝试解析抖音、B站、快手等平台公开作品体验。',
+                    tag: '平台受限'
+                };
+            }
+
+            // 2. 链接与文本格式
+            if (code === 'INVALID_TEXT' || code === 'URL_NOT_FOUND') {
+                return {
+                    title: '未检测到有效链接',
+                    message: '请粘贴包含完整 HTTP/HTTPS 分享链接的文案后再试。',
+                    hint: '支持直接粘贴客户端复制的完整分享口令（如“7.12 xxx 复制此链接打开…”）。',
+                    tag: '链接格式'
+                };
+            }
+            if (code === 'TEXT_TOO_LONG') {
+                return {
+                    title: '分享内容过长',
+                    message: '粘贴的文本长度超出了单次解析限制（2000 字符以内）。',
+                    hint: '建议仅保留核心分享链接或精简前后的多余文字。',
+                    tag: '超长限制'
+                };
+            }
+            if (code === 'REDIRECT_FAILED') {
+                return {
+                    title: '分享链接无法访问',
+                    message: '无法连通或识别该分享链接，可能是短链已失效或目标平台拒绝了访问。',
+                    hint: '请在手机浏览器或原 App 中确认该链接是否能正常打开。',
+                    tag: '访问失败'
+                };
+            }
+            if (code === 'PLATFORM_NOT_SUPPORTED') {
+                return {
+                    title: '暂未支持该平台',
+                    message: '当前尚未支持提取该平台的内容，平台能力会持续更新完善。',
+                    hint: '支持的平台列表可查阅下方“平台能力”板块。',
+                    tag: '平台支持'
+                };
+            }
+            if (code === 'PLATFORM_DISABLED') {
+                return {
+                    title: '该平台解析暂不可用',
+                    message: '该平台的解析服务目前处于维护或临时下线状态。',
+                    hint: '请尝试体验其他平台的作品，或稍后再试。',
+                    tag: '维护中'
+                };
+            }
+
+            // 3. 作品自身状态（删除/私密/无媒体）
+            if (code === 'MEDIA_UNDER_REVIEW') {
+                return {
+                    title: '作品审核中',
+                    message: '该作品刚刚发布，平台仍在审核，暂时无法查看。',
+                    hint: '请等待几分钟，审核通过后再重新解析。',
+                    tag: '审核中'
+                };
+            }
+            if (code === 'MEDIA_DELETED_OR_PRIVATE') {
+                return {
+                    title: '作品不可查看',
+                    message: '该内容可能已被原作者删除，或者属于仅自己/好友可见的私密作品。',
+                    hint: '请确保该作品在对应平台为全网公开可见状态。',
+                    tag: '作品状态'
+                };
+            }
+            if (code === 'ITEM_NOT_FOUND') {
+                return {
+                    title: '宝贝已下架或删除',
+                    message: '该闲鱼商品已被卖家删除或下架，无法获取宝贝详情。',
+                    hint: '请确认商品链接有效并在闲鱼客户端内处于在售状态。',
+                    tag: '商品下架'
+                };
+            }
+            if (code === 'WECHAT_MP_VERIFY_REQUIRED') {
+                return {
+                    title: '触发安全验证',
+                    message: '微信公众号访问触发了环境异常安全验证，暂时无法直接抓取页面。',
+                    hint: '建议稍候几分钟再试，或更换网络环境后重试。',
+                    tag: '安全验证'
+                };
+            }
+            if (code === 'NO_MEDIA_IN_CONTENT') {
+                return {
+                    title: '未包含多媒体资源',
+                    message: '该分享内容仅包含纯文字对话，未检测到可提取的视频、音频或图片。',
+                    hint: '请尝试分享包含图片或视频的作品。',
+                    tag: '无多媒体'
+                };
+            }
+
+            // 4. 频率与服务状态
+            if (code === 'RATE_LIMITED') {
+                return {
+                    title: '体验频率受限',
+                    message: '为保障公共演示体验稳定，首页在线体验已达到短时频控上限。',
+                    hint: '请稍候 1 分钟后再试；或注册账号获取专属 API Key 进行调用。',
+                    tag: '频控限制'
+                };
+            }
+            if (code === 'API_DISABLED' || code === 'DEMO_DISABLED') {
+                return {
+                    title: '在线体验维护中',
+                    message: '在线解析体验当前正在系统维护中，暂时无法处理体验请求。',
+                    hint: '请稍后再试或联系系统管理员。',
+                    tag: '服务维护'
+                };
+            }
+            if (code === 'INVALID_REQUEST') {
+                return {
+                    title: '请求格式异常',
+                    message: '体验请求参数异常，请刷新页面后重新输入。',
+                    hint: '建议直接粘贴分享链接重试。',
+                    tag: '参数异常'
+                };
+            }
+            if (code === 'MEDIA_NOT_FOUND' || code === 'INTERNAL_ERROR') {
+                return {
+                    title: '提取媒体内容失败',
+                    message: '暂时未能成功提取到媒体直链，可能是目标平台临时风控或网络波动。',
+                    hint: '建议稍后重试，或尝试其他平台/作者的公开作品。',
+                    tag: '提取失败'
+                };
+            }
+
+            // 5. 兜底敏感词与技术黑话过滤
+            if (/cookie|json|sql|traceback|500|exception|bearer|token|auth/i.test(rawDesc)) {
+                return {
+                    title: '解析暂时遇到问题',
+                    message: '未能成功获取媒体信息，请检查链接后重试。',
+                    hint: '建议确认原作品在对应 App 中是否公开可见。',
+                    tag: '解析异常'
+                };
+            }
+
+            return {
+                title: '解析未完成',
+                message: rawDesc || '未能成功获取媒体信息，请检查链接后重试。',
+                hint: '建议确认原作品在对应 App 中是否公开可见。',
+                tag: '提示'
+            };
+        }
+
+        function displayError(info) {
+            const error = document.getElementById('errorState');
+            const errorTitle = document.getElementById('errorTitle');
+            const errorMsg = document.getElementById('errorMsg');
+            const errorHint = document.getElementById('errorHint');
+            const errorTag = document.getElementById('errorTag');
+
+            if (errorTitle) errorTitle.textContent = info.title || '解析失败';
+            if (errorMsg) errorMsg.textContent = info.message || '请检查链接后重试';
+            if (errorHint) errorHint.textContent = info.hint || '建议确认原作品在对应 App 中是否公开可见。';
+            if (errorTag) {
+                if (info.tag) {
+                    errorTag.textContent = info.tag;
+                    errorTag.classList.remove('hidden');
+                } else {
+                    errorTag.classList.add('hidden');
+                }
+            }
+            error.classList.remove('hidden');
+            error.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        async function handleParse(){
+            const text = input.value.trim();
+            const button = document.getElementById('parseBtn');
+            const loading = document.getElementById('loadingState');
+            const error = document.getElementById('errorState');
+            const result = document.getElementById('resultState');
+            if (!text || button.disabled) {
+                if (!text) { displayError(formatUserErrorMessage({ error_code: 'INVALID_TEXT' })); input.focus(); }
+                return;
+            }
+            button.disabled = true;
+            loading.classList.remove('hidden');
+            error.classList.add('hidden');
+            result.classList.add('hidden');
+            try {
+                const formData = new FormData();
+                formData.set('text', text);
+                formData.set('csrf_token', csrfToken);
+                const response = await fetch('{{ url_for("portal.online_parse_submit") }}', {
+                    method: 'POST', body: formData,
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin'
+                });
+                const payload = await response.json();
+                if (response.ok && payload.succ) {
+                    renderResult(payload.data);
+                    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else displayError(formatUserErrorMessage(payload));
+            } catch {
+                displayError({ title:'网络连接异常', message:'无法连接到解析服务，请检查网络后重试。', hint:'请检查网络状况或刷新页面后再试。', tag:'网络异常' });
+            } finally {
+                loading.classList.add('hidden');
+                let countdown = 3;
+                button.textContent = `请稍候 (${countdown}s)`;
+                const timer = setInterval(() => {
+                    countdown--;
+                    if (countdown > 0) button.textContent = `请稍候 (${countdown}s)`;
+                    else { clearInterval(timer); button.disabled = false; button.textContent = '开始解析'; }
+                }, 1000);
+            }
+        }
+        input.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key==='Enter')handleParse()});
 </script>
 {% endblock %}
