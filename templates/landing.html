@@ -1366,8 +1366,8 @@
       if (label) label.textContent = item.title;
     }
     if (item.custom) {
-      if (footer && footer.parentNode) footer.parentNode.insertBefore(node, footer);
-      else if (root) root.appendChild(node);
+      if (root) root.appendChild(node);
+      else if (footer && footer.parentNode) footer.parentNode.insertBefore(node, footer);
     } else if (root && node.parentNode === root) {
       root.appendChild(node);
     }
