@@ -169,5 +169,5 @@ Keydrop 回调地址：
 - 卡密回调域名已指定为 `york.qd.je`，但 DNS、HTTPS 证书和公网可达性尚未验证。
 - 已实现自动创建/恢复 Keydrop 用户及本地双向映射；首次使用前必须配置 `KEYDROP_IDENTITY_SECRET`（32 字节随机密钥，64 位十六进制），并长期保持不变。该密钥与 API Token、HMAC 回调密钥相互独立。
 - 仍需连接真实 Keydrop 实例验证 Better Auth 注册/登录响应、真实兑换、重复提交、超时恢复及撤销流程；在完成端到端测试前，不应投入正式使用。
-- Media Parser 集成分支的专项测试与完整回归测试已通过；Keydrop 配套分支的 Node 24 / Node 26 CI、Worker 构建、本地 D1 迁移、Better Auth 影子账号注册/登录及匿名免费领码冒烟测试均已通过，详见 [Keydrop CI 运行记录](https://github.com/822233/keydrop/actions/runs/46101063937)。
+- Media Parser 集成分支的专项测试与完整回归测试已通过；Keydrop 配套分支的 Node 24 / Node 26 CI、Worker 构建、本地 D1 迁移、Better Auth 影子账号注册/登录、匿名免费领码，以及受限 `codes:redeem` Token 到外部权益分派器的集成回归测试均已通过，详见 [Keydrop CI 运行记录](https://github.com/822233/keydrop/actions/runs/46101391915)。
 - 仍需在 Keydrop 测试环境完成端到端兑换、重复提交、超时恢复、撤销和限流测试。
