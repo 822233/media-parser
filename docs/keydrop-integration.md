@@ -1,0 +1,166 @@
+# Keydrop 卡密系统接入说明
+
+## 方案与职责
+
+本项目不自行开发卡密库存、批次、发码和管理后台，直接复用开源项目 [Keydrop](https://github.com/all-right-LLC/keydrop)。
+
+- Keydrop：负责卡密生成、批次管理、导出、禁用、兑换校验、兑换记录和管理后台。
+- Media Parser：继续使用现有用户、API Key、SQLite 额度与有效期；只增加兑换代理和签名权益接收接口。
+- 卡密兑换通过 Keydrop REST API 完成；Keydrop 通过 HMAC 签名回调发放权益。
+- 用户 ID 映射固定为 `mp:<Media Parser users.id>`，不需要用户再注册一个 Keydrop 账号。
+
+Keydrop 采用 MIT 许可证，可以修改和自部署，但当前上游标记为 1.0 之前版本，正式销售前必须先完成自己的部署测试。它使用 Node.js 24、Next.js、Cloudflare Workers 和 D1；本地开发也支持本地 D1。不要把它的数据库或管理后台代码复制进本项目，优先通过官方 API 接入。
+
+## 兑换流程
+
+1. 用户使用自己的 Media Parser API Key 调用 `POST /api/v1/redeem`，提交卡密。
+2. Media Parser 根据 API Key 识别用户，使用服务端保存的 Keydrop API Token 调用 `POST /api/v1/operations`。
+3. 请求动作固定为 `codes.redeem`，用户标识固定为 `mp:<user_id>`。
+4. Keydrop 原子校验卡密并执行兑换，再向 Media Parser 的签名回调接口发放权益。
+5. Media Parser 验证 HMAC、时间戳和幂等 ID，在一个 SQLite 事务中增加额度或延长有效期。
+6. 只有回调成功持久化后，Keydrop 才会确认兑换成功。
+
+兑换接口对同一用户和同一卡密生成稳定的幂等键。网络超时后请使用同一张卡密重试，不要更换账号或自行生成新的兑换码。
+
+## Keydrop 端配置
+
+### 1. 部署 Keydrop
+
+使用自己的 Cloudflare 账号部署上游项目：
+
+- 仓库：[all-right-LLC/keydrop](https://github.com/all-right-LLC/keydrop)
+- 许可证：MIT，保留原仓库 LICENSE 和版权声明。
+- 运行要求：Node.js 24+、pnpm；生产建议部署到 Cloudflare Workers + D1。
+- 上游目前仍为 1.0 之前版本，先用于开发测试，不要直接作为正式收款系统。
+
+### 2. 注册外部权益接收端
+
+Keydrop 上游的 `apps/web/src/custom/external-rewards.ts` 默认没有注册外部服务。需要在你自己的 Keydrop Fork 中增加一个端点注册项：
+
+```ts
+export const externalRewardEndpoints: Readonly<Record<string, ExternalRewardEndpoint>> = {
+  "media-parser": {
+    url: "https://<媒体解析服务域名>/api/integrations/keydrop/reward",
+    secretName: "MEDIA_PARSER",
+  },
+};
+```
+
+保留文件中已有的类型导入和其他配置；不要覆盖其他集成。将占位域名替换成 Media Parser 实际启用 HTTPS 的域名。
+
+### 3. 配置签名密钥
+
+生成一个独立的 32 字节随机密钥：
+
+```sh
+openssl rand -hex 32
+```
+
+同一密钥分别配置在：
+
+- Keydrop Cloudflare Secret：`EXTERNAL_REWARD_SECRETS`，JSON 格式：`{"MEDIA_PARSER":"64位十六进制密钥"}`
+- Media Parser 环境变量：`KEYDROP_EXTERNAL_REWARD_SECRET=64位十六进制密钥`
+
+不要把真实密钥提交到 GitHub，也不要在聊天或日志中公开。
+
+## Media Parser 端配置
+
+在部署环境的 `.env` 中配置：
+
+```dotenv
+KEYDROP_API_URL=https://<你的-keydrop-workers-域名>
+KEYDROP_API_TOKEN=kd_你的受限API令牌
+KEYDROP_PRODUCT_ID=Keydrop商品UUID
+KEYDROP_EXTERNAL_REWARD_SECRET=与Keydrop相同的64位十六进制密钥
+```
+
+Keydrop 中创建 API Token 时，只授予目标商品的 `codes:redeem` 权限；不要授予批次管理、发码、商品管理等不需要的权限。Media Parser 不会向客户端返回或暴露该 Token。
+
+## 卡密权益配置
+
+Keydrop 中将批次类型设为 redemption，并将奖励设置为外部权益：
+
+### 次数卡
+
+```json
+{
+  "kind": "external",
+  "integrationId": "media-parser",
+  "payload": {
+    "kind": "credits",
+    "amount": 100
+  },
+  "repeat": "add",
+  "reclaimOnRevoke": true
+}
+```
+
+### 时长卡
+
+```json
+{
+  "kind": "external",
+  "integrationId": "media-parser",
+  "payload": {
+    "kind": "membership",
+    "days": 30
+  },
+  "repeat": "add",
+  "reclaimOnRevoke": true
+}
+```
+
+### 组合卡
+
+```json
+{
+  "kind": "external",
+  "integrationId": "media-parser",
+  "payload": {
+    "kind": "bundle",
+    "credits": 100,
+    "days": 30
+  },
+  "repeat": "add",
+  "reclaimOnRevoke": true
+}
+```
+
+当前适配器支持 `repeat: "add"`，即额度累加、有效期顺延。其他重复奖励策略会被拒绝，避免误覆盖用户已有余额或期限。
+
+撤销额度卡时只扣回尚未消耗的额度，不会让余额变成负数。撤销时长卡会从当前有效期中扣除对应天数；如果管理员已经手动改写到期时间，接口会拒绝自动修改并交由 Keydrop 管理员核对，避免覆盖人工授权。
+
+## Media Parser API
+
+`POST /api/v1/redeem`
+
+请求头：
+
+```http
+Authorization: Bearer <Media Parser API Key>
+Content-Type: application/json
+```
+
+请求体：
+
+```json
+{
+  "code": "你的卡密"
+}
+```
+
+成功返回兑换成功；失败会返回稳定错误码。每个用户每分钟最多尝试 5 次。API Key 鉴权仍由 Media Parser 原有系统负责。
+
+Keydrop 回调地址：
+
+`POST /api/integrations/keydrop/reward`
+
+此接口只接受 Keydrop HMAC 签名请求，校验时间戳（允许误差 5 分钟）、幂等键和操作 ID。它不提供匿名兑换能力。
+
+## 当前限制与待验证项
+
+- Keydrop 上游仍处于 1.0 之前，先在独立测试商品和测试卡密上验证。
+- 当前适配器只接受 `repeat: "add"`。
+- 卡密兑换依赖 HTTPS 公网回调；正式服务器域名和 Cloudflare 部署配置尚未填入。
+- 尚未连接真实 Keydrop 实例，因此目前只能确认代码已接入，不能声称真实兑换成功。
+- 需要在本地/CI 执行新增单元测试，再完成 Keydrop 测试环境的端到端兑换、重复提交、超时恢复、撤销和限流测试。
