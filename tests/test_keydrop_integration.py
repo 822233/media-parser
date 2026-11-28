@@ -26,6 +26,7 @@ class KeydropIntegrationTest(unittest.TestCase):
             "KEYDROP_EXTERNAL_REWARD_SECRET": SECRET,
             "KEYDROP_API_URL": "https://keydrop.example",
             "KEYDROP_API_TOKEN": "kd_test_token",
+            "KEYDROP_IDENTITY_SECRET": "22" * 32,
             "KEYDROP_PRODUCT_ID": "12345678-1234-1234-1234-123456789012",
         })
         self.client = self.app.test_client()
@@ -289,6 +290,36 @@ class KeydropIntegrationTest(unittest.TestCase):
         self.assertEqual(kwargs["json"]["userId"], self.keydrop_user_id)
         self.assertEqual(kwargs["json"]["code"], "KD-TEST-123")
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer kd_test_token")
+
+    @patch("src.api.keydrop.requests.post")
+    def test_api_redeem_provisions_and_persists_keydrop_identity(self, mock_post):
+        with self.app.app_context():
+            db = get_db()
+            db.execute("DELETE FROM keydrop_user_links WHERE user_id=?", (self.user_id,))
+            db.commit()
+
+        signup = Mock()
+        signup.status_code = 200
+        signup.json.return_value = {"user": {"id": "keydrop-created-user"}}
+        redeem = Mock()
+        redeem.status_code = 200
+        redeem.json.return_value = {"id": "redemption-1"}
+        mock_post.side_effect = [signup, redeem]
+
+        response = self.client.post(
+            "/api/v1/redeem",
+            json={"code": "KD-PROVISION-123"},
+            headers={"Authorization": "Bearer mp_test_api_key"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(mock_post.call_args_list[0].args[0], "https://keydrop.example/api/auth/sign-up/email")
+        self.assertEqual(mock_post.call_args_list[1].kwargs["json"]["userId"], "keydrop-created-user")
+        with self.app.app_context():
+            link = get_db().execute(
+                "SELECT keydrop_user_id FROM keydrop_user_links WHERE user_id=?",
+                (self.user_id,),
+            ).fetchone()
+        self.assertEqual(link["keydrop_user_id"], "keydrop-created-user")
 
     @patch("src.api.keydrop.requests.post")
     def test_redeem_retry_uses_the_same_idempotency_key(self, mock_post):
