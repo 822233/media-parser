@@ -33,8 +33,19 @@
         <div class="mb-5">
             <h2 id="result-title" class="text-lg font-bold text-slate-900"></h2>
             <p id="result-meta" class="mt-1 text-sm text-slate-500"></p>
+            <div class="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-xs font-semibold text-slate-500 mb-1">原始分享内容</div>
+                <a id="result-source-url" href="#" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="break-all text-sm text-indigo-600 hover:underline"></a>
+            </div>
         </div>
         <div id="result-media" class="space-y-4"></div>
+        <div class="mt-6 rounded-xl border border-slate-200 overflow-hidden">
+            <div class="flex items-center justify-between gap-3 bg-slate-50 px-4 py-3 border-b border-slate-200">
+                <h3 class="text-sm font-semibold text-slate-800">完整解析数据（JSON）</h3>
+                <button id="result-copy-json" type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300">复制 JSON</button>
+            </div>
+            <pre id="result-json" class="max-h-96 overflow-auto whitespace-pre-wrap break-all p-4 text-xs leading-6 text-slate-700 bg-white"></pre>
+        </div>
     </section>
 </main>
 {% endblock %}
@@ -83,7 +94,15 @@
     }
 
     function render(data) {
+        lastResultData = data;
         media.replaceChildren();
+        const source = document.getElementById('result-source-url');
+        const sourceText = input.value.trim();
+        source.textContent = sourceText;
+        const sourceUrl = (sourceText.match(/https?:\\/\\/[^\\s]+/i) || [])[0];
+        if (sourceUrl && safeUrl(sourceUrl)) { source.href = safeUrl(sourceUrl); source.classList.remove('hidden'); }
+        else { source.removeAttribute('href'); source.classList.add('hidden'); }
+        document.getElementById('result-json').textContent = JSON.stringify(data, null, 2);
         document.getElementById('result-title').textContent = data.title || '解析成功';
         const author = data.author && (data.author.nickname || data.author.name || data.author);
         document.getElementById('result-meta').textContent = [data.platform, author, data.desc].filter(Boolean).join(' · ');
@@ -140,6 +159,22 @@
             addLink('图片原图 ' + (i + 1), href);
             if (item && item.live_photo_url) addLink('Live Photo 动态资源', item.live_photo_url);
         });
+        const discoveredUrls = new Set();
+        const collectUrls = (value, key = '') => {
+            if (typeof value === 'string') {
+                if (/(url|link|uri|地址|链接)/i.test(key) && /^https?:\\/\\//i.test(value.trim())) {
+                    const href = safeUrl(value.trim());
+                    if (href) discoveredUrls.add(href);
+                }
+            } else if (Array.isArray(value)) {
+                value.forEach(item => collectUrls(item, key));
+            } else if (value && typeof value === 'object') {
+                Object.entries(value).forEach(([childKey, child]) => collectUrls(child, childKey));
+            }
+        };
+        collectUrls(data);
+        discoveredUrls.forEach(href => addLink('资源地址', href));
+
         if (data.subtitles) {
             const lines = Array.isArray(data.subtitles) ? data.subtitles.map(x => typeof x === 'string' ? x : x.text || '').filter(Boolean).join('\n') : String(data.subtitles);
             if (lines) {
@@ -190,11 +225,25 @@
         try { input.value = await navigator.clipboard.readText(); input.focus(); }
         catch (_) { error.textContent = '无法读取剪贴板，请手动粘贴。'; error.classList.remove('hidden'); }
     });
+    document.getElementById('result-copy-json').addEventListener('click', async () => {
+        if (!lastResultData) return;
+        try {
+            await navigator.clipboard.writeText(JSON.stringify(lastResultData, null, 2));
+            const button = document.getElementById('result-copy-json');
+            const previous = button.textContent;
+            button.textContent = '已复制';
+            setTimeout(() => { button.textContent = previous; }, 1500);
+        } catch (_) {
+            error.textContent = '复制失败，请手动选择 JSON 内容复制。';
+            error.classList.remove('hidden');
+        }
+    });
     document.getElementById('online-parse-clear').addEventListener('click', () => {
         form.reset();
         error.classList.add('hidden');
         result.classList.add('hidden');
         media.replaceChildren();
+        lastResultData = null;
         input.focus();
     });
 })();
