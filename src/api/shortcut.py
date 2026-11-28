@@ -194,6 +194,10 @@ def activate():
         return jsonify({"succ": False, "error_code": "INVALID_INSTALLATION", "message": "快捷指令安装标识无效"}), 400
     code = code.strip()
     install_id = install_id.strip()
+    try:
+        install_id = str(uuid.UUID(install_id))
+    except (ValueError, AttributeError, TypeError):
+        return jsonify({"succ": False, "error_code": "INVALID_INSTALLATION", "message": "快捷指令安装标识必须是有效 UUID"}), 400
 
     card_fingerprint = _fingerprint(secret, "card", code)
     install_fingerprint = _fingerprint(secret, "install", install_id)
