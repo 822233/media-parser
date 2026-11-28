@@ -34,7 +34,10 @@ class HomepagePurchaseLinkTest(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertEqual(html.count(purchase_url), 2)
         self.assertEqual(html.count(">购买卡密</span>"), 2)
-        self.assertEqual(html.count('target="_blank" rel="noopener noreferrer"'), 2)
+        self.assertEqual(
+            html.count('href="' + purchase_url + '" target="_blank" rel="noopener noreferrer"'),
+            2,
+        )
 
     def test_disabled_purchase_link_is_hidden(self):
         self._configure_purchase_link(False, "https://shop.example.com/buy")
