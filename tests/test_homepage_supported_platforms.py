@@ -4,6 +4,7 @@ import unittest
 
 from app import create_app
 from src.parser_factory import ParserFactory
+from src.utils.platform_display import get_supported_platforms_display, platform_display_info
 
 
 class HomepageSupportedPlatformsTest(unittest.TestCase):
@@ -22,13 +23,22 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         response = self.app.test_client().get("/")
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        platforms = ParserFactory.get_supported_platforms()
+        platforms = get_supported_platforms_display()
 
         self.assertTrue(platforms)
         self.assertIn('id="supported-platform-list"', html)
-        self.assertIn(f"覆盖 {len(platforms)} 个内容平台", html)
+        self.assertIn(f"支持 {len(platforms)} 个内容平台", html)
         for platform in platforms:
-            self.assertIn(f">{platform}</span>", html)
+            self.assertIn(f">{platform['name']}</span>", html)
+            self.assertIn(platform['name'], html)
+
+    def test_brand_logo_and_fallback_data(self):
+        xiaohongshu = platform_display_info("小红书")
+        self.assertIn("xiaohongshu", xiaohongshu["logo_url"])
+        self.assertEqual(xiaohongshu["monogram"], "小红")
+        unknown = platform_display_info("测试平台")
+        self.assertEqual(unknown["logo_url"], "")
+        self.assertEqual(unknown["monogram"], "测试")
 
 
 if __name__ == "__main__":

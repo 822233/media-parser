@@ -9,6 +9,7 @@ from configs.general_constants import DOMAIN_TO_NAME
 from src.auth import csrf_protected, format_log_time, generate_api_key, hash_api_key, login_required, user_is_expired
 from src.db import get_daily_trend, get_db, get_platform_distribution, get_top_keys, utcnow
 from src.utils.table_query import paginate_memory_list, query_paginated_table
+from src.utils.platform_display import get_supported_platforms_display
 
 
 bp = Blueprint("portal", __name__, url_prefix="/console")
@@ -18,7 +19,11 @@ bp = Blueprint("portal", __name__, url_prefix="/console")
 @login_required
 def online_parse():
     """登录用户在线解析页面。"""
-    return render_template("portal/parse.html", active_nav="parse")
+    return render_template(
+        "portal/parse.html",
+        active_nav="parse",
+        supported_platforms=get_supported_platforms_display(),
+    )
 
 
 @bp.post("/parse")

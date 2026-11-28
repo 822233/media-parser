@@ -25,6 +25,31 @@
                     <button onclick="clearParser()" class="inline-flex items-center justify-center rounded-xl px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-800 hover:bg-slate-100/60 active:scale-[0.98] transition-all" data-home-text="parser_clear_button">清空</button>
                 </div>
             </div>
+            <section id="supported-platforms" class="mt-8 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
+                <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-semibold tracking-wider text-indigo-600">SUPPORTED PLATFORMS</p>
+                        <h3 class="mt-1.5 text-lg font-bold text-slate-900">支持的解析平台 <span class="ml-1 text-sm font-semibold text-slate-400">{{ supported_platforms|length }}</span></h3>
+                        <p class="mt-1 text-xs leading-5 text-slate-500">平台列表与主页同步，按当前已注册的解析器自动更新。</p>
+                    </div>
+                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">持续扩展</span>
+                </div>
+                <div id="console-supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+                    {% for platform in supported_platforms %}
+                    <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-1.5 py-3 transition hover:border-indigo-200 hover:bg-white hover:shadow-sm">
+                        <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-white text-xs font-bold text-slate-600">
+                            {% if platform.logo_url %}
+                            <img src="{{ platform.logo_url }}" alt="{{ platform.name }} 图标" loading="lazy" referrerpolicy="no-referrer" class="h-6 w-6 object-contain" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')">
+                            <span class="hidden">{{ platform.monogram }}</span>
+                            {% else %}
+                            <span>{{ platform.monogram }}</span>
+                            {% endif %}
+                        </div>
+                        <span class="max-w-full truncate text-center text-[11px] sm:text-xs font-medium text-slate-700">{{ platform.name }}</span>
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
             <div id="loadingState" class="hidden mt-6 rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 text-center text-sm font-medium text-slate-600 shadow-sm"><span class="inline-block w-4 h-4 mr-2.5 align-middle rounded-full border-2 border-slate-200 border-t-indigo-600 animate-spin"></span>正在识别平台并获取媒体信息…</div>
             <!-- 友好型解析提示/错误状态卡片 -->
             <div id="errorState" class="hidden mt-6 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm transition-all duration-200">
