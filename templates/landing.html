@@ -1368,7 +1368,7 @@
     if (item.custom) {
       if (root) root.appendChild(node);
       else if (footer && footer.parentNode) footer.parentNode.insertBefore(node, footer);
-    } else if (root && node.parentNode === root) {
+    } else if (root && (node.parentNode === root || id === 'footer')) {
       root.appendChild(node);
     }
   });
