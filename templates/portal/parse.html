@@ -1,19 +1,15 @@
 {% extends 'base_console.html' %}
+{% from 'components/platform_icon.html' import render_platform_icon %}
 {% macro icon(name, class_name='w-4 h-4') -%}
 <svg class="{{ class_name }}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#icon-{{ name }}"></use></svg>
 {%- endmacro %}
 {% block title %}在线解析 · 用户控制台{% endblock %}
 {% block page_title %}在线解析{% endblock %}
 {% block console_content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform-icons.css') }}">
 <style>
 .custom-scroll::-webkit-scrollbar{width:6px;height:6px}
 .custom-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:10px}
-/* 登录后的平台图标与主页统一尺寸，避免 Tailwind/全局样式影响图片实际显示比例。 */
-.console-platform-icon-box{position:relative;display:grid;width:2.875rem;height:2.875rem;flex:0 0 2.875rem;place-items:center;overflow:hidden;border:1px solid #e2e8f0;border-radius:.875rem;background:#fff}
-.console-platform-icon-image{display:block;width:2.25rem;height:2.25rem;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
-.console-platform-icon-image-wide{width:2.55rem;height:1.5rem}
-.console-platform-icon-fallback{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:inherit;color:#fff;font-size:.75rem;font-weight:800}
-.console-platform-icon-image[hidden],.console-platform-icon-fallback[hidden]{display:none!important}
 </style>
 <main class="max-w-6xl mx-auto">
 <section id="parser" class="border-y border-slate-200 bg-slate-50/80"><div class="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
@@ -46,14 +42,7 @@
                 <div id="console-supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
                     {% for platform in supported_platforms %}
                     <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-1.5 py-3 transition hover:border-indigo-200 hover:bg-white hover:shadow-sm">
-                        <div class="console-platform-icon-box">
-                            {% if platform.logo_path %}
-                            <img src="{{ platform.logo_path if platform.logo_path.startswith('https://') else url_for('static', filename=platform.logo_path) }}" alt="{{ platform.name }} 图标" loading="eager" decoding="async" referrerpolicy="no-referrer" class="console-platform-icon-image{{ ' console-platform-icon-image-wide' if platform.logo_variant == 'wide' else '' }}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
-                            <span hidden class="console-platform-icon-fallback" style="background: {{ platform.color }}">{{ platform.monogram }}</span>
-                            {% else %}
-                            <span class="console-platform-icon-fallback" style="background: {{ platform.color }}">{{ platform.monogram }}</span>
-                            {% endif %}
-                        </div>
+                        {{ render_platform_icon(platform) }}
                         <span class="max-w-full truncate text-center text-[11px] sm:text-xs font-medium text-slate-700">{{ platform.name }}</span>
                     </article>
                     {% endfor %}
