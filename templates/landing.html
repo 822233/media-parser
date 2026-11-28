@@ -1302,7 +1302,7 @@
       const paragraph=node.querySelector('.max-w-2xl > p, .lg\\:sticky > p');
       if(paragraph)paragraph.textContent=item.description;
     }
-    main.insertBefore(node,anchor.nextSibling);
+    main.insertBefore(node,cursor.nextSibling);cursor=node;
   });
   if(footer&&config.blocks&&config.blocks.footer)footer.hidden=config.blocks.footer.enabled===false;
   Object.entries(config.site||{}).forEach(([key,value])=>{
