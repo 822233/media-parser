@@ -80,6 +80,10 @@ def _safe_homepage_url(value):
     if value.startswith(("/", "#")) and not value.startswith("//"):
         return value
     parsed = urlsplit(value)
+    try:
+        parsed.port
+    except ValueError:
+        return ""
     if parsed.scheme in ("http", "https") and parsed.hostname and not parsed.username and not parsed.password:
         return value
     return ""
@@ -105,6 +109,8 @@ def normalize_homepage_config(config):
         }
     for key, default in result["blocks"].items():
         blocks.setdefault(key, default.copy())
+    if len(blocks) > 30:
+        raise ValueError("主页区块数量超出限制")
     order = config.get("order", result["order"])
     if not isinstance(order, list) or len(order) > 30:
         raise ValueError("区块顺序无效")
