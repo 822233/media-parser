@@ -216,25 +216,27 @@ def _revoke_reward(db, payload):
         if user is None:
             return "rejected"
 
-        if original["credits_amount"] > 0 and user["credits"] >= 0:
-            db.execute(
-                "UPDATE users SET credits=MAX(0, credits-?) WHERE id=? AND credits>=0",
-                (original["credits_amount"], original["user_id"]),
-            )
-
+        revised_expiry = None
         if original["days"] > 0 and user["expires_at"]:
             current_expiry = _parse_datetime(user["expires_at"])
             original_after = _parse_datetime(original["after_expiry"])
             if current_expiry is None or original_after is None or current_expiry < original_after:
                 # 到期时间已被管理员手动缩短/改写，不猜测如何回收，交由 Keydrop 管理员核对。
                 return "rejected"
-            revised = current_expiry - timedelta(days=original["days"])
+            revised_expiry = current_expiry - timedelta(days=original["days"])
             now = datetime.now(timezone.utc)
-            if revised < now:
-                revised = now
+            if revised_expiry < now:
+                revised_expiry = now
+
+        if original["credits_amount"] > 0 and user["credits"] >= 0:
+            db.execute(
+                "UPDATE users SET credits=MAX(0, credits-?) WHERE id=? AND credits>=0",
+                (original["credits_amount"], original["user_id"]),
+            )
+        if revised_expiry is not None:
             db.execute(
                 "UPDATE users SET expires_at=? WHERE id=?",
-                (revised.isoformat(timespec="seconds"), original["user_id"]),
+                (revised_expiry.isoformat(timespec="seconds"), original["user_id"]),
             )
 
         db.execute(
