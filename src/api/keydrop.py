@@ -18,7 +18,7 @@ from flask import Blueprint, current_app, jsonify, request
 from urllib.parse import urlparse, urlunparse
 
 from src.api.access import authenticate_api_key, consume_rate_limit
-from src.db import transaction, utcnow
+from src.db import get_db, transaction, utcnow
 
 
 bp = Blueprint("keydrop", __name__)
