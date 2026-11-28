@@ -331,6 +331,11 @@ def _revoke_reward(db, payload):
     if original is None:
         return "rejected"
 
+    # 撤销回调必须仍属于原始发放对应的 Keydrop 用户，避免跨账号撤销。
+    callback_user_id = _external_user_id(db, payload.get("userId"))
+    if callback_user_id is None or callback_user_id != original["user_id"]:
+        return "rejected"
+
     # 同一发放来源只允许撤销一次；重复撤销不重复扣减。
     if original["revoked_at"] is None:
         user = db.execute(
