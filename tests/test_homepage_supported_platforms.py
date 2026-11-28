@@ -65,16 +65,14 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         platforms = get_supported_platforms_display()
         self.assertGreaterEqual(len(platforms), 50)
         missing = [platform["name"] for platform in platforms if not platform["logo_path"]]
-        self.assertEqual(missing, ["快影"])
+        self.assertEqual(missing, [])
         self.assertNotIn("Placeholder.mill", repr(platforms))
 
     def test_all_configured_logo_sources_are_valid(self):
         root = Path(__file__).resolve().parents[1] / "static"
         for platform in get_supported_platforms_display():
             path = platform["logo_path"]
-            if not path:
-                self.assertEqual(platform["name"], "快影")
-                continue
+            self.assertTrue(path, f"缺少图标映射：{platform['name']}")
             with self.subTest(platform=platform["name"]):
                 if path.startswith("https://"):
                     self.assertIn(".", path.split("/")[2])
@@ -92,6 +90,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         expected = {
             "星绘AI": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d2/78/e6/d278e6cc-c337-60c5-a3aa-233f94f2e6fc/AppIcon-0-0-1x_U007ephone-0-11-0-0-85-220.png/1200x630wa.png",
             "好看视频": "https://raw.githubusercontent.com/cherry2401/tai-video/main/public/icon/haokan.png",
+            "快影": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/65/c1/05/65c1050c-5dca-8e6b-4874-9e531a24d618/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/88x88w.png",
             "梨视频": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/b6/fe/6bb6fe1d-c9ae-46f8-65f3-13ee715311e4/AppIcon-0-0-1x_U007emarketing-0-6-0-0-85-220.png/1200x630wa.png",
             "绿洲": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/5b/b0/345bb010-ff63-1723-9ddb-d3166cbf1e11/AppIcon-0-0-1x_U007emarketing-0-3-0-0-85-220.png/1200x630wa.png",
             "美拍": "https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-meipai.png",
@@ -111,10 +110,9 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             with self.subTest(platform=name):
                 self.assertEqual(platform_display_info(name)["logo_path"], url)
 
-    def test_kua_ying_without_verified_asset_uses_text_fallback(self):
+    def test_kua_ying_uses_verified_app_store_icon(self):
         item = platform_display_info("快影")
-        self.assertEqual(item["logo_path"], "")
-        self.assertEqual(item["monogram"], "快影")
+        self.assertEqual(item["logo_path"], "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/65/c1/05/65c1050c-5dca-8e6b-4874-9e531a24d618/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/88x88w.png")
 
     def test_unknown_platform_has_safe_text_fallback(self):
         unknown = platform_display_info("测试平台")
