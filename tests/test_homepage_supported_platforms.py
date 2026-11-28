@@ -147,7 +147,28 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         homepage = self.app.test_client().get("/").get_data(as_text=True)
         self.assertIn("platform-icon-image-wide", homepage)
         portal_template = (Path(__file__).resolve().parents[1] / "templates/portal/parse.html").read_text(encoding="utf-8")
-        self.assertIn("platform.logo_variant == 'wide'", portal_template)
+        icon_component = (Path(__file__).resolve().parents[1] / "templates/components/platform_icon.html").read_text(encoding="utf-8")
+        self.assertIn("render_platform_icon(platform)", portal_template)
+        self.assertIn("platform.logo_variant == 'wide'", icon_component)
+
+    def test_homepage_and_logged_in_parse_share_platform_icon_component(self):
+        root = Path(__file__).resolve().parents[1]
+        homepage = (root / "templates/landing.html").read_text(encoding="utf-8")
+        portal = (root / "templates/portal/parse.html").read_text(encoding="utf-8")
+        component = (root / "templates/components/platform_icon.html").read_text(encoding="utf-8")
+        stylesheet = (root / "static/css/platform-icons.css").read_text(encoding="utf-8")
+
+        self.assertIn("render_platform_icon(platform", homepage)
+        self.assertIn("render_platform_icon(platform)", portal)
+        self.assertIn("platform-icon-box", component)
+        self.assertIn("platform-icon-image", component)
+        self.assertIn("platform-icon-image-wide", component)
+        self.assertIn("platform-monogram", component)
+        self.assertIn("object-fit:contain", stylesheet)
+        self.assertIn("width:2.875rem;height:2.875rem", stylesheet)
+        self.assertIn("width:2.25rem;height:2.25rem", stylesheet)
+        self.assertIn("platform-icon-image[hidden]", stylesheet)
+        self.assertNotIn("console-platform-icon-", portal)
 
     def test_unknown_platform_has_safe_text_fallback(self):
         unknown = platform_display_info("测试平台")

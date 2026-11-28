@@ -1,4 +1,5 @@
 <!doctype html>
+{% from 'components/platform_icon.html' import render_platform_icon %}
 {% macro icon(name, class_name='w-4 h-4') -%}
 <svg class="{{ class_name }}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#icon-{{ name }}"></use></svg>
 {%- endmacro %}
@@ -8,6 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{{ homepage_config.site.meta_description|e }}">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="32x32">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/platform-icons.css') }}">
     <title data-home-text="page_title">{{ homepage_config.site.page_title }}</title>
     <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
     <script>tailwind.config={theme:{extend:{colors:{brand:'#4f46e5'},fontFamily:{sans:['Inter','ui-sans-serif','system-ui']}}}}</script>
@@ -33,10 +35,6 @@
         .hero-action-secondary{border:1px solid #cbd5e1;background:#fff;color:#334155}
         .hero-action-secondary:hover{border-color:#a5b4fc;color:#4f46e5;background:#f8faff}
         .hero-bullets{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem;margin-top:2rem;font-size:.875rem;line-height:1.7;color:#64748b}
-        .platform-icon-box{position:relative;display:grid;width:2.875rem;height:2.875rem;flex:0 0 2.875rem;place-items:center;overflow:hidden;border:1px solid #e2e8f0;border-radius:.875rem;background:#fff}
-        .platform-icon-image{display:block;width:2.25rem;height:2.25rem;object-fit:contain;object-position:center}.platform-icon-image-remote{object-fit:contain}.platform-icon-image-wide{width:2.55rem;height:1.5rem;max-width:100%;object-fit:contain}
-        .platform-monogram{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:inherit;background:var(--platform-color,#64748b);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:0}
-        .platform-monogram[hidden]{display:none}
         @media (min-width:1024px) and (min-height:640px){
             /* 让文案在顶部导航栏下方的可视区域内垂直居中；父级高度仍由右侧平台列表决定。 */
             .hero-copy-sticky{position:sticky;top:calc(50% + 2rem);transform:translateY(-50%);align-self:start;padding-top:0}
@@ -134,14 +132,7 @@
                     <div id="supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {% for platform in supported_platforms %}
                         <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 sm:py-3.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
-                            <div class="platform-icon-box transition group-hover:scale-105" style="--platform-color: {{ platform.color }}">
-                                {% if platform.logo_path %}
-                                <img src="{{ platform.logo_path if platform.logo_path.startswith('https://') else url_for('static', filename=platform.logo_path) }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="platform-icon-image{% if platform.logo_path.startswith('https://') %} platform-icon-image-remote{% endif %}{% if platform.logo_variant == 'wide' %} platform-icon-image-wide{% endif %}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
-                                <span class="platform-monogram" hidden>{{ platform.monogram }}</span>
-                                {% else %}
-                                <span class="platform-monogram">{{ platform.monogram }}</span>
-                                {% endif %}
-                            </div>
+                            {{ render_platform_icon(platform, 'transition group-hover:scale-105') }}
                             <span class="max-w-full truncate text-center text-[11px] sm:text-xs font-semibold text-slate-700">{{ platform.name }}</span>
                         </article>
                         {% endfor %}
