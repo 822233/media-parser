@@ -224,19 +224,51 @@ def _revoke_reward(db, payload):
             return "rejected"
 
         revised_expiry = None
+        shifted_memberships = []
         if original["days"] > 0:
             if not user["expires_at"]:
                 # 管理员已改为永久有效，不能擅自覆盖该人工授权。
                 return "rejected"
             current_expiry = _parse_datetime(user["expires_at"])
-            original_after = _parse_datetime(original["after_expiry"])
-            if current_expiry is None or original_after is None or current_expiry < original_after:
-                # 到期时间已被管理员手动缩短/改写，不猜测如何回收，交由 Keydrop 管理员核对。
-                return "rejected"
-            revised_expiry = current_expiry - timedelta(days=original["days"])
             now = datetime.now(timezone.utc)
-            if revised_expiry < now:
-                revised_expiry = now
+            if current_expiry is None:
+                return "rejected"
+
+            if current_expiry > now:
+                # 只允许在到期时间仍与卡密权益账本一致时自动撤销，避免覆盖管理员手动调整。
+                latest = db.execute(
+                    "SELECT after_expiry FROM keydrop_reward_operations "
+                    "WHERE user_id=? AND action='apply' AND days>0 AND revoked_at IS NULL "
+                    "ORDER BY rowid DESC LIMIT 1",
+                    (original["user_id"],),
+                ).fetchone()
+                latest_expiry = _parse_datetime(latest["after_expiry"]) if latest else None
+                if latest_expiry is None or current_expiry != latest_expiry:
+                    return "rejected"
+
+                revised_expiry = current_expiry - timedelta(days=original["days"])
+                if revised_expiry < now:
+                    revised_expiry = now
+
+                later = db.execute(
+                    "SELECT operation_id,before_expiry,after_expiry "
+                    "FROM keydrop_reward_operations "
+                    "WHERE user_id=? AND action='apply' AND days>0 AND revoked_at IS NULL "
+                    "AND rowid>(SELECT rowid FROM keydrop_reward_operations WHERE operation_id=?) "
+                    "ORDER BY rowid ASC",
+                    (original["user_id"], original_id),
+                ).fetchall()
+                for item in later:
+                    before = _parse_datetime(item["before_expiry"])
+                    after = _parse_datetime(item["after_expiry"])
+                    if before is None or after is None:
+                        return "rejected"
+                    shifted_memberships.append((
+                        item["operation_id"],
+                        (before - timedelta(days=original["days"])).isoformat(timespec="seconds"),
+                        (after - timedelta(days=original["days"])).isoformat(timespec="seconds"),
+                    ))
+            # 若会员权益已全部自然到期，则无剩余时长可回收，仍可完成撤销记录。
 
         if original["credits_amount"] > 0 and user["credits"] >= 0:
             db.execute(
@@ -248,6 +280,11 @@ def _revoke_reward(db, payload):
                 "UPDATE users SET expires_at=? WHERE id=?",
                 (revised_expiry.isoformat(timespec="seconds"), original["user_id"]),
             )
+            for membership_id, before_expiry, after_expiry in shifted_memberships:
+                db.execute(
+                    "UPDATE keydrop_reward_operations SET before_expiry=?,after_expiry=? WHERE operation_id=?",
+                    (before_expiry, after_expiry, membership_id),
+                )
 
         db.execute(
             "UPDATE keydrop_reward_operations SET revoked_at=? WHERE operation_id=?",
