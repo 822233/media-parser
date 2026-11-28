@@ -67,6 +67,9 @@
         <!-- 独立滚动导航菜单列表 -->
         <nav class="sidebar-nav flex-1 overflow-y-auto px-3.5 py-4 space-y-1.5 custom-scroll">
             {% if g.user['role'] == 'admin' %}
+            <a href="{{ url_for('portal.online_parse') }}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ 'bg-indigo-50/80 text-brand font-semibold shadow-2xs' if active_nav == 'parse' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('play', 'w-4 h-4') }}</span><span>在线解析</span>
+            </a>
             <div class="nav-group-title text-xs font-bold text-slate-400 px-3 pt-2 pb-1 uppercase tracking-wider">系统管理</div>
             <a href="{{ url_for('admin.overview') }}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ 'bg-indigo-50/80 text-brand font-semibold shadow-2xs' if active_nav == 'overview' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                 <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('chart', 'w-4 h-4') }}</span><span>概览</span>
