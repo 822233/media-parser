@@ -86,8 +86,8 @@
         </div>
     </header>
     <main id="top" class="relative">
-        <section id="hero" class="max-w-7xl mx-auto px-5 sm:px-8 pt-16 lg:pt-24 pb-16">
-            <div class="grid lg:grid-cols-[1.05fr_.95fr] gap-12 lg:gap-16 items-center">
+        <section id="hero" class="max-w-7xl mx-auto px-5 sm:px-8 pt-10 lg:pt-12 pb-12 lg:pb-14">
+            <div class="grid lg:grid-cols-[1fr_.95fr] gap-8 lg:gap-10 items-start">
                 <div>
                     <h1 data-home-text="hero_title" class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">{{ homepage_config.site.hero_title }}</h1>
                     <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600" data-home-text="hero_description">{{ homepage_config.site.hero_description }}</p>
@@ -106,12 +106,10 @@
                     <div id="supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {% for platform in supported_platforms %}
                         <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 sm:py-3.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
-                            <div class="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50 text-sm font-bold text-slate-600 transition group-hover:scale-105">
+                            <div class="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 text-sm font-bold text-white transition group-hover:scale-105" style="background: {{ platform.color }}">
+                                <span class="platform-monogram">{{ platform.monogram }}</span>
                                 {% if platform.logo_url %}
-                                <img src="{{ platform.logo_url }}" alt="{{ platform.name }} 图标" loading="lazy" referrerpolicy="no-referrer" class="h-6 w-6 sm:h-7 sm:w-7 object-contain" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')">
-                                <span class="hidden">{{ platform.monogram }}</span>
-                                {% else %}
-                                <span>{{ platform.monogram }}</span>
+                                <img src="{{ platform.logo_url }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="absolute inset-0 m-auto h-6 w-6 sm:h-7 sm:w-7 object-contain" onload="this.previousElementSibling.classList.add('hidden')" onerror="this.remove()">
                                 {% endif %}
                             </div>
                             <span class="max-w-full truncate text-center text-[11px] sm:text-xs font-semibold text-slate-700">{{ platform.name }}</span>
@@ -1221,7 +1219,7 @@
 
                 // Hero：左栏与代码窗
                 const heroH1 = document.querySelector('main h1');
-                if (heroH1) tag(heroH1.parentElement);
+                // 首屏左侧文案必须始终可见；高屏幕内容可能导致 IO 阈值无法触发。
                 document.querySelectorAll('main .code-shadow').forEach(tag);
 
                 // 各 section 标题区（capabilities / deployment / docs / faq 的引导块）
