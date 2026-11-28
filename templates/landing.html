@@ -257,7 +257,11 @@
         </div>
 
         <section id="capabilities" class="max-w-7xl mx-auto px-5 sm:px-8 py-20"><div class="grid lg:grid-cols-[.7fr_1.3fr] gap-12 items-start"><div class="lg:sticky lg:top-28"><p class="font-mono text-sm font-semibold text-brand" data-home-text="capabilities_eyebrow">{{ homepage_config.site.capabilities_eyebrow }}</p><h2 data-home-text="capabilities_title" class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">{{ homepage_config.site.capabilities_title }}</h2><p data-home-text="capabilities_description" class="mt-4 text-slate-600 leading-7">{{ homepage_config.site.capabilities_description }}</p></div><div class="grid sm:grid-cols-2 gap-4">
-            <div id="homepage-feature-list" class="grid sm:grid-cols-2 gap-4"></div>
+            <div id="homepage-feature-list" class="grid sm:grid-cols-2 gap-4">
+            {% for item in homepage_config.features %}
+            <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="text-brand font-mono font-semibold">{{ "%02d"|format(loop.index) }}</div><h3 class="mt-8 text-xl font-bold text-slate-950">{{ item.title }}</h3><p class="mt-3 text-slate-600 leading-7">{{ item.description }}</p></article>
+            {% endfor %}
+        </div>
         </section>
 
         <!-- 开源使用与部署方式 -->
@@ -274,7 +278,14 @@
                     <p data-home-text="faq_description" class="mt-3 text-slate-600 leading-7">{{ homepage_config.site.faq_description }}</p>
                 </div>
 
-                <div id="homepage-faq-list" class="space-y-4"></div>
+                <div id="homepage-faq-list" class="space-y-4">
+                    {% for item in homepage_config.faq_items %}
+                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white" {% if loop.first %}open{% endif %}>
+                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg"><span>{{ item.question }}</span><span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></span></summary>
+                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">{{ item.answer }}</p>
+                    </details>
+                    {% endfor %}
+                </div>
             </div>
         </section>
     </main>
