@@ -84,6 +84,25 @@ CREATE TABLE IF NOT EXISTS email_verification_codes (
 CREATE INDEX IF NOT EXISTS idx_logs_created_at ON request_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_logs_user_id ON request_logs(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_rate_limit_bucket_time ON rate_limit_buckets(bucket_second);
+CREATE TABLE IF NOT EXISTS keydrop_reward_operations (
+    operation_id TEXT PRIMARY KEY,
+    request_hash TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('apply', 'revoke')),
+    original_operation_id TEXT,
+    reward_kind TEXT NOT NULL,
+    credits_amount INTEGER NOT NULL DEFAULT 0,
+    days INTEGER NOT NULL DEFAULT 0,
+    before_expiry TEXT,
+    after_expiry TEXT,
+    status TEXT NOT NULL CHECK(status = 'applied'),
+    created_at TEXT NOT NULL,
+    revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_keydrop_reward_user
+    ON keydrop_reward_operations(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_keydrop_reward_original
+    ON keydrop_reward_operations(original_operation_id);
 """
 
 
