@@ -3,87 +3,82 @@
 {% block page_title %}主页装修{% endblock %}
 {% block console_content %}
 <main class="max-w-5xl mx-auto space-y-6">
-  <div>
-    <h1 class="text-xl font-bold text-slate-900">主页装修</h1>
-    <p class="text-sm text-slate-500 mt-1">管理首页区块的文字、显示状态和排列顺序。保存后立即生效，不需要重启。</p>
-  </div>
-  <form method="post" id="homepage-builder-form" class="space-y-4">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="homepage_config" id="homepage-config">
+  <div><h1 class="text-xl font-bold text-slate-900">主页装修</h1><p class="text-sm text-slate-500 mt-1">可编辑首页文字、导航、按钮链接、Logo、能力卡片和 FAQ；支持区块排序、隐藏及自定义文字区块。保存后立即生效。</p></div>
+  <form method="post" id="homepage-builder-form" class="space-y-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="homepage_config" id="homepage-config">
+    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><h2 class="font-semibold text-slate-900">网站基础信息与导航</h2><div id="homepage-site-fields" class="grid md:grid-cols-2 gap-3"></div></section>
     <div id="homepage-blocks" class="space-y-3"></div>
-    <section class="rounded-xl border border-dashed border-slate-300 bg-white p-5 space-y-3">
-      <div class="font-semibold text-slate-900">添加自定义文字区块</div>
-      <input id="custom-title" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxlength="120" placeholder="区块标题">
-      <textarea id="custom-body" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" rows="3" maxlength="3000" placeholder="区块正文"></textarea>
-      <button type="button" id="add-custom" class="px-4 py-2 rounded-lg bg-slate-100 text-sm font-semibold hover:bg-slate-200">添加区块</button>
-    </section>
-    <div class="flex flex-wrap gap-3">
-      <button type="submit" class="px-5 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">保存并发布</button>
-      <button type="button" id="reset-homepage" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">恢复默认主页内容</button>
-      <a href="{{ url_for('web.index') }}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold">预览主页</a>
-    </div>
+    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><div class="flex items-center justify-between"><h2 class="font-semibold text-slate-900">平台能力卡片</h2><button type="button" id="add-feature" class="text-sm text-indigo-600">添加卡片</button></div><div id="homepage-features" class="space-y-3"></div></section>
+    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><div class="flex items-center justify-between"><h2 class="font-semibold text-slate-900">常见问题（FAQ）</h2><button type="button" id="add-faq" class="text-sm text-indigo-600">添加问答</button></div><div id="homepage-faq" class="space-y-3"></div></section>
+    <section class="rounded-xl border border-dashed border-slate-300 bg-white p-5 space-y-3"><div class="font-semibold text-slate-900">添加自定义文字区块</div><input id="custom-title" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxlength="120" placeholder="区块标题"><textarea id="custom-body" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" rows="3" maxlength="3000" placeholder="区块正文"></textarea><button type="button" id="add-custom" class="px-4 py-2 rounded-lg bg-slate-100 text-sm font-semibold hover:bg-slate-200">添加区块</button></section>
+    <div class="flex flex-wrap gap-3"><button type="submit" class="px-5 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">保存并发布</button><button type="button" id="reset-homepage" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">恢复默认主页内容</button><a href="{{ url_for('web.index') }}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold">预览主页</a></div>
   </form>
 </main>
 <script>
 (() => {
-  const defaults = {{ homepage_config|tojson }};
-  const labels = {hero:'首屏主视觉',parser:'在线解析区',capabilities:'平台能力区',docs:'API 接入说明',faq:'常见问题',footer:'页脚'};
-  const state = JSON.parse(JSON.stringify(defaults));
-  const root = document.getElementById('homepage-blocks');
-  const escapeHtml = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function render() {
-    root.innerHTML = '';
-    state.order.forEach((id, index) => {
-      const item = state.blocks[id];
-      if (!item) return;
-      const card = document.createElement('section');
-      card.className = 'rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3';
-      card.innerHTML = `
-        <div class="flex items-center justify-between gap-3">
-          <div class="font-semibold text-slate-900">${escapeHtml(item.name || labels[id] || '自定义区块')}</div>
-          <div class="flex items-center gap-2">
-            <button type="button" data-move="-1" class="rounded-md border px-2 py-1 text-sm" ${index===0?'disabled':''}>上移</button>
-            <button type="button" data-move="1" class="rounded-md border px-2 py-1 text-sm" ${index===state.order.length-1?'disabled':''}>下移</button>
-            <label class="text-xs flex items-center gap-1"><input type="checkbox" data-enabled ${item.enabled?'checked':''}>显示</label>
-          </div>
-        </div>
-        <label class="block text-xs text-slate-500">区块标题</label>
-        <input data-title class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxlength="200" value="${escapeHtml(item.title)}">
-        <label class="block text-xs text-slate-500">介绍文字</label>
-        <textarea data-description class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" rows="2" maxlength="3000">${escapeHtml(item.description)}</textarea>
-        ${item.custom?'<button type="button" data-delete class="text-sm text-red-600">删除此自定义区块</button>':''}
-      `;
-      card.querySelector('[data-enabled]').addEventListener('change', e => item.enabled=e.target.checked);
-      card.querySelector('[data-title]').addEventListener('input', e => item.title=e.target.value);
-      card.querySelector('[data-description]').addEventListener('input', e => item.description=e.target.value);
-      card.querySelectorAll('[data-move]').forEach(btn => btn.addEventListener('click', () => {
-        const next=index+Number(btn.dataset.move); if(next<0||next>=state.order.length)return;
-        [state.order[index],state.order[next]]=[state.order[next],state.order[index]]; render();
+  const state=JSON.parse(JSON.stringify({{ homepage_config|tojson }}));
+  const labels={hero:'首屏主视觉',parser:'在线解析区',capabilities:'平台能力区',docs:'API 接入说明',faq:'常见问题',footer:'页脚'};
+  const siteLabels={
+    page_title:'浏览器标题',meta_description:'搜索摘要',brand_text:'品牌文字',logo_url:'Logo 图片地址',
+    nav_parser:'导航：在线解析',nav_capabilities:'导航：平台能力',nav_docs:'导航：接入示例',nav_faq:'导航：常见问题',login_text:'登录按钮文字',register_text:'注册按钮文字',
+    hero_title:'首屏主标题',hero_description:'首屏介绍文字',hero_primary_text:'首屏主按钮文字',hero_primary_url:'首屏主按钮链接',hero_secondary_text:'首屏次按钮文字',hero_secondary_url:'首屏次按钮链接',
+    parser_eyebrow:'解析区小标题',parser_title:'解析区标题',parser_description:'解析区介绍',
+    capabilities_eyebrow:'能力区小标题',capabilities_title:'能力区标题',capabilities_description:'能力区介绍',
+    docs_eyebrow:'接入区小标题',docs_title:'接入区标题',docs_description:'接入区介绍',docs_register_text:'接入区注册按钮文字',docs_register_url:'接入区注册按钮链接',docs_login_text:'接入区登录按钮文字',docs_login_url:'接入区登录按钮链接',
+    faq_eyebrow:'FAQ 小标题',faq_title:'FAQ 标题',faq_description:'FAQ 介绍',footer_text:'页脚文字'
+  };
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const siteRoot=document.getElementById('homepage-site-fields');
+  Object.entries(siteLabels).forEach(([key,label])=>{
+    const input=document.createElement('label');input.className='block text-xs text-slate-500';input.textContent=label;
+    const control=document.createElement(key.includes('description')||key==='meta_description'?'textarea':'input');
+    control.className='mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';control.value=state.site[key]||'';control.maxLength=key==='logo_url'?2048:1500;
+    if(control.tagName==='TEXTAREA')control.rows=2;
+    control.addEventListener('input',()=>state.site[key]=control.value);input.append(control);siteRoot.append(input);
+  });
+  const blocksRoot=document.getElementById('homepage-blocks');
+  function renderBlocks(){
+    blocksRoot.innerHTML='';
+    state.order.forEach((id,index)=>{
+      const item=state.blocks[id];if(!item)return;
+      const card=document.createElement('section');card.className='rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3';
+      card.innerHTML='<div class="flex items-center justify-between gap-3"><div class="font-semibold text-slate-900">'+esc(item.name||labels[id]||'自定义区块')+'</div><div class="flex items-center gap-2"><button type="button" data-move="-1" class="rounded-md border px-2 py-1 text-sm" '+(index===0?'disabled':'')+'>上移</button><button type="button" data-move="1" class="rounded-md border px-2 py-1 text-sm" '+(index===state.order.length-1||id==='footer'?'disabled':'')+'>下移</button><label class="text-xs flex items-center gap-1"><input type="checkbox" data-enabled '+(item.enabled?'checked':'')+'>显示</label></div></div><label class="block text-xs text-slate-500">区块标题<input data-title maxlength="200" value="'+esc(item.title)+'" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label><label class="block text-xs text-slate-500">区块介绍<textarea data-description maxlength="3000" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">'+esc(item.description)+'</textarea></label>'+(item.custom?'<button type="button" data-delete class="text-sm text-red-600">删除此自定义区块</button>':'');
+      card.querySelector('[data-enabled]').addEventListener('change',e=>item.enabled=e.target.checked);
+      card.querySelector('[data-title]').addEventListener('input',e=>item.title=e.target.value);
+      card.querySelector('[data-description]').addEventListener('input',e=>item.description=e.target.value);
+      card.querySelectorAll('[data-move]').forEach(btn=>btn.addEventListener('click',()=>{
+        const next=index+Number(btn.dataset.move);if(next<0||next>=state.order.length-1)return;
+        [state.order[index],state.order[next]]=[state.order[next],state.order[index]];renderBlocks();
       }));
-      const del=card.querySelector('[data-delete]');
-      if(del) del.addEventListener('click',()=>{state.order=state.order.filter(x=>x!==id);delete state.blocks[id];render();});
-      root.appendChild(card);
+      const del=card.querySelector('[data-delete]');if(del)del.addEventListener('click',()=>{state.order=state.order.filter(x=>x!==id);delete state.blocks[id];renderBlocks();});
+      blocksRoot.append(card);
     });
   }
+  function renderList(containerId,items,kind){
+    const root=document.getElementById(containerId);root.innerHTML='';
+    items.forEach((item,index)=>{
+      const a=kind==='faq'?'question':'title',b=kind==='faq'?'answer':'description';
+      const card=document.createElement('div');card.className='rounded-lg border border-slate-200 p-3 space-y-2';
+      card.innerHTML='<div class="flex justify-between text-xs text-slate-500"><span>'+(kind==='faq'?'第 '+(index+1)+' 条问答':'第 '+(index+1)+' 张卡片')+'</span><button type="button" data-remove class="text-red-600">删除</button></div><input data-a maxlength="300" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="'+(kind==='faq'?'问题':'卡片标题')+'"><textarea data-b maxlength="1500" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="'+(kind==='faq'?'回答':'卡片介绍')+'"></textarea>';
+      card.querySelector('[data-a]').value=item[a]||'';card.querySelector('[data-b]').value=item[b]||'';
+      card.querySelector('[data-a]').addEventListener('input',e=>item[a]=e.target.value);card.querySelector('[data-b]').addEventListener('input',e=>item[b]=e.target.value);
+      card.querySelector('[data-remove]').addEventListener('click',()=>{items.splice(index,1);renderList(containerId,items,kind);});root.append(card);
+    });
+  }
+  document.getElementById('add-feature').addEventListener('click',()=>{state.features.push({title:'新功能',description:''});renderList('homepage-features',state.features,'feature');});
+  document.getElementById('add-faq').addEventListener('click',()=>{state.faq_items.push({question:'新问题',answer:''});renderList('homepage-faq',state.faq_items,'faq');});
   document.getElementById('add-custom').addEventListener('click',()=>{
-    const title=document.getElementById('custom-title').value.trim();
-    const body=document.getElementById('custom-body').value.trim();
+    const title=document.getElementById('custom-title').value.trim(),body=document.getElementById('custom-body').value.trim();
     if(!title){alert('请填写区块标题');return;}
-    const id='custom_'+Date.now().toString(36);
-    state.blocks[id]={name:'自定义区块',title,description:body,enabled:true,custom:true};
-    state.order.splice(Math.max(0,state.order.length-1),0,id);
-    document.getElementById('custom-title').value='';
-    document.getElementById('custom-body').value='';
-    render();
+    const id='custom_'+Math.random().toString(36).slice(2,12);state.blocks[id]={name:'自定义区块',title,description:body,enabled:true,custom:true};
+    state.order.splice(Math.max(0,state.order.length-1),0,id);document.getElementById('custom-title').value='';document.getElementById('custom-body').value='';renderBlocks();
   });
-  document.getElementById('homepage-builder-form').addEventListener('submit',()=>{
-    document.getElementById('homepage-config').value=JSON.stringify(state);
-  });
+  document.getElementById('homepage-builder-form').addEventListener('submit',()=>document.getElementById('homepage-config').value=JSON.stringify(state));
   document.getElementById('reset-homepage').addEventListener('click',()=>{
     if(!confirm('确定恢复默认主页内容？当前自定义配置将被覆盖。'))return;
-    const f=document.createElement('form');f.method='post';f.action='{{ url_for("admin.homepage_reset") }}';const c=document.createElement('input');c.type='hidden';c.name='csrf_token';c.value='{{ csrf_token() }}';f.appendChild(c);document.body.appendChild(f);f.submit();
+    const f=document.createElement('form');f.method='post';f.action='{{ url_for("admin.homepage_reset") }}';const c=document.createElement('input');c.type='hidden';c.name='csrf_token';c.value='{{ csrf_token() }}';f.append(c);document.body.append(f);f.submit();
   });
-  render();
+  renderBlocks();renderList('homepage-features',state.features,'feature');renderList('homepage-faq',state.faq_items,'faq');
 })();
 </script>
 {% endblock %}
