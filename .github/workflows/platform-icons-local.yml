@@ -1,0 +1,55 @@
+name: 平台图标本地化
+
+on:
+  push:
+    branches: [integration/keydrop-cards]
+  pull_request:
+    branches: [integration/keydrop-cards]
+    paths:
+      - "scripts/vendor_platform_icons.py"
+      - ".github/workflows/platform-icons-local.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: 配置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 下载并本地化全部远程平台图标
+        run: python scripts/vendor_platform_icons.py
+      - name: 安装测试依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: 运行平台展示回归测试
+        run: |
+          python -m pytest -q \
+            tests/test_homepage_purchase_link.py \
+            tests/test_homepage_supported_platforms.py \
+            tests/test_homepage_upload.py \
+            tests/test_site_branding.py
+      - name: 确认无远程图标引用
+        run: |
+          ! grep -nE 'https?://' src/utils/platform_display.py
+          test "$(find static/images/platforms -maxdepth 1 -type f | wc -l)" -ge 60
+      - name: 将图标和映射提交到当前分支
+        if: github.event_name == 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/utils/platform_display.py static/images/platforms
+          if ! git diff --cached --quiet; then
+            git commit -m "本地化全部平台图标资源"
+            git push
+          fi
