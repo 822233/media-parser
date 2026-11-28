@@ -13,12 +13,16 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import requests
 from flask import Blueprint, current_app, jsonify, request
+from urllib.parse import urlparse, urlunparse
 
+from src.api.access import authenticate_api_key, consume_rate_limit
 from src.db import get_db, transaction, utcnow
 
 
 bp = Blueprint("keydrop", __name__)
+api_bp = Blueprint("keydrop_api", __name__)
 MAX_BODY_BYTES = 16 * 1024
 SIGNATURE_TOLERANCE_SECONDS = 300
 USER_ID_PATTERN = re.compile(r"^mp:([1-9][0-9]{0,17})$")
@@ -296,3 +300,102 @@ def receive_reward():
     if result == "conflict":
         return jsonify({"error": "IDEMPOTENCY_CONFLICT"}), 409
     return _json_result(operation_id, result)
+
+
+@api_bp.post("/v1/redeem")
+def redeem_card():
+    """通过现有 API Key 认证用户，并委托 Keydrop 完成卡密兑换。"""
+    if current_app.config.get("API_ONLY"):
+        return jsonify({"succ": False, "error_code": "BILLING_AUTH_REQUIRED", "message": "纯 API 模式不允许执行卡密兑换"}), 503
+
+    access, error = authenticate_api_key()
+    if error:
+        status, message, code = error
+        return jsonify({"succ": False, "error_code": code, "message": message}), status
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"succ": False, "error_code": "INVALID_REQUEST", "message": "请求体必须是 JSON 对象"}), 400
+    code = data.get("code")
+    if not isinstance(code, str) or not code.strip() or len(code.strip()) > 128:
+        return jsonify({"succ": False, "error_code": "INVALID_CARD_CODE", "message": "请提供有效卡密"}), 400
+    code = code.strip()
+
+    if not consume_rate_limit(f"keydrop_redeem:user:{access['user_id']}", 5, 60):
+        return jsonify({"succ": False, "error_code": "REDEEM_RATE_LIMITED", "message": "卡密兑换过于频繁，请稍后再试"}), 429
+
+    base_url = (current_app.config.get("KEYDROP_API_URL") or "").strip()
+    api_token = (current_app.config.get("KEYDROP_API_TOKEN") or "").strip()
+    product_id = (current_app.config.get("KEYDROP_PRODUCT_ID") or "").strip()
+    if not base_url or not api_token or not product_id:
+        return jsonify({"succ": False, "error_code": "KEYDROP_NOT_CONFIGURED", "message": "卡密兑换服务尚未配置"}), 503
+
+    parsed = urlparse(base_url)
+    if (
+        parsed.scheme != "https" or not parsed.hostname
+        or parsed.username is not None or parsed.password is not None
+        or parsed.query or parsed.fragment or parsed.path not in ("", "/")
+    ):
+        return jsonify({"succ": False, "error_code": "KEYDROP_CONFIG_INVALID", "message": "卡密服务地址配置无效"}), 503
+
+    # 同一账号与卡密始终使用同一个 UUID；网络超时后重试不会重复兑换。
+    code_digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    idempotency_key = str(uuid.uuid5(
+        uuid.NAMESPACE_URL, f"media-parser:keydrop:{access['user_id']}:{code_digest}"
+    ))
+    endpoint = urlunparse((parsed.scheme, parsed.netloc, "/api/v1/operations", "", "", ""))
+    operation = {
+        "action": "codes.redeem",
+        "productId": product_id,
+        "userId": f"mp:{access['user_id']}",
+        "code": code,
+        "idempotencyKey": idempotency_key,
+    }
+    try:
+        response = requests.post(
+            endpoint,
+            json=operation,
+            headers={
+                "Authorization": f"Bearer {api_token}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            timeout=(3, 5),
+            allow_redirects=False,
+        )
+    except requests.RequestException:
+        current_app.logger.warning("Keydrop 卡密兑换请求未确认，user_id=%s", access["user_id"])
+        return jsonify({
+            "succ": False,
+            "error_code": "REDEEM_RESULT_UNKNOWN",
+            "message": "兑换结果暂时无法确认，请使用同一张卡密重试，不要更换账号",
+        }), 503
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {}
+
+    if response.status_code == 200 and isinstance(result, dict) and not result.get("error"):
+        return jsonify({
+            "succ": True,
+            "message": "卡密兑换成功",
+            "data": {"redeemed": True, "operation_id": idempotency_key},
+        }), 200
+
+    upstream_error = result.get("error") if isinstance(result, dict) else None
+    if response.status_code == 429:
+        status, error_code, message = 429, "KEYDROP_RATE_LIMITED", "卡密服务请求过于频繁，请稍后重试"
+    elif response.status_code == 409:
+        status, error_code, message = 409, "CARD_REDEEM_CONFLICT", "卡密不可用、已兑换或兑换结果待核实"
+    elif response.status_code in (400, 404):
+        status, error_code, message = 400, "CARD_INVALID", "卡密无效、已过期或不适用于当前服务"
+    elif response.status_code in (401, 403):
+        status, error_code, message = 503, "KEYDROP_AUTH_ERROR", "卡密服务授权配置错误"
+    else:
+        status, error_code, message = 503, "KEYDROP_UNAVAILABLE", "卡密服务暂时不可用"
+    current_app.logger.warning(
+        "Keydrop 卡密兑换失败，user_id=%s，http_status=%s，error=%s",
+        access["user_id"], response.status_code, str(upstream_error or "")[:80],
+    )
+    return jsonify({"succ": False, "error_code": error_code, "message": message}), status
