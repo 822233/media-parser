@@ -176,7 +176,7 @@ def admin_required(view):
             return redirect(url_for("auth.login", next=request.path))
         if g.user["role"] != "admin":
             flash("需要管理员权限", "error")
-            return redirect(url_for("portal.dashboard"))
+            return redirect(url_for("portal.online_parse"))
         return view(*args, **kwargs)
     return wrapped
 
@@ -442,7 +442,7 @@ def login():
                     or target.startswith("/auth/")
                     or (user["role"] != "admin" and target.startswith("/admin"))
                 ):
-                    target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.dashboard")
+                    target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.online_parse")
                 return redirect(target)
     return render_template(
         "auth/login.html",
