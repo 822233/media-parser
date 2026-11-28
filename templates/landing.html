@@ -39,7 +39,6 @@
             </a>
             <nav class="hidden lg:flex items-center gap-8 text-sm text-slate-600"><a href="#parser" class="hover:text-brand" data-home-text="nav_parser">{{ homepage_config.site.nav_parser }}</a><a href="#capabilities" class="hover:text-brand" data-home-text="nav_capabilities">{{ homepage_config.site.nav_capabilities }}</a><a href="#docs" class="hover:text-brand" data-home-text="nav_docs">{{ homepage_config.site.nav_docs }}</a><a href="#faq" class="hover:text-brand" data-home-text="nav_faq">{{ homepage_config.site.nav_faq }}</a></nav>
             <div class="flex items-center gap-2 sm:gap-3">
-                <a href="#parser" class="hidden lg:inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 transition">立即解析</a>
                 {% if g.user %}
                 <a href="{{ url_for('admin.dashboard') if g.user['role'] == 'admin' else url_for('portal.online_parse') }}" class="rounded-lg bg-brand px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 transition">返回控制台</a>
                 {% else %}
@@ -87,8 +86,8 @@
         </div>
     </header>
     <main id="top" class="relative">
-        <section id="hero" class="max-w-7xl mx-auto px-5 sm:px-8 pt-10 lg:pt-14 pb-12 lg:pb-14">
-            <div class="grid lg:grid-cols-[1.05fr_.95fr] gap-8 lg:gap-10 items-start lg:items-center">
+        <section id="hero" class="max-w-7xl mx-auto px-5 sm:px-8 pt-10 lg:pt-12 pb-12 lg:pb-14">
+            <div class="grid lg:grid-cols-[1fr_.95fr] gap-8 lg:gap-10 items-start">
                 <div>
                     <h1 data-home-text="hero_title" class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">{{ homepage_config.site.hero_title }}</h1>
                     <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600" data-home-text="hero_description">{{ homepage_config.site.hero_description }}</p>
@@ -107,7 +106,7 @@
                     <div id="supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {% for platform in supported_platforms %}
                         <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 sm:py-3.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
-                            <div class="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50 text-sm font-bold text-slate-600 transition group-hover:scale-105">
+                            <div class="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 text-sm font-bold text-white transition group-hover:scale-105" style="background: {{ platform.color }}">
                                 <span class="platform-monogram">{{ platform.monogram }}</span>
                                 {% if platform.logo_url %}
                                 <img src="{{ platform.logo_url }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="absolute inset-0 m-auto h-6 w-6 sm:h-7 sm:w-7 object-contain" onload="this.previousElementSibling.classList.add('hidden')" onerror="this.remove()">
@@ -1220,7 +1219,7 @@
 
                 // Hero：左栏与代码窗
                 const heroH1 = document.querySelector('main h1');
-                if (heroH1) tag(heroH1.parentElement);
+                // 首屏左侧文案必须始终可见；高屏幕内容可能导致 IO 阈值无法触发。
                 document.querySelectorAll('main .code-shadow').forEach(tag);
 
                 // 各 section 标题区（capabilities / deployment / docs / faq 的引导块）
