@@ -81,7 +81,7 @@
   });
   document.getElementById('reset-homepage').addEventListener('click',()=>{
     if(!confirm('确定恢复默认主页内容？当前自定义配置将被覆盖。'))return;
-    window.location.href='{{ url_for("admin.homepage_reset") }}';
+    const f=document.createElement('form');f.method='post';f.action='{{ url_for("admin.homepage_reset") }}';const c=document.createElement('input');c.type='hidden';c.name='csrf_token';c.value='{{ csrf_token() }}';f.appendChild(c);document.body.appendChild(f);f.submit();
   });
   render();
 })();
