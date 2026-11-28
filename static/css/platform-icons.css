@@ -1,0 +1,6 @@
+/* 主页与登录后在线解析页共用的平台图标样式 */
+.platform-icon-box{position:relative;display:grid;width:2.875rem;height:2.875rem;flex:0 0 2.875rem;place-items:center;overflow:hidden;border:1px solid #e2e8f0;border-radius:.875rem;background:#fff}
+.platform-icon-image{display:block;width:2.25rem;height:2.25rem;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.platform-icon-image-wide{width:2.55rem;height:1.5rem}
+.platform-monogram{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:inherit;background:var(--platform-color,#64748b);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:0}
+.platform-icon-image[hidden],.platform-monogram[hidden]{display:none!important}
