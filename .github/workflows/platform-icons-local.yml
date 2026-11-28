@@ -1,6 +1,8 @@
 name: 平台图标本地化
 
 on:
+  push:
+    branches: [integration/keydrop-cards]
   pull_request:
     branches: [integration/keydrop-cards]
     paths:
