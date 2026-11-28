@@ -34,9 +34,9 @@
 
 ## 拼多多图标
 
-- 来源：[goodgithubloveu/trust-my-app](https://github.com/goodgithubloveu/trust-my-app/tree/main/logo/拼多多)
-- 对应文件：`拼多多.svg`。
-- 上游仓库采用 MIT License，正文随附于 `LICENSE-TRUST-MY-APP.txt`。
+- 来源：[MedyMa/luci-app](https://github.com/MedyMa/luci-app/blob/main/Luci-app/luci-app-traffic/tools/icons-local/pinduoduo.svg)。
+- 上游 LuCI 包的 Makefile 声明采用 Apache License 2.0。
+- 许可证正文随附于 `LICENSE-MEDYMA-APACHE-2.0.txt`。
 
 ## 腾讯元宝图标
 
