@@ -25,7 +25,6 @@ bp = Blueprint("keydrop", __name__)
 api_bp = Blueprint("keydrop_api", __name__)
 MAX_BODY_BYTES = 16 * 1024
 SIGNATURE_TOLERANCE_SECONDS = 300
-USER_ID_PATTERN = re.compile(r"^mp:([1-9][0-9]{0,17})$")
 
 
 def _secret_bytes():
@@ -81,11 +80,115 @@ def _parse_datetime(value):
     return parsed.astimezone(timezone.utc)
 
 
-def _external_user_id(value):
-    if not isinstance(value, str):
+def _identity_secret_bytes():
+    value = (
+        current_app.config.get("KEYDROP_IDENTITY_SECRET")
+        or os.getenv("KEYDROP_IDENTITY_SECRET", "")
+    ).strip()
+    try:
+        secret = bytes.fromhex(value)
+    except ValueError:
         return None
-    match = USER_ID_PATTERN.fullmatch(value)
-    return int(match.group(1)) if match else None
+    return secret if len(secret) == 32 else None
+
+
+def _keydrop_identity_credentials(local_user_id):
+    secret = _identity_secret_bytes()
+    if secret is None:
+        return None
+    subject = str(int(local_user_id)).encode("ascii")
+    email_digest = hmac.new(secret, b"email:" + subject, hashlib.sha256).hexdigest()
+    password = hmac.new(secret, b"password:" + subject, hashlib.sha256).hexdigest()
+    return {
+        "name": f"Media Parser 用户 {local_user_id}",
+        "email": f"mp-{email_digest}@users.invalid",
+        "password": password,
+    }
+
+
+def _keydrop_response_user_id(response):
+    if response.status_code != 200:
+        return None
+    try:
+        body = response.json()
+    except (ValueError, AttributeError):
+        return None
+    user = body.get("user") if isinstance(body, dict) else None
+    value = user.get("id") if isinstance(user, dict) else None
+    if not isinstance(value, str) or not value or len(value) > 128:
+        return None
+    return value
+
+
+def _ensure_keydrop_user(local_user_id, base_url):
+    """按本地用户 ID 幂等创建/恢复 Keydrop 影子账号，并持久化双向映射。"""
+    db = get_db()
+    linked = db.execute(
+        "SELECT keydrop_user_id FROM keydrop_user_links WHERE user_id=?",
+        (local_user_id,),
+    ).fetchone()
+    if linked:
+        return linked["keydrop_user_id"]
+
+    credentials = _keydrop_identity_credentials(local_user_id)
+    if credentials is None:
+        return None
+
+    parsed = urlparse(base_url)
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    auth_headers = {
+        "Origin": origin,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    user_id = None
+
+    # 若注册请求曾在 Keydrop 成功但响应丢失，下一次会遇到邮箱已存在；
+    # 使用相同的确定性凭据登录即可恢复原 Keydrop 用户 ID。
+    for auth_path in ("/api/auth/sign-up/email", "/api/auth/sign-in/email"):
+        payload = credentials if auth_path.endswith("sign-up/email") else {
+            "email": credentials["email"],
+            "password": credentials["password"],
+        }
+        try:
+            response = requests.post(
+                origin + auth_path,
+                json=payload,
+                headers=auth_headers,
+                timeout=(3, 5),
+                allow_redirects=False,
+            )
+        except requests.RequestException:
+            continue
+        user_id = _keydrop_response_user_id(response)
+        if user_id:
+            break
+
+    if not user_id:
+        return None
+
+    with transaction(immediate=True) as tx:
+        tx.execute(
+            "INSERT OR IGNORE INTO keydrop_user_links(user_id,keydrop_user_id,created_at) VALUES(?,?,?)",
+            (local_user_id, user_id, utcnow()),
+        )
+        saved = tx.execute(
+            "SELECT keydrop_user_id FROM keydrop_user_links WHERE user_id=?",
+            (local_user_id,),
+        ).fetchone()
+        if saved is None or saved["keydrop_user_id"] != user_id:
+            return None
+    return user_id
+
+
+def _external_user_id(db, value):
+    if not isinstance(value, str) or not value or len(value) > 128:
+        return None
+    row = db.execute(
+        "SELECT user_id FROM keydrop_user_links WHERE keydrop_user_id=?",
+        (value,),
+    ).fetchone()
+    return row["user_id"] if row else None
 
 
 def _operation_hash(payload):
@@ -120,7 +223,7 @@ def _apply_reward(db, payload):
             return "applied"
         return "conflict"
 
-    user_id = _external_user_id(payload.get("userId"))
+    user_id = _external_user_id(db, payload.get("userId"))
     if user_id is None:
         return "rejected"
 
@@ -392,10 +495,21 @@ def redeem_card():
         uuid.NAMESPACE_URL, f"media-parser:keydrop:{access['user_id']}:{code_digest}"
     ))
     endpoint = urlunparse((parsed.scheme, parsed.netloc, "/api/v1/operations", "", "", ""))
+    keydrop_user_id = _ensure_keydrop_user(access["user_id"], base_url)
+    if not keydrop_user_id:
+        current_app.logger.warning(
+            "Keydrop 用户身份创建/恢复失败，user_id=%s", access["user_id"]
+        )
+        return jsonify({
+            "succ": False,
+            "error_code": "KEYDROP_IDENTITY_UNAVAILABLE",
+            "message": "卡密账户关联暂时不可用，请稍后重试",
+        }), 503
+
     operation = {
         "action": "codes.redeem",
         "productId": product_id,
-        "userId": f"mp:{access['user_id']}",
+        "userId": keydrop_user_id,
         "code": code,
         "idempotencyKey": idempotency_key,
     }
