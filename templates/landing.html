@@ -6,9 +6,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Media Parser 提供多平台视频、图文、音频解析能力与简单易用的 API 接口。">
+    <meta name="description" content="{{ homepage_config.site.meta_description|e }}">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="32x32">
-    <title>Media Parser API - 多平台媒体解析服务</title>
+    <title data-home-text="page_title">{{ homepage_config.site.page_title }}</title>
     <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
     <script>tailwind.config={theme:{extend:{colors:{brand:'#4f46e5'},fontFamily:{sans:['Inter','ui-sans-serif','system-ui']}}}}</script>
     <style>
@@ -35,9 +35,9 @@
         <div class="max-w-7xl mx-auto min-h-16 px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
             <a href="#top" class="flex items-center gap-2.5 sm:gap-3 shrink-0" aria-label="Media Parser 首页">
                 <img src="{{ url_for('static', filename='images/logo-web.png') }}" alt="" class="w-9 h-9 rounded-xl border border-slate-200 bg-white p-1">
-                <span class="font-bold tracking-tight text-slate-950 text-sm sm:text-base">Media Parser <span class="text-brand">API</span></span>
+                <span data-home-text="brand_text" class="font-bold tracking-tight text-slate-950 text-sm sm:text-base">{{ homepage_config.site.brand_text }}</span>
             </a>
-            <nav class="hidden lg:flex items-center gap-8 text-sm text-slate-600"><a href="#parser" class="hover:text-brand">在线解析</a><a href="#capabilities" class="hover:text-brand">平台能力</a><a href="#deployment" class="hover:text-brand">部署方式</a><a href="#docs" class="hover:text-brand">接入示例</a><a href="#faq" class="hover:text-brand">常见问题</a></nav>
+            <nav class="hidden lg:flex items-center gap-8 text-sm text-slate-600"><a href="#parser" class="hover:text-brand" data-home-text="nav_parser">{{ homepage_config.site.nav_parser }}</a><a href="#capabilities" class="hover:text-brand" data-home-text="nav_capabilities">{{ homepage_config.site.nav_capabilities }}</a><a href="#deployment" class="hover:text-brand">部署方式</a><a href="#docs" class="hover:text-brand" data-home-text="nav_docs">{{ homepage_config.site.nav_docs }}</a><a href="#faq" class="hover:text-brand" data-home-text="nav_faq">{{ homepage_config.site.nav_faq }}</a></nav>
             <div class="flex items-center gap-2 sm:gap-3">
                 <a href="{{ url_for('auth.login') }}" class="hidden sm:inline text-sm font-medium text-slate-600 hover:text-brand">登录</a>
                 <a href="{{ url_for('auth.register') }}" class="rounded-lg bg-brand px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 transition"><span class="sm:hidden">注册</span><span class="hidden sm:inline">创建账号</span></a>
@@ -55,11 +55,11 @@
         <!-- 移动端展开导航菜单 (Mobile Dropdown Menu) -->
         <div id="landingMobileMenu" class="hidden lg:hidden border-t border-slate-100 bg-white/95 backdrop-blur-xl px-5 py-4 space-y-3 shadow-lg">
             <nav class="flex flex-col space-y-1 text-sm font-medium text-slate-700">
-                <a href="#parser" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">在线解析</a>
-                <a href="#capabilities" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">平台能力</a>
+                <a href="#parser" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_parser">{{ homepage_config.site.nav_parser }}</a>
+                <a href="#capabilities" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_capabilities">{{ homepage_config.site.nav_capabilities }}</a>
                 <a href="#deployment" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">部署方式</a>
-                <a href="#docs" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">接入示例</a>
-                <a href="#faq" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">常见问题</a>
+                <a href="#docs" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_docs">{{ homepage_config.site.nav_docs }}</a>
+                <a href="#faq" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_faq">{{ homepage_config.site.nav_faq }}</a>
             </nav>
             <div class="pt-3 border-t border-slate-100 flex items-center gap-2.5">
                 <a href="{{ url_for('auth.login') }}" class="flex-1 text-center py-2 text-xs font-semibold text-slate-700 hover:text-brand bg-slate-50 hover:bg-slate-100 rounded-lg transition border border-slate-200">登录控制台</a>
@@ -68,11 +68,11 @@
         </div>
     </header>
     <main id="top" class="relative">
-        <section class="max-w-7xl mx-auto px-5 sm:px-8 pt-16 lg:pt-24 pb-16">
+        <section id="hero" class="max-w-7xl mx-auto px-5 sm:px-8 pt-16 lg:pt-24 pb-16">
             <div class="grid lg:grid-cols-[1.05fr_.95fr] gap-12 lg:gap-16 items-center">
                 <div>
-                    <h1 class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">多平台媒体解析，<br><span class="text-brand">一个接口就够了。</span></h1>
-                    <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600">输入任意支持平台的分享链接，统一获取视频、图集、封面、音频与作者信息。无需浏览器环境，既可在线使用，也可通过 API 接入你的业务。</p>
+                    <h1 data-home-text="hero_title" class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">{{ homepage_config.site.hero_title }}</h1>
+                    <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600" data-home-text="hero_description">{{ homepage_config.site.hero_description }}</p>
                     <div class="mt-8 flex flex-wrap items-center gap-4"><a href="#parser" class="rounded-xl bg-brand px-6 py-3 font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition">立即在线解析</a><a href="#docs" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:border-indigo-300 hover:text-brand transition">查看 API 示例</a></div>
                     <div class="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm text-slate-500"><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}统一 JSON 返回</span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}API Key 鉴权</span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}独立 QPS 限制</span></div>
                 </div>
@@ -345,7 +345,7 @@
         <div class="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row gap-4 justify-between items-center text-sm text-slate-500">
             <div class="flex items-center gap-3">
                 <img src="{{ url_for('static', filename='images/logo-web.png') }}" alt="" class="w-7 h-7 rounded-lg border border-slate-200 bg-white p-1">
-                <span>Media Parser API · 多平台媒体解析服务</span>
+                <span data-home-text="footer_text">{{ homepage_config.site.footer_text }}</span>
             </div>
             <div class="flex items-center gap-6">
                 <span class="inline-flex items-center gap-2 text-slate-500 select-none">
