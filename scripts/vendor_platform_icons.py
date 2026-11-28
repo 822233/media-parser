@@ -62,8 +62,8 @@ def main():
         source = source.replace(url, filename)
         print(f"已镜像：{alias} -> {filename}（{len(data)} 字节）")
 
-    if "https://" in source or "http://" in source:
-        raise RuntimeError("映射文件仍存在远程地址，停止提交")
+    if remote_entries(source):
+        raise RuntimeError("平台映射中仍存在远程图标地址，停止提交")
     MAPPING.write_text(source, encoding="utf-8")
     print(f"完成：{len(entries)} 个唯一远程图标已本地化。")
 
