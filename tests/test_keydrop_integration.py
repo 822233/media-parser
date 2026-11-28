@@ -135,13 +135,9 @@ class KeydropIntegrationTest(unittest.TestCase):
             datetime.fromisoformat(self.before_expiry) + timedelta(days=29),
         )
 
-    def test_credit_revocation_does_not_make_balance_negative(self):
+    def test_credit_revocation_restores_exact_pre_grant_balance(self):
         payload = self.payload("credits", amount=40)
         self.assertEqual(self.send(payload).get_json()["status"], "applied")
-        with self.app.app_context():
-            db = get_db()
-            db.execute("UPDATE users SET credits=5 WHERE id=?", (self.user_id,))
-            db.commit()
         revoke = {
             **payload,
             "operationId": str(uuid.uuid4()),
@@ -155,7 +151,36 @@ class KeydropIntegrationTest(unittest.TestCase):
             credits = get_db().execute(
                 "SELECT credits FROM users WHERE id=?", (self.user_id,)
             ).fetchone()["credits"]
-        self.assertEqual(credits, 0)
+        self.assertEqual(credits, 10)
+
+    def test_credit_revocation_rejects_changed_balance_without_deducting_other_credits(self):
+        payload = self.payload("credits", amount=40)
+        self.assertEqual(self.send(payload).get_json()["status"], "applied")
+        with self.app.app_context():
+            db = get_db()
+            # 模拟用户消费积分或管理员调整余额。
+            db.execute("UPDATE users SET credits=5 WHERE id=?", (self.user_id,))
+            db.commit()
+        revoke = {
+            **payload,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": payload["operationId"],
+        }
+        response = self.send(revoke)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "rejected")
+        with self.app.app_context():
+            db = get_db()
+            credits = db.execute(
+                "SELECT credits FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["credits"]
+            revoked_at = db.execute(
+                "SELECT revoked_at FROM keydrop_reward_operations WHERE operation_id=?",
+                (payload["operationId"],),
+            ).fetchone()["revoked_at"]
+        self.assertEqual(credits, 5)
+        self.assertIsNone(revoked_at)
 
     def test_membership_revocation_restores_previous_expiry(self):
         payload = self.payload("membership", days=30)
