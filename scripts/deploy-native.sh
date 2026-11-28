@@ -20,6 +20,7 @@ command -v curl >/dev/null 2>&1 || fail "缺少 curl，请先安装 curl。"
 command -v runuser >/dev/null 2>&1 || fail "缺少 runuser，无法安全切换到专用服务账户。"
 
 cd "$ROOT_DIR"
+[[ "$ROOT_DIR" == "/opt/media-parser" ]] || fail "此服务模板固定使用 /opt/media-parser，请将仓库部署到该路径。"
 
 # 若本服务已经存在，仅停止本服务；不会触碰其他服务。
 if systemctl list-unit-files "${SERVICE_NAME}.service" --no-legend 2>/dev/null | grep -q "${SERVICE_NAME}.service"; then
