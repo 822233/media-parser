@@ -159,7 +159,7 @@ class KeydropIntegrationTest(unittest.TestCase):
         with self.app.app_context():
             db = get_db()
             # 模拟用户消费积分或管理员调整余额。
-            db.execute("UPDATE users SET credits=5 WHERE id=?", (self.user_id,))
+            db.execute("UPDATE users SET credits=49 WHERE id=?", (self.user_id,))
             db.commit()
         revoke = {
             **payload,
@@ -179,8 +179,37 @@ class KeydropIntegrationTest(unittest.TestCase):
                 "SELECT revoked_at FROM keydrop_reward_operations WHERE operation_id=?",
                 (payload["operationId"],),
             ).fetchone()["revoked_at"]
-        self.assertEqual(credits, 5)
+        self.assertEqual(credits, 49)
         self.assertIsNone(revoked_at)
+
+    def test_credit_revocation_requires_reverse_order_for_multiple_grants(self):
+        first = self.payload("credits", amount=40)
+        self.assertEqual(self.send(first).get_json()["status"], "applied")
+        second = self.payload("credits", amount=20)
+        self.assertEqual(self.send(second).get_json()["status"], "applied")
+
+        revoke_first = {
+            **first,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": first["operationId"],
+        }
+        self.assertEqual(self.send(revoke_first).get_json()["status"], "rejected")
+
+        revoke_second = {
+            **second,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": second["operationId"],
+        }
+        self.assertEqual(self.send(revoke_second).get_json()["status"], "applied")
+        self.assertEqual(self.send(revoke_first).get_json()["status"], "applied")
+
+        with self.app.app_context():
+            credits = get_db().execute(
+                "SELECT credits FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["credits"]
+        self.assertEqual(credits, 10)
 
     def test_membership_revocation_restores_previous_expiry(self):
         payload = self.payload("membership", days=30)
