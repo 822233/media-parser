@@ -49,3 +49,14 @@
 - 来源：[ReyYang/yubai 品牌图标库](https://github.com/ReyYang/yubai/tree/main/docs/brand-icons/svg/yuanbao.svg)。
 - 上游目录标注该图标来自 LobeHub Icons，采用 MIT License。
 - 许可证正文随附于 `LICENSE-LOBEHUB-MIT.txt`。
+
+## 得物图标
+
+- 来源：[MedyMa/luci-app](https://github.com/MedyMa/luci-app/blob/main/Luci-app/luci-app-traffic/tools/icons-local/dewu.svg)。
+- 图标来源标注为 Iconify Arcticons 集合，采用 CC BY-SA 4.0；遵循署名及相同方式共享要求。
+- 许可：[Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
+
+## 央视图标
+
+- 来源：[MedyMa/luci-app](https://github.com/MedyMa/luci-app/blob/main/Luci-app/luci-app-traffic/tools/icons-local/cctv.svg)。
+- 原始标识来源：[Wikimedia Commons - CCTVNewLogo cropped.svg](https://commons.wikimedia.org/wiki/File:CCTVNewLogo_cropped.svg)，页面标注为公有领域；商标权仍归中国中央电视台。
