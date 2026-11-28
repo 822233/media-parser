@@ -54,6 +54,7 @@ _BRANDS = {
     "闲鱼": ("xianyu.svg", "FEE50F"),
     "星绘AI": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d2/78/e6/d278e6cc-c337-60c5-a3aa-233f94f2e6fc/AppIcon-0-0-1x_U007ephone-0-11-0-0-85-220.png/1200x630wa.png", "7158E2"),
     "好看视频": ("https://raw.githubusercontent.com/cherry2401/tai-video/main/public/icon/haokan.png", "246BCE"),
+    "快影": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/65/c1/05/65c1050c-5dca-8e6b-4874-9e531a24d618/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/88x88w.png", "16A6A0"),
     "梨视频": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/b6/fe/6bb6fe1d-c9ae-46f8-65f3-13ee715311e4/AppIcon-0-0-1x_U007emarketing-0-6-0-0-85-220.png/1200x630wa.png", "F5A623"),
     "绿洲": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/5b/b0/345bb010-ff63-1723-9ddb-d3166cbf1e11/AppIcon-0-0-1x_U007emarketing-0-3-0-0-85-220.png/1200x630wa.png", "38A879"),
     "美拍": ("https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-meipai.png", "F05A9D"),
