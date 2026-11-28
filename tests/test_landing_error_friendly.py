@@ -33,7 +33,7 @@ class LandingErrorFriendlyTest(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn("在线解析请登录后使用", html)
         self.assertIn("登录后使用", html)
-        self.assertIn('href="/auth/login?next=/console/parse"', html)
+        self.assertRegex(html, r'href="/auth/login\?next=(?:/console/parse|%2Fconsole%2Fparse)"')
         self.assertNotIn('id="parseBtn"', html)
         self.assertNotIn('id="parseUrl" rows="3"', html)
 
