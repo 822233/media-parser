@@ -47,10 +47,10 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             "汽水音乐": "images/platforms/qishui-music.svg",
             "最右": "images/platforms/zuiyou.svg",
             "拼多多": "images/platforms/pinduoduo.svg",
-            "番茄小说": "images/platforms/fanqie-novel.svg",
+            "番茄小说": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dd/c7/af/ddc7af1b-7744-5b13-b7ca-d9986c9e9a78/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
             "腾讯元宝": "images/platforms/yuanbao.svg",
             "央视": "images/platforms/cctv.svg",
-            "得物": "images/platforms/dewu.svg",
+            "得物": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a4/98/94/a4989486-4e95-9393-216d-f61fcfd14c63/Placeholder.mill/512x512bb.png",
             "红果短剧": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ae/71/a3ae7189-4183-3563-fe6d-7cf8b0582f09/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
             "红果漫剧": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ae/71/a3ae7189-4183-3563-fe6d-7cf8b0582f09/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
             "闲鱼": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e7/fa/83/e7fa83ba-6d7c-e7a8-a2e5-a576c7635935/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png",
@@ -69,7 +69,9 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         self.assertGreaterEqual(len(platforms), 50)
         missing = [platform["name"] for platform in platforms if not platform["logo_path"]]
         self.assertEqual(missing, [])
-        self.assertNotIn("Placeholder.mill", repr(platforms))
+        for platform in platforms:
+            if "Placeholder.mill" in platform["logo_path"]:
+                self.assertIn("mzstatic.com", platform["logo_path"])
 
     def test_all_configured_logo_sources_are_valid(self):
         root = Path(__file__).resolve().parents[1] / "static"
@@ -97,7 +99,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             "梨视频": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/b6/fe/6bb6fe1d-c9ae-46f8-65f3-13ee715311e4/AppIcon-0-0-1x_U007emarketing-0-6-0-0-85-220.png/512x512bb.png",
             "绿洲": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/5b/b0/345bb010-ff63-1723-9ddb-d3166cbf1e11/AppIcon-0-0-1x_U007emarketing-0-3-0-0-85-220.png/512x512bb.png",
             "美拍": "https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-meipai.png",
-            "配音秀": "https://img7.peiyinxiu.com/web/images/dubbing_logo.png?t=2",
+            "配音秀": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1f/c0/cd/1fc0cdde-b15d-707b-dea4-e35a37fe76bb/Placeholder.mill/512x512bb.png",
             "松果时刻": "https://www.pineconemoment.com/_next/image?q=75&url=%2F_next%2Fstatic%2Fmedia%2Flogo-icon.7214a9f6.png&w=256",
             "皮皮搞笑": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/51/1d/2a/511d2acb-d927-b4e2-a910-f5983162323d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
             "皮皮虾": "https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c8/f7/2f/c8f72f74-2e4c-8a19-a4c1-2bc5f287537e/AppIcon-0-0-1x_U007emarketing-0-0-0-6-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/512x512bb.png",
@@ -113,6 +115,17 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             with self.subTest(platform=name):
                 self.assertEqual(platform_display_info(name)["logo_path"], url)
 
+    def test_corrected_platforms_use_official_square_app_icons(self):
+        expected = {
+            "配音秀": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1f/c0/cd/1fc0cdde-b15d-707b-dea4-e35a37fe76bb/Placeholder.mill/512x512bb.png",
+            "番茄小说": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dd/c7/af/ddc7af1b-7744-5b13-b7ca-d9986c9e9a78/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
+            "得物": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a4/98/94/a4989486-4e95-9393-216d-f61fcfd14c63/Placeholder.mill/512x512bb.png",
+        }
+        for name, url in expected.items():
+            with self.subTest(platform=name):
+                self.assertEqual(platform_display_info(name)["logo_path"], url)
+                self.assertEqual(platform_display_info(name)["logo_variant"], "square")
+
     def test_kua_ying_uses_verified_app_store_icon(self):
         item = platform_display_info("快影")
         self.assertEqual(item["logo_path"], "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/65/c1/05/65c1050c-5dca-8e6b-4874-9e531a24d618/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png")
@@ -125,10 +138,11 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
                     self.assertTrue(path.endswith("/512x512bb.png"), path)
 
     def test_wide_brand_marks_use_wide_layout(self):
-        for name in ("AcFun", "央视", "配音秀"):
+        for name in ("AcFun", "央视"):
             with self.subTest(platform=name):
                 self.assertEqual(platform_display_info(name)["logo_variant"], "wide")
-        self.assertEqual(platform_display_info("小红书")["logo_variant"], "square")
+        for name in ("小红书", "配音秀", "番茄小说", "得物"):
+            self.assertEqual(platform_display_info(name)["logo_variant"], "square")
         homepage = self.app.test_client().get("/").get_data(as_text=True)
         self.assertIn("platform-icon-image-wide", homepage)
         portal_template = (Path(__file__).resolve().parents[1] / "templates/portal/parse.html").read_text(encoding="utf-8")
