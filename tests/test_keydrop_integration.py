@@ -249,6 +249,43 @@ class KeydropIntegrationTest(unittest.TestCase):
             ).fetchone()["expires_at"]
         self.assertLessEqual(abs((datetime.fromisoformat(expiry) - changed).total_seconds()), 2)
 
+    def test_revoke_callback_cannot_target_another_mapped_user(self):
+        grant = self.payload("credits", amount=40)
+        self.assertEqual(self.send(grant).get_json()["status"], "applied")
+        with self.app.app_context():
+            db = get_db()
+            cursor = db.execute(
+                "INSERT INTO users(username,password_hash,credits,expires_at,created_at) VALUES(?,?,?,?,?)",
+                ("another_user", "unused", 10, self.before_expiry, utcnow()),
+            )
+            other_id = cursor.lastrowid
+            db.execute(
+                "INSERT INTO keydrop_user_links(user_id,keydrop_user_id,created_at) VALUES(?,?,?)",
+                (other_id, "different-keydrop-user", utcnow()),
+            )
+            db.commit()
+
+        revoke = {
+            **grant,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": grant["operationId"],
+            "userId": "different-keydrop-user",
+        }
+        response = self.send(revoke)
+        self.assertEqual(response.get_json()["status"], "rejected")
+        with self.app.app_context():
+            db = get_db()
+            credits = db.execute(
+                "SELECT credits FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["credits"]
+            revoked_at = db.execute(
+                "SELECT revoked_at FROM keydrop_reward_operations WHERE operation_id=?",
+                (grant["operationId"],),
+            ).fetchone()["revoked_at"]
+        self.assertEqual(credits, 50)
+        self.assertIsNone(revoked_at)
+
     def test_unsupported_repeat_policy_is_not_applied(self):
         payload = self.payload("credits", amount=40)
         payload["reward"]["repeat"] = "replace"
