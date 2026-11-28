@@ -15,7 +15,7 @@
 | 绿洲 | [App Store](https://apps.apple.com/cn/app/id1459204896) |
 | 美拍 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-meipai.png) |
 | 配音秀 | [配音秀官方网站 Logo](https://img7.peiyinxiu.com/web/images/dubbing_logo.png?t=2) |
-| 松果时刻 | [松果时刻官方网站图标](https://www.pineconemoment.com/) |
+| 松果时刻 | [松果时刻官方网站图标](https://www.pineconemoment.com/_next/image?q=75&url=%2F_next%2Fstatic%2Fmedia%2Flogo-icon.7214a9f6.png&w=256) |
 | 皮皮搞笑 | [App Store](https://apps.apple.com/cn/app/id1423061888) |
 | 皮皮虾 | [App Store](https://apps.apple.com/cn/app/id1393912676) |
 | 全民 K 歌 | [App Store](https://apps.apple.com/cn/app/id910513149) |
@@ -23,7 +23,7 @@
 | 腾讯频道 | [Wikimedia Commons - QQ频道 Logo](https://commons.wikimedia.org/wiki/File:QQ频道Logo.svg)，作者 Huangsijun17，CC BY-SA 4.0 |
 | 微视 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-microview.png) |
 | 小云雀 AI | [App Store](https://apps.apple.com/cn/app/id6746231056) |
-| 新片场 | [Google Play 官方应用图标](https://play.google.com/store/apps/details?id=com.xinpianchang.newstudios) |
+| 新片场 | [Google Play 官方应用图标](https://play-lh.googleusercontent.com/udQZA7C5CWqe57shGZdjL34Q3QKir4-gvie9pXR1sLC1e5uO9d_9gXTvzipN1KzlP3Ty43GggbKohXnePyCy=w240-h480)，[应用页面](https://play.google.com/store/apps/details?id=com.xinpianchang.newstudios) |
 | 央视频 | [App Store](https://apps.apple.com/cn/app/id1479814602) |
 
 官方平台图标直接引用其官方网站或官方应用商店提供的图像资源；商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。快影暂时没有可核实的直接图标资源，因此使用文字兜底，不以占位图片冒充真实 Logo。## SVGLOGO 图标
