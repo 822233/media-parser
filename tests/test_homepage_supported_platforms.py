@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from app import create_app
@@ -65,7 +66,9 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         for platform in get_supported_platforms_display():
             if platform["logo_path"]:
                 with self.subTest(platform=platform["name"]):
-                    self.assertTrue((root / platform["logo_path"]).is_file())
+                    logo_file = root / platform["logo_path"]
+                    self.assertTrue(logo_file.is_file())
+                    ET.parse(logo_file)
 
     def test_unknown_platform_has_safe_text_fallback(self):
         unknown = platform_display_info("测试平台")
