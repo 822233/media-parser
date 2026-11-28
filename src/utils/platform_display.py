@@ -48,7 +48,7 @@ _BRANDS = {
     "番茄小说": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dd/c7/af/ddc7af1b-7744-5b13-b7ca-d9986c9e9a78/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png", "FF4F00"),
     "腾讯元宝": ("yuanbao.svg", "00C896"),
     "央视": ("cctv.svg", "1F2937"),
-    "得物": ("dewu.svg", "8B98A5"),
+    "得物": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a4/98/94/a4989486-4e95-9393-216d-f61fcfd14c63/Placeholder.mill/512x512bb.png", "111111"),
     "红果短剧": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ae/71/a3ae7189-4183-3563-fe6d-7cf8b0582f09/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png", "FF4F4F"),
     "红果漫剧": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ae/71/a3ae7189-4183-3563-fe6d-7cf8b0582f09/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png", "FF4F4F"),
     "闲鱼": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e7/fa/83/e7fa83ba-6d7c-e7a8-a2e5-a576c7635935/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png", "FEE50F"),
