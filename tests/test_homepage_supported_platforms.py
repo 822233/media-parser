@@ -125,7 +125,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
                     self.assertTrue(path.endswith("/512x512bb.png"), path)
 
     def test_wide_brand_marks_use_wide_layout(self):
-        for name in ("AcFun", "央视"):
+        for name in ("AcFun", "央视", "配音秀"):
             with self.subTest(platform=name):
                 self.assertEqual(platform_display_info(name)["logo_variant"], "wide")
         self.assertEqual(platform_display_info("小红书")["logo_variant"], "square")
