@@ -2,11 +2,10 @@
 <div class="platform-icon-box {{ extra_class }}" style="--platform-color: {{ platform.color }}">
     {% if platform.logo_path %}
     <img
-        src="{{ platform.logo_path if platform.logo_path.startswith('https://') else url_for('static', filename=platform.logo_path) }}"
+        src="{{ url_for('static', filename=platform.logo_path) }}"
         alt="{{ platform.name }} 图标"
         loading="lazy"
         decoding="async"
-        referrerpolicy="no-referrer"
         class="platform-icon-image{% if platform.logo_variant == 'wide' %} platform-icon-image-wide{% endif %}"
         onerror="this.hidden=true;this.nextElementSibling.hidden=false"
     >
