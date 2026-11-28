@@ -9,6 +9,7 @@ on:
       - "scripts/vendor_platform_icons.py"
       - "src/utils/platform_display.py"
       - "static/images/platforms/**"
+      - "tests/test_homepage_supported_platforms.py"
       - ".github/workflows/platform-icons-local.yml"
   workflow_dispatch:
 
