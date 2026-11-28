@@ -7,7 +7,7 @@
 - Keydrop：负责卡密生成、批次管理、导出、禁用、兑换校验、兑换记录和管理后台。
 - Media Parser：继续使用现有用户、API Key、SQLite 额度与有效期；只增加兑换代理和签名权益接收接口。
 - 卡密兑换通过 Keydrop REST API 完成；Keydrop 通过 HMAC 签名回调发放权益。
-- Media Parser 用户与 Keydrop 用户通过服务端自动关联。首次兑换时，Media Parser 使用独立身份密钥为本地用户生成稳定的内部邮箱和密码，通过 Keydrop 的注册/登录接口创建或恢复对应的 Keydrop 账号，并把双方 ID 映射持久化在本地 SQLite。客户端不能指定 Keydrop 用户 ID；回调只接受已保存映射中的 Keydrop 账号。
+- Media Parser 用户与 Keydrop 用户通过服务端自动关联。首次兑换时，Media Parser 为本地用户生成并持久化随机身份主体，再结合独立身份密钥派生稳定的内部邮箱和密码，通过 Keydrop 的注册/登录接口创建或恢复对应的 Keydrop 账号，并把双方 ID 映射持久化在本地 SQLite。随机身份主体不会因 SQLite 用户 ID 重用而继承旧账号。客户端不能指定 Keydrop 用户 ID；回调只接受已保存映射中的 Keydrop 账号。
 
 Keydrop 采用 MIT 许可证，可以修改和自部署，但当前上游标记为 1.0 之前版本，正式销售前必须先完成自己的部署测试。它使用 Node.js 24、Next.js、Cloudflare Workers 和 D1；本地开发也支持本地 D1。不要把它的数据库或管理后台代码复制进本项目，优先通过官方 API 接入。
 
