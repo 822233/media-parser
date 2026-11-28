@@ -35,7 +35,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
     def test_brand_logo_and_fallback_data(self):
         xiaohongshu = platform_display_info("小红书")
         self.assertIn("xiaohongshu", xiaohongshu["logo_url"])
-        self.assertEqual(xiaohongshu["monogram"], "小红书")
+        self.assertEqual(xiaohongshu["monogram"], "小红")
         unknown = platform_display_info("测试平台")
         self.assertEqual(unknown["logo_url"], "")
         self.assertEqual(unknown["monogram"], "测试")

@@ -19,7 +19,11 @@ bp = Blueprint("portal", __name__, url_prefix="/console")
 @login_required
 def online_parse():
     """登录用户在线解析页面。"""
-    return render_template(\n        "portal/parse.html",\n        active_nav="parse",\n        supported_platforms=get_supported_platforms_display(),\n    )
+    return render_template(
+        "portal/parse.html",
+        active_nav="parse",
+        supported_platforms=get_supported_platforms_display(),
+    )
 
 
 @bp.post("/parse")
