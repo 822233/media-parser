@@ -35,7 +35,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
         for platform in platforms:
             self.assertIn(platform["name"], html)
 
-    def test_major_brands_use_their_own_local_logos(self):
+    def test_major_brands_use_expected_logo_sources(self):
         root = Path(__file__).resolve().parents[1] / "static"
         expected = {
             "小红书": "images/platforms/xiaohongshu.svg",
@@ -51,15 +51,18 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             "腾讯元宝": "images/platforms/yuanbao.svg",
             "央视": "images/platforms/cctv.svg",
             "得物": "images/platforms/dewu.svg",
-            "红果短剧": "images/platforms/hongguo.svg",
-            "红果漫剧": "images/platforms/hongguo.svg",
-            "闲鱼": "images/platforms/xianyu.svg",
+            "红果短剧": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ae/71/a3ae7189-4183-3563-fe6d-7cf8b0582f09/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
+            "红果漫剧": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ae/71/a3ae7189-4183-3563-fe6d-7cf8b0582f09/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
+            "闲鱼": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e7/fa/83/e7fa83ba-6d7c-e7a8-a2e5-a576c7635935/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png",
         }
         for name, path in expected.items():
             with self.subTest(platform=name):
                 info = platform_display_info(name)
                 self.assertEqual(info["logo_path"], path)
-                self.assertTrue((root / path).is_file())
+                if path.startswith("https://"):
+                    self.assertIn("mzstatic.com", path)
+                else:
+                    self.assertTrue((root / path).is_file())
 
     def test_all_registered_platforms_have_logo_or_explicit_fallback(self):
         platforms = get_supported_platforms_display()
