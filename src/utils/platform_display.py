@@ -1,60 +1,73 @@
-"""平台展示数据：统一为主页与在线解析页提供品牌图标和名称。"""
+"""平台展示数据：主页与在线解析页共用本地品牌图标。"""
 
 from src.parser_factory import ParserFactory
 
 
-# Simple Icons 官方 CDN；未配置品牌图标的平台会使用文字标识兜底。
+# 图标均由项目静态目录提供，不依赖第三方 CDN。
+# 仅为核实过的品牌配置真实标志；没有可靠品牌素材时保留清晰的文字兜底。
 _BRANDS = {
-    "小红书": ("xiaohongshu", "E4405F"),
-    "抖音": ("tiktok", "111111"),
-    "TikTok": ("tiktok", "111111"),
-    "快手": ("kuaishou", "FF4906"),
-    "哔哩哔哩": ("bilibili", "00A1D6"),
-    "B站": ("bilibili", "00A1D6"),
-    "微博": ("sinaweibo", "E6162D"),
-    "新浪微博": ("sinaweibo", "E6162D"),
-    "知乎": ("zhihu", "0084FF"),
-    "AcFun": ("acfun", "F09199"),
-    "豆瓣": ("douban", "2D963D"),
-    "网易云音乐": ("neteasecloudmusic", "C20C0C"),
-    "QQ音乐": ("qqmusic", "31C27C"),
-    "酷狗音乐": ("kugou", "1E90FF"),
-    "微信视频号": ("wechat", "07C160"),
-    "视频号": ("wechat", "07C160"),
-    "微信公众号": ("wechat", "07C160"),
-    "西瓜视频": ("bytedance", "111111"),
-    "今日头条": ("bytedance", "E1251B"),
-    "剪映": ("capcut", "111111"),
-    "得物": ("poizon", "111111"),
-    "拼多多": ("pinduoduo", "E02E24"),
-    "闲鱼": ("alibaba", "FF6A00"),
-    "即梦": ("bytedance", "111111"),
-    "豆包": ("bytedance", "111111"),
-    "可灵": ("kuaishou", "FF4906"),
-    "海螺AI": ("minimax", "111111"),
+    "小红书": ("xiaohongshu.svg", "FF2442"),
+    "抖音": ("douyin.svg", "161823"),
+    "TikTok": ("tiktok.svg", "111111"),
+    "快手": ("kuaishou.svg", "FF4906"),
+    "哔哩哔哩": ("bilibili.svg", "00A1D6"),
+    "B站": ("bilibili.svg", "00A1D6"),
+    "微博": ("weibo.svg", "E6162D"),
+    "新浪微博": ("weibo.svg", "E6162D"),
+    "知乎": ("zhihu.svg", "0084FF"),
+    "豆瓣": ("douban.svg", "06B30C"),
+    "网易云音乐": ("netease-cloud-music.svg", "D81E06"),
+    "QQ音乐": ("qq-music.svg", "00C853"),
+    "视频号": ("wechat-channels.svg", "07C160"),
+    "微信视频号": ("wechat-channels.svg", "07C160"),
+    "微信公众号": ("wechat-mp.svg", "00CC7A"),
+    "微信": ("wechat.svg", "6BB657"),
+    "西瓜视频": ("xigua-video.svg", "FF2C61"),
+    "今日头条": ("toutiao.svg", "FF353C"),
+    "虎牙": ("huya.svg", "FFD732"),
+    "斗鱼": ("douyu.svg", "FF7A00"),
+    "网易LOFTER": ("lofter.svg", "A5B8B8"),
+    "LOFTER": ("lofter.svg", "A5B8B8"),
+    "即梦": ("jimeng.svg", "615CED"),
+    "即梦AI": ("jimeng.svg", "615CED"),
+    "豆包": ("doubao.svg", "1E37FC"),
+    "可灵": ("kling.svg", "0DF35E"),
+    "可灵AI": ("kling.svg", "0DF35E"),
+    "海螺AI": ("hailuo.svg", "E9405D"),
+    "通义千问": ("qwen.svg", "615CED"),
+    "千问": ("qwen.svg", "615CED"),
+    "夸克": ("quark.svg", "0D53FF"),
+    "夸克AI": ("quark.svg", "0D53FF"),
+    "百度": ("baidu.svg", "2932E1"),
+    "QQ": ("qq.svg", "EA1C26"),
+    "剪映": ("capcut.svg", "111111"),
 }
 
 
 def platform_display_info(name):
-    """将解析器注册名转换为可直接用于界面展示的数据。"""
+    """将解析器注册名转换为本地品牌图标和文字兜底数据。"""
     label = str(name or "").strip()
     brand = _BRANDS.get(label)
     if brand is None:
-        normalized = label.replace(" ", "").lower()
-        for alias, value in _BRANDS.items():
-            if alias.replace(" ", "").lower() in normalized:
-                brand = value
-                break
+        normalized = label.replace(" ", "").casefold()
+        brand = next(
+            (
+                value
+                for alias, value in _BRANDS.items()
+                if alias.replace(" ", "").casefold() == normalized
+            ),
+            None,
+        )
 
-    logo_url = ""
+    logo_path = ""
     color = "64748B"
     if brand:
-        slug, color = brand
-        logo_url = f"https://cdn.simpleicons.org/{slug}/{color}"
+        filename, color = brand
+        logo_path = f"images/platforms/{filename}"
 
     return {
         "name": label,
-        "logo_url": logo_url,
+        "logo_path": logo_path,
         "color": f"#{color}",
         "monogram": label[:2] or "平台",
     }

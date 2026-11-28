@@ -4,13 +4,19 @@
 
 ## SVGLOGO 图标
 
-以下 25 个图标来自 [HeyHuazi/SVGLOGO](https://github.com/HeyHuazi/SVGLOGO)，上游仓库采用 MIT License：
+以下图标来自 [HeyHuazi/SVGLOGO](https://github.com/HeyHuazi/SVGLOGO)，上游仓库采用 MIT License：
 
 - 小红书、抖音、快手、哔哩哔哩、微博、知乎、网易云音乐
 - 西瓜视频、虎牙、豆瓣、QQ、视频号、微信公众号、微信、网易 LOFTER
 - 今日头条、斗鱼、TikTok、豆包、海螺 AI、即梦 AI、可灵 AI、通义千问、百度、夸克
 
 上游许可证：[MIT License](https://github.com/HeyHuazi/SVGLOGO/blob/main/LICENSE)。
+
+## CapCut（剪映）图标
+
+- 来源：[glincker/thesvg](https://github.com/glincker/thesvg/blob/main/public/icons/capcut/default.svg)
+- 上游仓库采用 MIT License。
+- 品牌标志仍归 CapCut/字节跳动相关权利人所有。
 
 ## QQ 音乐图标
 
