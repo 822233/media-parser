@@ -1,11 +1,14 @@
 import csv
 import json
+import os
+import re
+import uuid
 from datetime import datetime, time, timedelta, timezone
 
 import io
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, Response, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, current_app, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 
 from werkzeug.security import generate_password_hash
 
@@ -1419,6 +1422,96 @@ def batch_logs():
 
 
 # 主页装修：保存结构化内容，不执行用户输入的 HTML/JavaScript
+
+
+# 主页图片上传：仅接受经过文件签名校验的常见栅格图片，上传目录位于 data 而非代码仓库。
+_HOMEPAGE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+_HOMEPAGE_IMAGE_QUOTA_BYTES = 100 * 1024 * 1024
+
+
+@bp.before_request
+def _set_homepage_upload_request_limit():
+    # 应用其他表单仍保持 32 KiB 全局限制，仅放宽本上传接口的请求体上限。
+    if request.endpoint == "admin.upload_homepage_image":
+        request.max_content_length = _HOMEPAGE_IMAGE_MAX_BYTES + 64 * 1024
+
+
+def _homepage_image_directory():
+    return os.path.join(current_app.instance_path, "uploads", "homepage")
+
+
+def _detect_homepage_image(data):
+    if data.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return ".gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+@bp.post("/homepage/upload")
+@admin_required
+@csrf_protected
+def upload_homepage_image():
+    uploaded = request.files.get("image")
+    if uploaded is None or not uploaded.filename:
+        return jsonify({"success": False, "message": "请选择要上传的图片"}), 400
+
+    data = uploaded.stream.read(_HOMEPAGE_IMAGE_MAX_BYTES + 1)
+    if not data:
+        return jsonify({"success": False, "message": "图片文件为空"}), 400
+    if len(data) > _HOMEPAGE_IMAGE_MAX_BYTES:
+        return jsonify({"success": False, "message": "单张图片不能超过 5 MiB"}), 413
+
+    extension = _detect_homepage_image(data)
+    if extension is None:
+        return jsonify({"success": False, "message": "图片格式无效，仅支持 JPG、PNG、WebP 和 GIF"}), 400
+
+    directory = _homepage_image_directory()
+    os.makedirs(directory, mode=0o750, exist_ok=True)
+    used_bytes = 0
+    try:
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                if entry.is_file(follow_symlinks=False):
+                    try:
+                        used_bytes += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        continue
+    except OSError:
+        current_app.logger.exception("读取主页图片存储目录失败")
+        return jsonify({"success": False, "message": "图片存储暂时不可用"}), 500
+
+    if used_bytes + len(data) > _HOMEPAGE_IMAGE_QUOTA_BYTES:
+        return jsonify({"success": False, "message": "主页图片存储空间已达到 100 MiB，请先清理旧图片"}), 413
+
+    filename = uuid.uuid4().hex + extension
+    destination = os.path.join(directory, filename)
+    try:
+        with open(destination, "xb") as image_file:
+            image_file.write(data)
+    except OSError:
+        current_app.logger.exception("保存主页图片失败")
+        return jsonify({"success": False, "message": "图片保存失败，请稍后重试"}), 500
+
+    return jsonify({
+        "success": True,
+        "url": url_for("admin.homepage_uploaded_image", filename=filename),
+        "filename": filename,
+    })
+
+
+@bp.get("/uploads/homepage/<filename>")
+def homepage_uploaded_image(filename):
+    if not re.fullmatch(r"[a-f0-9]{32}\.(?:jpg|png|gif|webp)", filename):
+        return "Not Found", 404
+    response = send_from_directory(_homepage_image_directory(), filename, max_age=86400)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
 
 @bp.get("/homepage")
 @admin_required
