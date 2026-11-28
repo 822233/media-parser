@@ -296,14 +296,15 @@ def _apply_reward(db, payload):
             (after_expiry, user_id),
         )
 
+    after_credits = user["credits"] + credits if credits else user["credits"]
     db.execute(
         "INSERT INTO keydrop_reward_operations("
         "operation_id,request_hash,user_id,action,reward_kind,credits_amount,days,"
-        "before_expiry,after_expiry,status,created_at"
-        ") VALUES(?,?,?,?,?,?,?,?,?,'applied',?)",
+        "before_credits,after_credits,before_expiry,after_expiry,status,created_at"
+        ") VALUES(?,?,?,?,?,?,?,?,?,?,?,'applied',?)",
         (
             operation_id, request_hash, user_id, "apply", kind, credits, days,
-            before_expiry, after_expiry, utcnow(),
+            user["credits"], after_credits, before_expiry, after_expiry, utcnow(),
         ),
     )
     return "applied"
@@ -391,10 +392,19 @@ def _revoke_reward(db, payload):
                     ))
             # 若会员权益已全部自然到期，则无剩余时长可回收，仍可完成撤销记录。
 
-        if original["credits_amount"] > 0 and user["credits"] >= 0:
+        if original["credits_amount"] > 0:
+            # 只有总余额仍精确等于发放后的快照，才可安全恢复发放前余额。
+            # 若用户已消费、管理员调整或其他卡密再次发放，则拒绝自动撤销，
+            # 避免把其他来源的积分误认为本卡剩余额度。
+            if (
+                original["before_credits"] is None
+                or original["after_credits"] is None
+                or user["credits"] != original["after_credits"]
+            ):
+                return "rejected"
             db.execute(
-                "UPDATE users SET credits=MAX(0, credits-?) WHERE id=? AND credits>=0",
-                (original["credits_amount"], original["user_id"]),
+                "UPDATE users SET credits=? WHERE id=?",
+                (original["before_credits"], original["user_id"]),
             )
         if revised_expiry is not None:
             db.execute(
