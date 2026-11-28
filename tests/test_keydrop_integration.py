@@ -172,6 +172,77 @@ class KeydropIntegrationTest(unittest.TestCase):
             2,
         )
 
+    def test_revoking_earlier_membership_shifts_later_grants(self):
+        first = self.payload("membership", days=30)
+        second = self.payload("membership", days=10)
+        self.assertEqual(self.send(first).get_json()["status"], "applied")
+        self.assertEqual(self.send(second).get_json()["status"], "applied")
+
+        revoke_first = {
+            **first,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": first["operationId"],
+        }
+        self.assertEqual(self.send(revoke_first).get_json()["status"], "applied")
+        with self.app.app_context():
+            db = get_db()
+            expiry_after_first_revoke = db.execute(
+                "SELECT expires_at FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["expires_at"]
+            second_after = db.execute(
+                "SELECT after_expiry FROM keydrop_reward_operations WHERE operation_id=?",
+                (second["operationId"],),
+            ).fetchone()["after_expiry"]
+        expected = datetime.fromisoformat(self.before_expiry) + timedelta(days=10)
+        self.assertLessEqual(abs((datetime.fromisoformat(expiry_after_first_revoke) - expected).total_seconds()), 2)
+        self.assertLessEqual(abs((datetime.fromisoformat(second_after) - expected).total_seconds()), 2)
+
+        revoke_second = {
+            **second,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": second["operationId"],
+        }
+        self.assertEqual(self.send(revoke_second).get_json()["status"], "applied")
+        with self.app.app_context():
+            final_expiry = get_db().execute(
+                "SELECT expires_at FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["expires_at"]
+        self.assertLessEqual(
+            abs((datetime.fromisoformat(final_expiry) - datetime.fromisoformat(self.before_expiry)).total_seconds()),
+            2,
+        )
+
+    def test_membership_revoke_rejects_manual_expiry_change(self):
+        grant = self.payload("membership", days=30)
+        self.assertEqual(self.send(grant).get_json()["status"], "applied")
+        with self.app.app_context():
+            db = get_db()
+            after = db.execute(
+                "SELECT after_expiry FROM keydrop_reward_operations WHERE operation_id=?",
+                (grant["operationId"],),
+            ).fetchone()["after_expiry"]
+            changed = datetime.fromisoformat(after) + timedelta(days=5)
+            db.execute(
+                "UPDATE users SET expires_at=? WHERE id=?",
+                (changed.isoformat(timespec="seconds"), self.user_id),
+            )
+            db.commit()
+        revoke = {
+            **grant,
+            "operationId": str(uuid.uuid4()),
+            "action": "revoke",
+            "originalOperationId": grant["operationId"],
+        }
+        response = self.send(revoke)
+        self.assertEqual(response.get_json()["status"], "rejected")
+        with self.app.app_context():
+            expiry = get_db().execute(
+                "SELECT expires_at FROM users WHERE id=?", (self.user_id,)
+            ).fetchone()["expires_at"]
+        self.assertLessEqual(abs((datetime.fromisoformat(expiry) - changed).total_seconds()), 2)
+
     def test_unsupported_repeat_policy_is_not_applied(self):
         payload = self.payload("credits", amount=40)
         payload["reward"]["repeat"] = "replace"
