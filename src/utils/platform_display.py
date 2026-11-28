@@ -48,6 +48,8 @@ _BRANDS = {
     "拼多多": ("pinduoduo.svg", "E32C1C"),
     "番茄小说": ("fanqie.svg", "FF4F00"),
     "腾讯元宝": ("yuanbao.svg", "00C896"),
+    "央视": ("cctv.svg", "1F2937"),
+    "得物": ("dewu.svg", "8B98A5"),
 }
 
 
