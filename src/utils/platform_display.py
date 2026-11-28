@@ -46,6 +46,8 @@ _BRANDS = {
     "汽水音乐": ("qishui-music.svg", "16B8A6"),
     "最右": ("zuiyou.svg", "5F27CD"),
     "拼多多": ("pinduoduo.svg", "E32C1C"),
+    "番茄小说": ("fanqie.svg", "FF4F00"),
+    "腾讯元宝": ("yuanbao.svg", "00C896"),
 }
 
 
