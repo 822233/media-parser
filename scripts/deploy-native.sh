@@ -18,6 +18,7 @@ fail() {
 command -v systemctl >/dev/null 2>&1 || fail "当前系统没有 systemd。"
 command -v curl >/dev/null 2>&1 || fail "缺少 curl，请先安装 curl。"
 command -v runuser >/dev/null 2>&1 || fail "缺少 runuser，无法安全切换到专用服务账户。"
+command -v ss >/dev/null 2>&1 || fail "缺少 ss（iproute2），无法安全检查 8051 端口占用情况。"
 
 cd "$ROOT_DIR"
 [[ "$ROOT_DIR" == "/opt/media-parser" ]] || fail "此服务模板固定使用 /opt/media-parser，请将仓库部署到该路径。"
@@ -27,7 +28,7 @@ if systemctl list-unit-files "${SERVICE_NAME}.service" --no-legend 2>/dev/null |
   systemctl stop "$SERVICE_NAME" || true
 fi
 
-if command -v ss >/dev/null 2>&1 && ss -ltnH "sport = :$PORT" | grep -q .; then
+if ss -ltnH "sport = :$PORT" | grep -q .; then
   fail "端口 $PORT 已被其他进程占用。未停止或修改该进程。"
 fi
 
