@@ -46,6 +46,8 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             "汽水音乐": "images/platforms/qishui-music.svg",
             "最右": "images/platforms/zuiyou.svg",
             "拼多多": "images/platforms/pinduoduo.svg",
+            "番茄小说": "images/platforms/fanqie.svg",
+            "腾讯元宝": "images/platforms/yuanbao.svg",
         }
         for name, path in expected.items():
             with self.subTest(platform=name):
