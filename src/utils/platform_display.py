@@ -58,7 +58,7 @@ _BRANDS = {
     "梨视频": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/b6/fe/6bb6fe1d-c9ae-46f8-65f3-13ee715311e4/AppIcon-0-0-1x_U007emarketing-0-6-0-0-85-220.png/512x512bb.png", "F5A623"),
     "绿洲": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/5b/b0/345bb010-ff63-1723-9ddb-d3166cbf1e11/AppIcon-0-0-1x_U007emarketing-0-3-0-0-85-220.png/512x512bb.png", "38A879"),
     "美拍": ("https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-meipai.png", "F05A9D"),
-    "配音秀": ("https://img7.peiyinxiu.com/web/images/dubbing_logo.png?t=2", "7657C8"),
+    "配音秀": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1f/c0/cd/1fc0cdde-b15d-707b-dea4-e35a37fe76bb/Placeholder.mill/512x512bb.png", "7657C8"),
     "松果时刻": ("https://www.pineconemoment.com/_next/image?q=75&url=%2F_next%2Fstatic%2Fmedia%2Flogo-icon.7214a9f6.png&w=256", "D18A35"),
     "皮皮搞笑": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/51/1d/2a/511d2acb-d927-b4e2-a910-f5983162323d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png", "F07835"),
     "皮皮虾": ("https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c8/f7/2f/c8f72f74-2e4c-8a19-a4c1-2bc5f287537e/AppIcon-0-0-1x_U007emarketing-0-0-0-6-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/512x512bb.png", "F18A2A"),
