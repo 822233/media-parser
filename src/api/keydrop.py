@@ -318,7 +318,8 @@ def redeem_card():
     if not authorization.lower().startswith("bearer "):
         return jsonify({"succ": False, "error_code": "API_KEY_REQUIRED", "message": "请在 Authorization 请求头中提供 API Key"}), 401
 
-    access, error = authenticate_api_key()
+    # 兑换必须允许零积分和已到期用户续费，但仍要求 API Key、账号和密钥处于启用状态。
+    access, error = authenticate_api_key(require_credits=False, allow_expired=True)
     if error:
         status, message, code = error
         return jsonify({"succ": False, "error_code": code, "message": message}), status
