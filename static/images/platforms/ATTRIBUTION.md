@@ -23,7 +23,7 @@
 | 全民 K 歌 | [App Store](https://apps.apple.com/cn/app/id910513149) |
 | Soul | [App Store](https://apps.apple.com/jp/app/id1472322409) |
 | 腾讯频道 | [Wikimedia Commons - QQ频道 Logo](https://commons.wikimedia.org/wiki/File:QQ频道Logo.svg)，作者 Huangsijun17，CC BY-SA 4.0 |
-| 微视 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-microview.png) |
+| 微视 | [Apple App Store 官方应用图标](https://apps.apple.com/cn/app/id691828408) |
 | 小云雀 AI | [App Store](https://apps.apple.com/cn/app/id6746231056) |
 | 新片场 | [Google Play 官方应用图标](https://play-lh.googleusercontent.com/udQZA7C5CWqe57shGZdjL34Q3QKir4-gvie9pXR1sLC1e5uO9d_9gXTvzipN1KzlP3Ty43GggbKohXnePyCy=w512)，[应用页面](https://play.google.com/store/apps/details?id=com.xinpianchang.newstudios) |
 | 央视频 | [App Store](https://apps.apple.com/cn/app/id1479814602) |
