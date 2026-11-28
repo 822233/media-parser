@@ -103,6 +103,11 @@ CREATE INDEX IF NOT EXISTS idx_keydrop_reward_user
     ON keydrop_reward_operations(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_keydrop_reward_original
     ON keydrop_reward_operations(original_operation_id);
+CREATE TABLE IF NOT EXISTS keydrop_user_links (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    keydrop_user_id TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+);
 """
 
 
