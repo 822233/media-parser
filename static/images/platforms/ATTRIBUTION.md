@@ -10,12 +10,12 @@
 - 西瓜视频、虎牙、豆瓣、QQ、视频号、微信公众号、微信、网易 LOFTER
 - 今日头条、斗鱼、TikTok、豆包、海螺 AI、即梦 AI、可灵 AI、通义千问、百度、夸克
 
-上游许可证：[MIT License](https://github.com/HeyHuazi/SVGLOGO/blob/main/LICENSE)。
+上游许可证：[MIT License](https://github.com/HeyHuazi/SVGLOGO/blob/main/LICENSE)，正文随附于 `LICENSE-SVGLOGO.txt`。
 
 ## CapCut（剪映）图标
 
 - 来源：[glincker/thesvg](https://github.com/glincker/thesvg/blob/main/public/icons/capcut/default.svg)
-- 上游仓库采用 MIT License。
+- 上游仓库采用 MIT License，正文随附于 `LICENSE-THESVG.txt`。
 - 品牌标志仍归 CapCut/字节跳动相关权利人所有。
 
 ## QQ 音乐图标
