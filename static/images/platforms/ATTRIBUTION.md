@@ -10,7 +10,7 @@
 |---|---|
 | 星绘 AI | [App Store](https://apps.apple.com/cn/app/id6475072892) |
 | 好看视频 | [tai-video 平台图标素材](https://github.com/cherry2401/tai-video/blob/main/public/icon/haokan.png) |
-| 快影 | [App Store](https://apps.apple.com/cn/app/id1195860596)（暂未取得可直接使用的真实图标资源，保留文字标识，不使用占位图片） |
+| 快影 | [Apple App Store 官方应用图标](https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/65/c1/05/65c1050c-5dca-8e6b-4874-9e531a24d618/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/88x88w.png)，[应用页面](https://apps.apple.com/cn/app/id1195860596) |
 | 梨视频 | [App Store](https://apps.apple.com/cn/app/id1165731962) |
 | 绿洲 | [App Store](https://apps.apple.com/cn/app/id1459204896) |
 | 美拍 | [remove-water-mark-mp 平台图标素材](https://github.com/WYQilin/remove-water-mark-mp/blob/master/images/logo-meipai.png) |
@@ -26,7 +26,7 @@
 | 新片场 | [Google Play 官方应用图标](https://play-lh.googleusercontent.com/udQZA7C5CWqe57shGZdjL34Q3QKir4-gvie9pXR1sLC1e5uO9d_9gXTvzipN1KzlP3Ty43GggbKohXnePyCy=w240-h480)，[应用页面](https://play.google.com/store/apps/details?id=com.xinpianchang.newstudios) |
 | 央视频 | [App Store](https://apps.apple.com/cn/app/id1479814602) |
 
-官方平台图标直接引用其官方网站或官方应用商店提供的图像资源；商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。快影暂时没有可核实的直接图标资源，因此使用文字兜底，不以占位图片冒充真实 Logo。## SVGLOGO 图标
+官方平台图标直接引用其官方网站或官方应用商店提供的图像资源；商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。所有原先缺失的 17 个平台现均已配置真实品牌或官方应用图标来源。## SVGLOGO 图标
 
 以下图标来自 [HeyHuazi/SVGLOGO](https://github.com/HeyHuazi/SVGLOGO)，上游仓库采用 MIT License：
 
