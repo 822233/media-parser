@@ -82,7 +82,7 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
                 if logo_file.suffix.lower() == ".svg":
                     ET.parse(logo_file)
                 elif logo_file.suffix.lower() == ".png":
-                    self.assertEqual(logo_file.read_bytes()[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+                    self.assertEqual(logo_file.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
                 else:
                     self.fail(f"不支持的图标文件类型：{logo_file}")
 
