@@ -20,7 +20,7 @@ DEFAULT_HOMEPAGE_CONFIG = {
     "site": {
         "page_title": "Media Parser API - 多平台媒体解析服务",
         "meta_description": "Media Parser 提供多平台视频、图文、音频解析能力与简单易用的 API 接口。",
-        "brand_text": "Media Parser API", "logo_url": "",
+        "brand_text": "Media Parser API", "logo_url": "", "hero_image_url": "", "hero_image_alt": "",
         "nav_parser": "在线解析", "nav_capabilities": "平台能力", "nav_docs": "接入示例", "nav_faq": "常见问题",
         "login_text": "登录", "register_text": "创建账号",
         "hero_title": "多平台媒体解析，一个接口就够了。",
@@ -54,7 +54,7 @@ DEFAULT_HOMEPAGE_CONFIG = {
 }
 
 SITE_LIMITS = {
-    "page_title": 200, "meta_description": 500, "brand_text": 100, "logo_url": 2048,
+    "page_title": 200, "meta_description": 500, "brand_text": 100, "logo_url": 2048, "hero_image_url": 2048, "hero_image_alt": 200,
     "nav_parser": 60, "nav_capabilities": 60, "nav_docs": 60, "nav_faq": 60,
     "login_text": 60, "register_text": 60, "hero_title": 300, "hero_description": 1500,
     "hero_primary_text": 80, "hero_primary_url": 2048, "hero_secondary_text": 80, "hero_secondary_url": 2048,
