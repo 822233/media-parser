@@ -21,7 +21,34 @@
         @media (prefers-reduced-motion: reduce){
             .land-anim [data-reveal]{opacity:1;transform:none;transition:none}
         }
-    </style>
+    
+        /* 桌面端：右侧平台列表决定首屏高度，左侧文案在该区域内保持吸附。 */
+        .hero-copy-sticky{min-width:0}
+        .hero-copy-title{max-width:13em;font-family:Inter,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",ui-sans-serif,system-ui,sans-serif;font-size:clamp(2.35rem,3.8vw,3.6rem);font-weight:800;line-height:1.28;letter-spacing:.005em;color:#0f172a;text-wrap:balance;overflow-wrap:anywhere}
+        .hero-copy-description{max-width:34rem;margin-top:1.5rem;font-family:Inter,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",ui-sans-serif,system-ui,sans-serif;font-size:clamp(1rem,1.2vw,1.125rem);line-height:1.95;letter-spacing:0;color:#64748b;text-wrap:pretty}
+        .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.875rem;margin-top:2rem}
+        .hero-action{display:inline-flex;min-height:3.25rem;align-items:center;justify-content:center;padding:.85rem 1.5rem;border-radius:.875rem;font-size:.95rem;line-height:1.25;font-weight:700;white-space:nowrap;transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+        .hero-action-primary{background:#4f46e5;color:#fff;box-shadow:0 10px 24px rgba(79,70,229,.18)}
+        .hero-action-primary:hover{background:#4338ca;box-shadow:0 12px 28px rgba(79,70,229,.24)}
+        .hero-action-secondary{border:1px solid #cbd5e1;background:#fff;color:#334155}
+        .hero-action-secondary:hover{border-color:#a5b4fc;color:#4f46e5;background:#f8faff}
+        .hero-bullets{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem;margin-top:2rem;font-size:.875rem;line-height:1.7;color:#64748b}
+        .platform-icon-box{position:relative;display:grid;width:2.875rem;height:2.875rem;flex:0 0 2.875rem;place-items:center;overflow:hidden;border:1px solid #e2e8f0;border-radius:.875rem;background:#fff}
+        .platform-icon-image{display:block;width:1.9rem;height:1.9rem;object-fit:contain}
+        .platform-monogram{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:inherit;background:var(--platform-color,#64748b);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:0}
+        .platform-monogram[hidden]{display:none}
+        @media (min-width:1024px) and (min-height:640px){
+            .hero-copy-sticky{position:sticky;top:5.5rem;align-self:start;padding-top:.25rem}
+        }
+        @media (min-width:1024px) and (max-height:639px){
+            .hero-copy-sticky{position:static}
+        }
+        @media (max-width:1023px){
+            .hero-copy-title{max-width:14em;font-size:clamp(2.25rem,7vw,3.25rem);line-height:1.25}
+            .hero-actions{gap:.75rem}
+        }
+        @media (prefers-reduced-motion:reduce){.hero-action{transition:none}}
+</style>
     <script>
         /* 首帧前挂入场钩子：reduced-motion 或无 IO 能力时跳过，内容直接可见 */
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
@@ -87,12 +114,12 @@
     </header>
     <main id="top" class="relative">
         <section id="hero" class="max-w-7xl mx-auto px-5 sm:px-8 pt-10 lg:pt-12 pb-12 lg:pb-14">
-            <div class="grid lg:grid-cols-[1fr_.95fr] gap-8 lg:gap-10 items-start">
-                <div>
-                    <h1 data-home-text="hero_title" class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">{{ homepage_config.site.hero_title }}</h1>
-                    <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600" data-home-text="hero_description">{{ homepage_config.site.hero_description }}</p>
-                    <div class="mt-8 flex flex-wrap items-center gap-4"><a data-home-href="hero_primary_url" href="{{ homepage_config.site.hero_primary_url|e }}" class="rounded-xl bg-brand px-6 py-3 font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition" data-home-text="hero_primary_text">{{ homepage_config.site.hero_primary_text }}</a><a data-home-href="hero_secondary_url" href="{{ homepage_config.site.hero_secondary_url|e }}" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:border-indigo-300 hover:text-brand transition" data-home-text="hero_secondary_text">{{ homepage_config.site.hero_secondary_text }}</a></div>
-                    <div class="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm text-slate-500"><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_1">{{ homepage_config.site.hero_bullet_1 }}</span></span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_2">{{ homepage_config.site.hero_bullet_2 }}</span></span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_3">{{ homepage_config.site.hero_bullet_3 }}</span></span></div>
+            <div class="grid lg:grid-cols-[.92fr_1.08fr] gap-8 lg:gap-12 items-start">
+                <div class="hero-copy-sticky">
+                    <h1 data-home-text="hero_title" class="hero-copy-title">{{ homepage_config.site.hero_title }}</h1>
+                    <p class="hero-copy-description" data-home-text="hero_description">{{ homepage_config.site.hero_description }}</p>
+                    <div class="hero-actions"><a data-home-href="hero_primary_url" href="{{ homepage_config.site.hero_primary_url|e }}" class="hero-action hero-action-primary" data-home-text="hero_primary_text">{{ homepage_config.site.hero_primary_text }}</a><a data-home-href="hero_secondary_url" href="{{ homepage_config.site.hero_secondary_url|e }}" class="hero-action hero-action-secondary" data-home-text="hero_secondary_text">{{ homepage_config.site.hero_secondary_text }}</a></div>
+                    <div class="hero-bullets"><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_1">{{ homepage_config.site.hero_bullet_1 }}</span></span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_2">{{ homepage_config.site.hero_bullet_2 }}</span></span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_3">{{ homepage_config.site.hero_bullet_3 }}</span></span></div>
                 </div>
                 <div class="code-shadow rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-7">
                     <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
@@ -106,10 +133,12 @@
                     <div id="supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {% for platform in supported_platforms %}
                         <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 sm:py-3.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
-                            <div class="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 text-sm font-bold text-white transition group-hover:scale-105" style="background: {{ platform.color }}">
+                            <div class="platform-icon-box transition group-hover:scale-105" style="--platform-color: {{ platform.color }}">
+                                {% if platform.logo_path %}
+                                <img src="{{ url_for('static', filename=platform.logo_path) }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" class="platform-icon-image" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                <span class="platform-monogram" hidden>{{ platform.monogram }}</span>
+                                {% else %}
                                 <span class="platform-monogram">{{ platform.monogram }}</span>
-                                {% if platform.logo_url %}
-                                <img src="{{ platform.logo_url }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="absolute inset-0 m-auto h-6 w-6 sm:h-7 sm:w-7 object-contain" onload="this.previousElementSibling.classList.add('hidden')" onerror="this.remove()">
                                 {% endif %}
                             </div>
                             <span class="max-w-full truncate text-center text-[11px] sm:text-xs font-semibold text-slate-700">{{ platform.name }}</span>

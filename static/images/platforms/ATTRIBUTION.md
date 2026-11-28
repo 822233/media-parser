@@ -1,0 +1,27 @@
+# 平台品牌图标来源与许可
+
+本目录中的图标用于识别解析器支持的平台。品牌名称、标志和商标权利归各自权利人所有。本项目与这些平台不存在官方关联或背书关系。
+
+## SVGLOGO 图标
+
+以下图标来自 [HeyHuazi/SVGLOGO](https://github.com/HeyHuazi/SVGLOGO)，上游仓库采用 MIT License：
+
+- 小红书、抖音、快手、哔哩哔哩、微博、知乎、网易云音乐
+- 西瓜视频、虎牙、豆瓣、QQ、视频号、微信公众号、微信、网易 LOFTER
+- 今日头条、斗鱼、TikTok、豆包、海螺 AI、即梦 AI、可灵 AI、通义千问、百度、夸克
+
+上游许可证：[MIT License](https://github.com/HeyHuazi/SVGLOGO/blob/main/LICENSE)，正文随附于 `LICENSE-SVGLOGO.txt`。
+
+## CapCut（剪映）图标
+
+- 来源：[glincker/thesvg](https://github.com/glincker/thesvg/blob/main/public/icons/capcut/default.svg)
+- 上游仓库采用 MIT License，正文随附于 `LICENSE-THESVG.txt`。
+- 品牌标志仍归 CapCut/字节跳动相关权利人所有。
+
+## QQ 音乐图标
+
+- 来源：[TuxLux40/NeoWin](https://github.com/TuxLux40/NeoWin/blob/main/icons/win11-kde/apps%402x/scalable/qq-music.svg)
+- 上游仓库许可证：GNU GPL v3。
+- 对应许可证正文随附于本目录的 `LICENSE-QQ-MUSIC.txt`。
+
+仅用于品牌识别。各品牌标志不代表本项目获得其授权或认可。

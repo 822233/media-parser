@@ -1,9 +1,9 @@
 import os
 import tempfile
 import unittest
+from pathlib import Path
 
 from app import create_app
-from src.parser_factory import ParserFactory
 from src.utils.platform_display import get_supported_platforms_display, platform_display_info
 
 
@@ -27,17 +27,35 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
 
         self.assertTrue(platforms)
         self.assertIn('id="supported-platform-list"', html)
+        self.assertIn('class="hero-copy-sticky"', html)
         self.assertIn(f"支持 {len(platforms)} 个内容平台", html)
         for platform in platforms:
-            self.assertIn(f">{platform['name']}</span>", html)
-            self.assertIn(platform['name'], html)
+            self.assertIn(platform["name"], html)
 
-    def test_brand_logo_and_fallback_data(self):
-        xiaohongshu = platform_display_info("小红书")
-        self.assertIn("xiaohongshu", xiaohongshu["logo_url"])
-        self.assertEqual(xiaohongshu["monogram"], "小红")
+    def test_major_brands_use_their_own_local_logos(self):
+        root = Path(__file__).resolve().parents[1] / "static"
+        expected = {
+            "小红书": "images/platforms/xiaohongshu.svg",
+            "抖音": "images/platforms/douyin.svg",
+            "QQ音乐": "images/platforms/qq-music.svg",
+            "网易云音乐": "images/platforms/netease-cloud-music.svg",
+        }
+        for name, path in expected.items():
+            with self.subTest(platform=name):
+                info = platform_display_info(name)
+                self.assertEqual(info["logo_path"], path)
+                self.assertTrue((root / path).is_file())
+
+    def test_all_configured_local_logos_exist(self):
+        root = Path(__file__).resolve().parents[1] / "static"
+        for platform in get_supported_platforms_display():
+            if platform["logo_path"]:
+                with self.subTest(platform=platform["name"]):
+                    self.assertTrue((root / platform["logo_path"]).is_file())
+
+    def test_unknown_platform_has_safe_text_fallback(self):
         unknown = platform_display_info("测试平台")
-        self.assertEqual(unknown["logo_url"], "")
+        self.assertEqual(unknown["logo_path"], "")
         self.assertEqual(unknown["monogram"], "测试")
 
 
