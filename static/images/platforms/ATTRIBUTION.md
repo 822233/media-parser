@@ -25,3 +25,15 @@
 - 对应许可证正文随附于本目录的 `LICENSE-QQ-MUSIC.txt`。
 
 仅用于品牌识别。各品牌标志不代表本项目获得其授权或认可。
+
+## AcFun、酷狗音乐、汽水音乐、最右图标
+
+- 来源：[hotier/MediaGet](https://github.com/hotier/MediaGet/tree/main/public/logos)
+- 对应文件：`acfun.svg`、`kugou.svg`、`qsmusic.svg`、`zuiyou.svg`。
+- 上游仓库采用 MIT License，正文随附于 `LICENSE-MEDIAGET.txt`。
+
+## 拼多多图标
+
+- 来源：[goodgithubloveu/trust-my-app](https://github.com/goodgithubloveu/trust-my-app/tree/main/logo/拼多多)
+- 对应文件：`拼多多.svg`。
+- 上游仓库采用 MIT License，正文随附于 `LICENSE-TRUST-MY-APP.txt`。
