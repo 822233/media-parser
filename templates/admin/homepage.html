@@ -2,19 +2,61 @@
 {% block title %}主页装修 · 管理员后台{% endblock %}
 {% block page_title %}主页装修{% endblock %}
 {% block console_content %}
-<main class="max-w-5xl mx-auto space-y-6">
-  <div><h1 class="text-xl font-bold text-slate-900">主页装修</h1><p class="text-sm text-slate-500 mt-1">可编辑首页文字、导航、按钮链接、Logo、能力卡片和 FAQ；支持区块排序、隐藏及自定义文字区块。保存后立即生效。</p></div>
-  <form method="post" id="homepage-builder-form" class="space-y-5">
+<main class="max-w-6xl mx-auto space-y-6 pb-24">
+  <header class="flex flex-col gap-2 border-b border-slate-200 pb-5">
+    <div class="flex items-center gap-2 text-xs font-semibold text-brand"><span class="h-1.5 w-1.5 rounded-full bg-brand"></span>网站外观与内容</div>
+    <h1 class="text-xl font-bold tracking-tight text-slate-900">主页装修</h1>
+    <p class="max-w-3xl text-sm leading-6 text-slate-500">在这里统一管理主页品牌、文案和内容区块。按类别展开编辑，完成后统一保存发布。</p>
+  </header>
+  <form method="post" id="homepage-builder-form" class="space-y-6">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="homepage_config" id="homepage-config">
-    <section class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/70 p-5 md:p-6 space-y-4 shadow-sm">
-      <div class="flex items-start gap-3"><div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white text-lg">✦</div><div><h2 class="font-semibold text-slate-900">全站品牌与基础信息</h2><p class="mt-1 text-sm text-slate-600">品牌名称和 Logo 由全站共用：修改一次，即同步到主页、登录、注册、初始化页面及控制台导航与浏览器标题。</p></div></div>
-      <div id="homepage-site-fields" class="grid md:grid-cols-2 gap-3"></div>
+    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
+        <h2 class="text-base font-semibold text-slate-900">全站品牌</h2>
+        <p class="mt-1 text-sm leading-6 text-slate-500">品牌名称和 Logo 修改一次，即同步主页、登录、注册、初始化页面、控制台导航及浏览器标题。</p>
+      </div>
+      <div id="homepage-site-fields" class="space-y-3 p-4 sm:p-6"></div>
     </section>
-    <div id="homepage-blocks" class="space-y-3"></div>
-    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><div class="flex items-center justify-between"><h2 class="font-semibold text-slate-900">平台能力卡片</h2><button type="button" id="add-feature" class="text-sm text-indigo-600">添加卡片</button></div><div id="homepage-features" class="space-y-3"></div></section>
-    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><div class="flex items-center justify-between"><h2 class="font-semibold text-slate-900">常见问题（FAQ）</h2><button type="button" id="add-faq" class="text-sm text-indigo-600">添加问答</button></div><div id="homepage-faq" class="space-y-3"></div></section>
-    <section class="rounded-xl border border-dashed border-slate-300 bg-white p-5 space-y-3"><div class="font-semibold text-slate-900">添加自定义文字区块</div><input id="custom-title" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxlength="120" placeholder="区块标题"><textarea id="custom-body" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" rows="3" maxlength="3000" placeholder="区块正文"></textarea><button type="button" id="add-custom" class="px-4 py-2 rounded-lg bg-slate-100 text-sm font-semibold hover:bg-slate-200">添加区块</button></section>
-    <div class="flex flex-wrap gap-3"><button type="submit" class="px-5 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">保存并发布</button><button type="button" id="reset-homepage" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">恢复默认主页内容</button><a href="{{ url_for('web.index') }}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold">预览主页</a></div>
+    <section class="space-y-3">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div><h2 class="text-base font-semibold text-slate-900">主页内容区块</h2><p class="mt-1 text-sm text-slate-500">调整区块标题、介绍、显示状态和排列顺序。</p></div>
+        <span class="text-xs text-slate-400">拖动以外，可使用上移 / 下移调整顺序</span>
+      </div>
+      <div id="homepage-blocks" class="space-y-3"></div>
+    </section>
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+      <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 class="text-base font-semibold text-slate-900">平台能力卡片</h2><p class="mt-1 text-sm text-slate-500">展示主页提供的主要功能，最多 12 张。</p></div>
+        <button type="button" id="add-feature" class="inline-flex items-center justify-center rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">＋ 添加卡片</button>
+      </div>
+      <div id="homepage-features" class="space-y-3"></div>
+    </section>
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+      <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 class="text-base font-semibold text-slate-900">常见问题</h2><p class="mt-1 text-sm text-slate-500">维护主页 FAQ，最多 30 条。</p></div>
+        <button type="button" id="add-faq" class="inline-flex items-center justify-center rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">＋ 添加问答</button>
+      </div>
+      <div id="homepage-faq" class="space-y-3"></div>
+    </section>
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+      <h2 class="text-base font-semibold text-slate-900">自定义文字区块</h2>
+      <p class="mt-1 text-sm text-slate-500">添加主页默认区块之外的补充内容。</p>
+      <div class="mt-4 grid gap-4">
+        <label class="block"><span class="mb-1.5 block text-sm font-medium text-slate-700">区块标题</span><input id="custom-title" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" maxlength="120" placeholder="例如：使用说明"></label>
+        <label class="block"><span class="mb-1.5 block text-sm font-medium text-slate-700">区块正文</span><textarea id="custom-body" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-6 text-slate-800 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" rows="3" maxlength="3000" placeholder="输入需要展示在主页上的内容"></textarea></label>
+        <div><button type="button" id="add-custom" class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">添加文字区块</button></div>
+      </div>
+    </section>
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur lg:left-64 sm:px-6">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+        <span class="hidden text-xs text-slate-500 sm:block">所有修改将在点击保存后统一发布</span>
+        <div class="ml-auto flex flex-wrap gap-2">
+          <button type="button" id="reset-homepage" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">恢复默认</button>
+          <a href="{{ url_for('web.index') }}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">预览主页</a>
+          <button type="submit" class="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand/30">保存并发布</button>
+        </div>
+      </div>
+    </div>
   </form>
 </main>
 <script>
@@ -32,20 +74,39 @@
   };
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const siteRoot=document.getElementById('homepage-site-fields');
+  const fieldGroups=[
+    {title:'品牌与页面基础',hint:'统一品牌标识、浏览器标题和搜索摘要',keys:['brand_text','logo_url','page_title','meta_description']},
+    {title:'导航与账号入口',hint:'主页顶部导航及登录、注册按钮文字',keys:Object.keys(siteLabels).filter(k=>k.startsWith('nav_')||['login_text','register_text'].includes(k))},
+    {title:'首屏内容',hint:'访客打开主页后首先看到的标题、介绍和按钮',keys:Object.keys(siteLabels).filter(k=>k.startsWith('hero_'))},
+    {title:'在线解析区域',hint:'主页解析工具的标题、提示和按钮文案',keys:Object.keys(siteLabels).filter(k=>k.startsWith('parser_'))},
+    {title:'平台能力区域',hint:'平台能力介绍区的标题和说明',keys:Object.keys(siteLabels).filter(k=>k.startsWith('capabilities_'))},
+    {title:'API 接入说明',hint:'接口接入区的标题、说明和跳转按钮',keys:Object.keys(siteLabels).filter(k=>k.startsWith('docs_'))},
+    {title:'常见问题与页脚',hint:'FAQ 区域介绍和主页底部文字',keys:Object.keys(siteLabels).filter(k=>k.startsWith('faq_')||k==='footer_text')},
+    {title:'首屏图片',hint:'首屏配图及图片替代说明',keys:['hero_image_url','hero_image_alt']}
+  ];
+  const groupRoots=new Map();
+  fieldGroups.forEach((group,index)=>{
+    const details=document.createElement('details');details.className='group overflow-hidden rounded-lg border border-slate-200 bg-slate-50/60';if(index===0)details.open=true;
+    const summary=document.createElement('summary');summary.className='flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-100/70';
+    summary.innerHTML='<span>'+esc(group.title)+'<span class="ml-2 text-xs font-normal text-slate-400">'+esc(group.hint)+'</span></span><span class="text-slate-400 transition group-open:rotate-180">⌄</span>';
+    const grid=document.createElement('div');grid.className='grid gap-x-5 gap-y-4 border-t border-slate-200 bg-white p-4 sm:grid-cols-2 sm:p-5';
+    details.append(summary,grid);siteRoot.append(details);groupRoots.set(group.title,grid);
+  });
+  const keyGroup=new Map();fieldGroups.forEach(group=>group.keys.forEach(key=>keyGroup.set(key,group.title)));
   Object.entries(siteLabels).forEach(([key,label])=>{
     const field=document.createElement('div');field.className='min-w-0';
-    const title=document.createElement('label');title.className='block text-xs text-slate-500';title.textContent=label;
+    const title=document.createElement('label');title.className='block text-sm font-medium text-slate-700';title.textContent=label;
     const control=document.createElement(key.includes('description')||key==='meta_description'?'textarea':'input');
-    control.className='mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';control.value=state.site[key]||'';control.maxLength=key.endsWith('_url')?2048:1500;
+    control.className='mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-6 text-slate-800 placeholder:text-slate-400 transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15';control.value=state.site[key]||'';control.maxLength=key.endsWith('_url')?2048:1500;
     if(control.tagName==='TEXTAREA')control.rows=2;
     let preview=null;
     control.addEventListener('input',()=>{state.site[key]=control.value;if(preview){preview.src=control.value;preview.hidden=!control.value;}});
     title.append(control);field.append(title);
     if(key==='logo_url'||key==='hero_image_url'){
       const tools=document.createElement('div');tools.className='mt-2 flex flex-wrap items-center gap-3';
-      const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/gif';picker.className='block w-full text-xs text-slate-500';
-      const status=document.createElement('span');status.className='text-xs text-slate-500';status.textContent='支持 JPG、PNG、WebP、GIF，单张最大 5 MiB';
-      preview=document.createElement('img');preview.className='max-h-24 max-w-full rounded-lg border border-slate-200 object-contain';preview.alt=label+'预览';preview.hidden=!control.value;
+      const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/gif';picker.className='block w-full rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700';
+      const status=document.createElement('span');status.className='text-sm text-slate-500';status.textContent='支持 JPG、PNG、WebP、GIF，单张最大 5 MiB';
+      preview=document.createElement('img');preview.className='mt-2 max-h-28 max-w-full rounded-lg border border-slate-200 bg-slate-50 p-1 object-contain';preview.alt=label+'预览';preview.hidden=!control.value;
       if(control.value)preview.src=control.value;
       picker.addEventListener('change',async()=>{
         const file=picker.files&&picker.files[0];if(!file)return;
@@ -62,15 +123,15 @@
       });
       tools.append(picker,status);field.append(tools,preview);
     }
-    siteRoot.append(field);
+    groupRoots.get(keyGroup.get(key)||'品牌与页面基础').append(field);
   });
   const blocksRoot=document.getElementById('homepage-blocks');
   function renderBlocks(){
     blocksRoot.innerHTML='';
     state.order.forEach((id,index)=>{
       const item=state.blocks[id];if(!item)return;
-      const card=document.createElement('section');card.className='rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3';
-      card.innerHTML='<div class="flex items-center justify-between gap-3"><div class="font-semibold text-slate-900">'+esc(item.name||labels[id]||'自定义区块')+'</div><div class="flex items-center gap-2"><button type="button" data-move="-1" class="rounded-md border px-2 py-1 text-sm" '+(index===0||id==='footer'?'disabled':'')+'>上移</button><button type="button" data-move="1" class="rounded-md border px-2 py-1 text-sm" '+(index>=state.order.length-2||id==='footer'?'disabled':'')+'>下移</button><label class="text-xs flex items-center gap-1"><input type="checkbox" data-enabled '+(item.enabled?'checked':'')+'>显示</label></div></div><label class="block text-xs text-slate-500">区块标题<input data-title maxlength="200" value="'+esc(item.title)+'" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></label><label class="block text-xs text-slate-500">区块介绍<textarea data-description maxlength="3000" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">'+esc(item.description)+'</textarea></label>'+(item.custom?'<button type="button" data-delete class="text-sm text-red-600">删除此自定义区块</button>':'');
+      const card=document.createElement('section');card.className='rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 space-y-4';
+      card.innerHTML='<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3"><div class="font-semibold text-slate-900">'+esc(item.name||labels[id]||'自定义区块')+'</div><div class="flex items-center gap-2"><button type="button" data-move="-1" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" '+(index===0||id==='footer'?'disabled':'')+'>上移</button><button type="button" data-move="1" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" '+(index>=state.order.length-2||id==='footer'?'disabled':'')+'>下移</button><label class="flex items-center gap-2 text-sm font-medium text-slate-600"><input type="checkbox" data-enabled '+(item.enabled?'checked':'')+'>显示</label></div></div><label class="block text-sm font-medium text-slate-700">区块标题<input data-title maxlength="200" value="'+esc(item.title)+'" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-6 text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"></label><label class="block text-sm font-medium text-slate-700">区块介绍<textarea data-description maxlength="3000" rows="2" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-6 text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15">'+esc(item.description)+'</textarea></label>'+(item.custom?'<button type="button" data-delete class="text-sm text-red-600">删除此自定义区块</button>':'');
       card.querySelector('[data-enabled]').addEventListener('change',e=>item.enabled=e.target.checked);
       if(item.custom){
         card.querySelector('[data-title]').addEventListener('input',e=>item.title=e.target.value);
@@ -91,8 +152,8 @@
     const root=document.getElementById(containerId);root.innerHTML='';
     items.forEach((item,index)=>{
       const a=kind==='faq'?'question':'title',b=kind==='faq'?'answer':'description';
-      const card=document.createElement('div');card.className='rounded-lg border border-slate-200 p-3 space-y-2';
-      card.innerHTML='<div class="flex justify-between text-xs text-slate-500"><span>'+(kind==='faq'?'第 '+(index+1)+' 条问答':'第 '+(index+1)+' 张卡片')+'</span><button type="button" data-remove class="text-red-600">删除</button></div><input data-a maxlength="300" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="'+(kind==='faq'?'问题':'卡片标题')+'"><textarea data-b maxlength="1500" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="'+(kind==='faq'?'回答':'卡片介绍')+'"></textarea>';
+      const card=document.createElement('div');card.className='rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-3';
+      card.innerHTML='<div class="flex items-center justify-between border-b border-slate-200 pb-2 text-sm font-medium text-slate-700"><span>'+(kind==='faq'?'第 '+(index+1)+' 条问答':'第 '+(index+1)+' 张卡片')+'</span><button type="button" data-remove class="rounded-md px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50">删除</button></div><input data-a maxlength="300" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" placeholder="'+(kind==='faq'?'问题':'卡片标题')+'"><textarea data-b maxlength="1500" rows="3" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" placeholder="'+(kind==='faq'?'回答':'卡片介绍')+'"></textarea>';
       card.querySelector('[data-a]').value=item[a]||'';card.querySelector('[data-b]').value=item[b]||'';
       card.querySelector('[data-a]').addEventListener('input',e=>item[a]=e.target.value);card.querySelector('[data-b]').addEventListener('input',e=>item[b]=e.target.value);
       card.querySelector('[data-remove]').addEventListener('click',()=>{items.splice(index,1);renderList(containerId,items,kind);});root.append(card);
