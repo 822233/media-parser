@@ -48,6 +48,8 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             "拼多多": "images/platforms/pinduoduo.svg",
             "番茄小说": "images/platforms/fanqie.svg",
             "腾讯元宝": "images/platforms/yuanbao.svg",
+            "央视": "images/platforms/cctv.svg",
+            "得物": "images/platforms/dewu.svg",
         }
         for name, path in expected.items():
             with self.subTest(platform=name):
