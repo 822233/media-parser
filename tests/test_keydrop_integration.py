@@ -38,6 +38,11 @@ class KeydropIntegrationTest(unittest.TestCase):
             )
             self.user_id = cursor.lastrowid
             self.before_expiry = expires_at
+            self.keydrop_user_id = "keydrop-test-user-123"
+            db.execute(
+                "INSERT INTO keydrop_user_links(user_id,keydrop_user_id,created_at) VALUES(?,?,?)",
+                (self.user_id, self.keydrop_user_id, utcnow()),
+            )
             db.execute(
                 "INSERT INTO api_keys(user_id,name,key,created_at) VALUES(?,?,?,?)",
                 (self.user_id, "测试密钥", "mp_test_api_key", utcnow()),
@@ -70,7 +75,7 @@ class KeydropIntegrationTest(unittest.TestCase):
             "operationId": str(uuid.uuid4()),
             "productId": "product-test",
             "codeId": "code-test",
-            "userId": f"mp:{self.user_id}",
+            "userId": self.keydrop_user_id,
             "reward": {
                 "payload": {"kind": kind, **values},
                 "repeat": "add",
@@ -281,7 +286,7 @@ class KeydropIntegrationTest(unittest.TestCase):
         args, kwargs = mock_post.call_args
         self.assertEqual(args[0], "https://keydrop.example/api/v1/operations")
         self.assertEqual(kwargs["json"]["action"], "codes.redeem")
-        self.assertEqual(kwargs["json"]["userId"], f"mp:{self.user_id}")
+        self.assertEqual(kwargs["json"]["userId"], self.keydrop_user_id)
         self.assertEqual(kwargs["json"]["code"], "KD-TEST-123")
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer kd_test_token")
 
