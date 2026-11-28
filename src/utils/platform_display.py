@@ -93,9 +93,12 @@ def platform_display_info(name):
         filename, color = brand
         logo_path = filename if filename.startswith("https://") else f"images/platforms/{filename}"
 
+    logo_variant = "wide" if brand and filename in {"acfun.svg", "cctv.svg"} else "square"
+
     return {
         "name": label,
         "logo_path": logo_path,
+        "logo_variant": logo_variant,
         "color": f"#{color}",
         "monogram": label[:2] or "平台",
     }
