@@ -1295,12 +1295,6 @@
     const node=nodes[id]||custom[id];
     if(!item||!node||!main)return;
     node.style.display=item.enabled===false?'none':'';
-    if(!item.custom){
-      const heading=node.querySelector('h1,h2');
-      if(item.title&&heading)heading.textContent=item.title;
-      const paragraph=heading&&heading.nextElementSibling;
-      if(item.description&&paragraph&&paragraph.tagName==='P')paragraph.textContent=item.description;
-    }
     main.insertBefore(node,cursor.nextSibling);cursor=node;
   });
   if(footer&&config.blocks&&config.blocks.footer)footer.style.display=config.blocks.footer.enabled===false?'none':'';
