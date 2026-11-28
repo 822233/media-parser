@@ -99,7 +99,7 @@
         const source = document.getElementById('result-source-url');
         const sourceText = input.value.trim();
         source.textContent = sourceText;
-        const sourceUrl = (sourceText.match(/https?:\\/\\/[^\\s]+/i) || [])[0];
+        const sourceUrl = sourceText.split(/\\s+/).find(part => part.startsWith('https://') || part.startsWith('http://'));
         if (sourceUrl && safeUrl(sourceUrl)) { source.href = safeUrl(sourceUrl); source.classList.remove('hidden'); }
         else { source.removeAttribute('href'); source.classList.add('hidden'); }
         document.getElementById('result-json').textContent = JSON.stringify(data, null, 2);
@@ -160,11 +160,12 @@
             if (item && item.live_photo_url) addLink('Live Photo 动态资源', item.live_photo_url);
         });
         const discoveredUrls = new Set();
+        const knownUrls = new Set([data.video_url, data.audio_url, data.cover_url, data.cover, ...(data.video_list || [])].filter(Boolean));
         const collectUrls = (value, key = '') => {
             if (typeof value === 'string') {
-                if (/(url|link|uri|地址|链接)/i.test(key) && /^https?:\\/\\//i.test(value.trim())) {
+                if (/(url|link|uri|地址|链接)/i.test(key) && (value.trim().startsWith('https://') || value.trim().startsWith('http://'))) {
                     const href = safeUrl(value.trim());
-                    if (href) discoveredUrls.add(href);
+                    if (href && !knownUrls.has(href)) discoveredUrls.add(href);
                 }
             } else if (Array.isArray(value)) {
                 value.forEach(item => collectUrls(item, key));
