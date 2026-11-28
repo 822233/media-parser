@@ -6,9 +6,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Media Parser 提供多平台视频、图文、音频解析能力与简单易用的 API 接口。">
+    <meta name="description" content="{{ homepage_config.site.meta_description|e }}">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="32x32">
-    <title>Media Parser API - 多平台媒体解析服务</title>
+    <title data-home-text="page_title">{{ homepage_config.site.page_title }}</title>
     <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
     <script>tailwind.config={theme:{extend:{colors:{brand:'#4f46e5'},fontFamily:{sans:['Inter','ui-sans-serif','system-ui']}}}}</script>
     <style>
@@ -34,13 +34,13 @@
     <header class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div class="max-w-7xl mx-auto min-h-16 px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
             <a href="#top" class="flex items-center gap-2.5 sm:gap-3 shrink-0" aria-label="Media Parser 首页">
-                <img src="{{ url_for('static', filename='images/logo-web.png') }}" alt="" class="w-9 h-9 rounded-xl border border-slate-200 bg-white p-1">
-                <span class="font-bold tracking-tight text-slate-950 text-sm sm:text-base">Media Parser <span class="text-brand">API</span></span>
+                <img data-home-logo src="{{ homepage_config.site.logo_url or url_for('static', filename='images/logo-web.png') }}" alt="" class="w-9 h-9 rounded-xl border border-slate-200 bg-white p-1">
+                <span data-home-text="brand_text" class="font-bold tracking-tight text-slate-950 text-sm sm:text-base">{{ homepage_config.site.brand_text }}</span>
             </a>
-            <nav class="hidden lg:flex items-center gap-8 text-sm text-slate-600"><a href="#parser" class="hover:text-brand">在线解析</a><a href="#capabilities" class="hover:text-brand">平台能力</a><a href="#deployment" class="hover:text-brand">部署方式</a><a href="#docs" class="hover:text-brand">接入示例</a><a href="#faq" class="hover:text-brand">常见问题</a></nav>
+            <nav class="hidden lg:flex items-center gap-8 text-sm text-slate-600"><a href="#parser" class="hover:text-brand" data-home-text="nav_parser">{{ homepage_config.site.nav_parser }}</a><a href="#capabilities" class="hover:text-brand" data-home-text="nav_capabilities">{{ homepage_config.site.nav_capabilities }}</a><a href="#docs" class="hover:text-brand" data-home-text="nav_docs">{{ homepage_config.site.nav_docs }}</a><a href="#faq" class="hover:text-brand" data-home-text="nav_faq">{{ homepage_config.site.nav_faq }}</a></nav>
             <div class="flex items-center gap-2 sm:gap-3">
-                <a href="{{ url_for('auth.login') }}" class="hidden sm:inline text-sm font-medium text-slate-600 hover:text-brand">登录</a>
-                <a href="{{ url_for('auth.register') }}" class="rounded-lg bg-brand px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 transition"><span class="sm:hidden">注册</span><span class="hidden sm:inline">创建账号</span></a>
+                <a href="{{ url_for('auth.login') }}" class="hidden sm:inline text-sm font-medium text-slate-600 hover:text-brand" data-home-text="login_text">{{ homepage_config.site.login_text }}</a>
+                <a href="{{ url_for('auth.register') }}" class="rounded-lg bg-brand px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 transition"><span class="sm:hidden" data-home-text="register_text">{{ homepage_config.site.register_text }}</span><span class="hidden sm:inline" data-home-text="register_text">{{ homepage_config.site.register_text }}</span></a>
                 <!-- 移动端导航菜单开关按钮 -->
                 <button type="button" id="landingMobileMenuBtn" onclick="toggleLandingMobileMenu()" class="lg:hidden p-2 -mr-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition" aria-label="切换导航菜单">
                     <svg id="menuIconOpen" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -55,57 +55,57 @@
         <!-- 移动端展开导航菜单 (Mobile Dropdown Menu) -->
         <div id="landingMobileMenu" class="hidden lg:hidden border-t border-slate-100 bg-white/95 backdrop-blur-xl px-5 py-4 space-y-3 shadow-lg">
             <nav class="flex flex-col space-y-1 text-sm font-medium text-slate-700">
-                <a href="#parser" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">在线解析</a>
-                <a href="#capabilities" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">平台能力</a>
-                <a href="#deployment" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">部署方式</a>
-                <a href="#docs" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">接入示例</a>
-                <a href="#faq" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition">常见问题</a>
+                <a href="#parser" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_parser">{{ homepage_config.site.nav_parser }}</a>
+                <a href="#capabilities" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_capabilities">{{ homepage_config.site.nav_capabilities }}</a>
+                
+                <a href="#docs" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_docs">{{ homepage_config.site.nav_docs }}</a>
+                <a href="#faq" onclick="closeLandingMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand transition" data-home-text="nav_faq">{{ homepage_config.site.nav_faq }}</a>
             </nav>
             <div class="pt-3 border-t border-slate-100 flex items-center gap-2.5">
-                <a href="{{ url_for('auth.login') }}" class="flex-1 text-center py-2 text-xs font-semibold text-slate-700 hover:text-brand bg-slate-50 hover:bg-slate-100 rounded-lg transition border border-slate-200">登录控制台</a>
-                <a href="{{ url_for('auth.register') }}" class="flex-1 text-center py-2 text-xs font-semibold text-white bg-brand hover:bg-indigo-700 rounded-lg transition shadow-xs">注册新账号</a>
+                <a href="{{ url_for('auth.login') }}" class="flex-1 text-center py-2 text-xs font-semibold text-slate-700 hover:text-brand bg-slate-50 hover:bg-slate-100 rounded-lg transition border border-slate-200" data-home-text="login_text">{{ homepage_config.site.login_text }}</a>
+                <a href="{{ url_for('auth.register') }}" class="flex-1 text-center py-2 text-xs font-semibold text-white bg-brand hover:bg-indigo-700 rounded-lg transition shadow-xs" data-home-text="register_text">{{ homepage_config.site.register_text }}</a>
             </div>
         </div>
     </header>
     <main id="top" class="relative">
-        <section class="max-w-7xl mx-auto px-5 sm:px-8 pt-16 lg:pt-24 pb-16">
+        <section id="hero" class="max-w-7xl mx-auto px-5 sm:px-8 pt-16 lg:pt-24 pb-16">
             <div class="grid lg:grid-cols-[1.05fr_.95fr] gap-12 lg:gap-16 items-center">
                 <div>
-                    <h1 class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">多平台媒体解析，<br><span class="text-brand">一个接口就够了。</span></h1>
-                    <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600">输入任意支持平台的分享链接，统一获取视频、图集、封面、音频与作者信息。无需浏览器环境，既可在线使用，也可通过 API 接入你的业务。</p>
-                    <div class="mt-8 flex flex-wrap items-center gap-4"><a href="#parser" class="rounded-xl bg-brand px-6 py-3 font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition">立即在线解析</a><a href="#docs" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:border-indigo-300 hover:text-brand transition">查看 API 示例</a></div>
-                    <div class="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm text-slate-500"><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}统一 JSON 返回</span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}API Key 鉴权</span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}独立 QPS 限制</span></div>
+                    <h1 data-home-text="hero_title" class="text-4xl sm:text-5xl lg:text-6xl leading-[1.1] font-black tracking-[-.045em] text-slate-950">{{ homepage_config.site.hero_title }}</h1>
+                    <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600" data-home-text="hero_description">{{ homepage_config.site.hero_description }}</p>
+                    <div class="mt-8 flex flex-wrap items-center gap-4"><a data-home-href="hero_primary_url" href="{{ homepage_config.site.hero_primary_url|e }}" class="rounded-xl bg-brand px-6 py-3 font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition" data-home-text="hero_primary_text">{{ homepage_config.site.hero_primary_text }}</a><a data-home-href="hero_secondary_url" href="{{ homepage_config.site.hero_secondary_url|e }}" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:border-indigo-300 hover:text-brand transition" data-home-text="hero_secondary_text">{{ homepage_config.site.hero_secondary_text }}</a></div>
+                    <div class="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm text-slate-500"><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_1">{{ homepage_config.site.hero_bullet_1 }}</span></span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_2">{{ homepage_config.site.hero_bullet_2 }}</span></span><span class="inline-flex items-center gap-1.5">{{ icon('check', 'w-4 h-4 text-emerald-500') }}<span data-home-text="hero_bullet_3">{{ homepage_config.site.hero_bullet_3 }}</span></span></div>
                 </div>
-                <div class="code-shadow rounded-2xl overflow-hidden border border-slate-200 bg-white">
-                    <div class="h-12 px-4 flex items-center justify-between border-b border-slate-200 bg-slate-50"><div class="flex gap-2"><span class="w-3 h-3 rounded-full bg-red-400"></span><span class="w-3 h-3 rounded-full bg-amber-400"></span><span class="w-3 h-3 rounded-full bg-emerald-400"></span></div><span class="text-xs text-slate-500 font-mono">GET /api/v1/parse</span></div>
+                <div class="code-shadow rounded-2xl overflow-hidden border border-slate-200 bg-white" data-home-hero-code>
+                    <div class="h-12 px-4 flex items-center justify-between border-b border-slate-200 bg-slate-50"><div class="flex gap-2"><span class="w-3 h-3 rounded-full bg-red-400"></span><span class="w-3 h-3 rounded-full bg-amber-400"></span><span class="w-3 h-3 rounded-full bg-emerald-400"></span></div><span class="text-xs text-slate-500 font-mono"><span data-home-text="hero_code_title">{{ homepage_config.site.hero_code_title }}</span></span></div>
                     <div class="p-6 sm:p-7 font-mono text-sm leading-7 overflow-x-auto custom-scroll text-slate-700"><div><span class="text-violet-700">curl</span> <span class="text-slate-500">--get</span> <span class="text-emerald-700">'https://your-domain.com/api/v1/parse'</span> \</div><div class="pl-4"><span class="text-slate-500">--header</span> <span class="text-emerald-700">'Authorization: Bearer mp-xxx'</span> \</div><div class="pl-4"><span class="text-slate-500">--data-urlencode</span> <span class="text-emerald-700">'url=https://v.douyin.com/xxx/'</span></div><div class="my-5 border-t border-slate-200"></div><div class="text-slate-400">{</div><div class="pl-4"><span class="text-sky-700">"succ"</span>: <span class="text-indigo-700">true</span>,</div><div class="pl-4"><span class="text-sky-700">"data"</span>: {</div><div class="pl-8"><span class="text-sky-700">"platform"</span>: <span class="text-emerald-700">"抖音"</span>,</div><div class="pl-8"><span class="text-sky-700">"video_url"</span>: <span class="text-emerald-700">"https://..."</span>,</div><div class="pl-8"><span class="text-sky-700">"image_list"</span>: []</div><div class="pl-4">}</div><div class="text-slate-400">}</div></div>
                 </div>
             </div>
         </section>
         <section id="parser" class="border-y border-slate-200 bg-slate-50/80"><div class="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-            <div class="max-w-2xl"><p class="font-mono text-sm font-semibold text-brand">LIVE PARSER</p><h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">粘贴链接，立即解析</h2><p class="mt-3 text-slate-600 text-base leading-7">支持分享短链和包含链接的完整分享文案。</p></div>
+            <div class="max-w-2xl"><p class="font-mono text-sm font-semibold text-brand" data-home-text="parser_eyebrow">{{ homepage_config.site.parser_eyebrow }}</p><h2 data-home-text="parser_title" class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">{{ homepage_config.site.parser_title }}</h2><p data-home-text="parser_description" class="mt-3 text-slate-600 text-base leading-7">{{ homepage_config.site.parser_description }}</p></div>
             <div class="mt-8 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm">
                 <input type="text" id="hpWebsite" name="website" style="display:none !important; opacity:0; position:absolute; left:-9999px" tabindex="-1" autocomplete="off">
                 {% if parser_enabled %}
                 <label for="parseUrl" class="sr-only">媒体分享链接</label>
-                <textarea id="parseUrl" rows="3" maxlength="2000" placeholder="粘贴抖音、快手、小红书、B站等平台的分享链接或文案" class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 px-4 py-3.5 text-sm sm:text-base leading-relaxed outline-none transition-all"></textarea>
+                <textarea id="parseUrl" rows="3" maxlength="2000" placeholder="{{ homepage_config.site.parser_input_placeholder|e }}" class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 px-4 py-3.5 text-sm sm:text-base leading-relaxed outline-none transition-all"></textarea>
                 <div class="mt-4 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                    <button id="parseBtn" onclick="handleParse()" class="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-2.5 font-semibold text-sm text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-all">开始解析</button>
-                    <button onclick="pasteFromClipboard()" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-semibold text-sm text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all shadow-2xs">粘贴内容</button>
-                    <button onclick="clearParser()" class="inline-flex items-center justify-center rounded-xl px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-800 hover:bg-slate-100/60 active:scale-[0.98] transition-all">清空</button>
+                    <button id="parseBtn" onclick="handleParse()" class="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-2.5 font-semibold text-sm text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-all" data-home-text="parser_parse_button">{{ homepage_config.site.parser_parse_button }}</button>
+                    <button onclick="pasteFromClipboard()" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-semibold text-sm text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all shadow-2xs" data-home-text="parser_paste_button">{{ homepage_config.site.parser_paste_button }}</button>
+                    <button onclick="clearParser()" class="inline-flex items-center justify-center rounded-xl px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-800 hover:bg-slate-100/60 active:scale-[0.98] transition-all" data-home-text="parser_clear_button">{{ homepage_config.site.parser_clear_button }}</button>
                 </div>
                 {% elif not demo_enabled and api_enabled %}
                 <div class="flex flex-col items-center justify-center gap-3 py-8 text-center">
-                    <div class="text-base font-semibold text-slate-900">在线解析请登录后使用</div>
-                    <p class="text-sm text-slate-500">登录账号后即可进入在线解析页面。</p>
-                    <a href="{{ url_for('auth.login', next=url_for('portal.online_parse')) }}" class="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">登录后使用</a>
+                    <div class="text-base font-semibold text-slate-900" data-home-text="parser_login_title">{{ homepage_config.site.parser_login_title }}</div>
+                    <p class="text-sm text-slate-500" data-home-text="parser_login_description">{{ homepage_config.site.parser_login_description }}</p>
+                    <a href="{{ url_for('auth.login', next=url_for('portal.online_parse')) }}" class="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition" data-home-text="parser_login_button">{{ homepage_config.site.parser_login_button }}</a>
                 </div>
                 <textarea id="parseUrl" class="hidden" disabled aria-hidden="true"></textarea>
                 {% else %}
                 <div class="flex flex-col items-center justify-center gap-3 py-8 text-center">
-                    <div class="text-base font-semibold text-slate-900">在线解析服务暂时暂停</div>
-                    <p class="text-sm text-slate-500">当前解析服务已由管理员暂停，请稍后再试。</p>
-                    <a href="#docs" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-indigo-300 hover:text-brand transition">查看 API 接入说明</a>
+                    <div class="text-base font-semibold text-slate-900" data-home-text="parser_disabled_title">{{ homepage_config.site.parser_disabled_title }}</div>
+                    <p class="text-sm text-slate-500" data-home-text="parser_disabled_description">{{ homepage_config.site.parser_disabled_description }}</p>
+                    <a href="#docs" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-indigo-300 hover:text-brand transition" data-home-text="parser_disabled_button">{{ homepage_config.site.parser_disabled_button }}</a>
                 </div>
                 <textarea id="parseUrl" class="hidden" disabled aria-hidden="true"></textarea>
                 {% endif %}
@@ -256,84 +256,35 @@
             </div>
         </div>
 
-        <section id="capabilities" class="max-w-7xl mx-auto px-5 sm:px-8 py-20"><div class="grid lg:grid-cols-[.7fr_1.3fr] gap-12 items-start"><div class="lg:sticky lg:top-28"><p class="font-mono text-sm font-semibold text-brand">ONE ENDPOINT</p><h2 class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">面向真实业务的解析能力</h2><p class="mt-4 text-slate-600 leading-7">解析器按平台独立维护，对外保持一致的数据结构。后台可随时关闭异常平台，不影响其他接口。</p></div><div class="grid sm:grid-cols-2 gap-4">
-            {% for number,title,description in [('01','多类型媒体','统一获取视频、图集、Live Photo、背景音频、封面及字幕。'),('02','密钥与限流','每位客户独立管理 API Key，支持用户级、密钥级和平台级 QPS。'),('03','状态可控制','管理员可控制全局服务和单个平台，并配置客户有效期。'),('04','调用可追踪','记录平台、响应状态、错误码和耗时，快速定位解析异常。')] %}<article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="text-brand font-mono font-semibold">{{ number }}</div><h3 class="mt-8 text-xl font-bold text-slate-950">{{ title }}</h3><p class="mt-3 text-slate-600 leading-7">{{ description }}</p></article>{% endfor %}
+        <section id="capabilities" class="max-w-7xl mx-auto px-5 sm:px-8 py-20"><div class="grid lg:grid-cols-[.7fr_1.3fr] gap-12 items-start"><div class="lg:sticky lg:top-28"><p class="font-mono text-sm font-semibold text-brand" data-home-text="capabilities_eyebrow">{{ homepage_config.site.capabilities_eyebrow }}</p><h2 data-home-text="capabilities_title" class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">{{ homepage_config.site.capabilities_title }}</h2><p data-home-text="capabilities_description" class="mt-4 text-slate-600 leading-7">{{ homepage_config.site.capabilities_description }}</p></div><div class="grid sm:grid-cols-2 gap-4">
+            <div id="homepage-feature-list" class="grid sm:grid-cols-2 gap-4">
+            {% for item in homepage_config.features %}
+            <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div class="text-brand font-mono font-semibold">{{ "%02d"|format(loop.index) }}</div><h3 class="mt-8 text-xl font-bold text-slate-950">{{ item.title }}</h3><p class="mt-3 text-slate-600 leading-7">{{ item.description }}</p></article>
+            {% endfor %}
+        </div>
         </section>
 
         <!-- 开源使用与部署方式 -->
         
 
-        <section id="docs" class="border-t border-slate-200 bg-slate-50"><div class="max-w-7xl mx-auto px-5 sm:px-8 py-20 grid lg:grid-cols-2 gap-12 items-center"><div><p class="font-mono text-sm font-semibold text-brand">QUICK START</p><h2 class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">GET 接口，小白也能用</h2><p class="mt-4 text-slate-600 leading-7">注册并由管理员开通有效期后，在控制台创建 API Key。推荐使用请求头传递密钥，也兼容直接放入查询参数。</p><div class="mt-7 flex gap-3"><a href="{{ url_for('auth.register') }}" class="rounded-xl bg-brand px-5 py-3 font-bold text-white">注册账号</a><a href="{{ url_for('auth.login') }}" class="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-800">进入控制台</a></div></div><div class="rounded-2xl border border-slate-200 bg-white p-6 font-mono text-sm leading-7 overflow-x-auto custom-scroll shadow-sm"><p class="text-slate-500"># 最简单的 URL 调用方式</p><p class="mt-2 whitespace-nowrap"><span class="text-sky-700">GET</span> /api/v1/parse?<span class="text-brand">key</span>=mp-xxx&amp;<span class="text-brand">url</span>=分享链接</p><div class="my-5 border-t border-slate-200"></div><p class="text-slate-500"># 推荐：密钥放在请求头</p><p class="mt-2 text-emerald-700">Authorization: Bearer mp-xxx</p></div></div></section>
+        <section id="docs" class="border-t border-slate-200 bg-slate-50"><div class="max-w-7xl mx-auto px-5 sm:px-8 py-20 grid lg:grid-cols-2 gap-12 items-center"><div><p class="font-mono text-sm font-semibold text-brand" data-home-text="docs_eyebrow">{{ homepage_config.site.docs_eyebrow }}</p><h2 data-home-text="docs_title" class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">{{ homepage_config.site.docs_title }}</h2><p data-home-text="docs_description" class="mt-4 text-slate-600 leading-7">{{ homepage_config.site.docs_description }}</p><div class="mt-7 flex gap-3"><a data-home-href="docs_register_url" href="{{ homepage_config.site.docs_register_url|e }}" data-home-text="docs_register_text" class="rounded-xl bg-brand px-5 py-3 font-bold text-white">{{ homepage_config.site.docs_register_text }}</a><a data-home-href="docs_login_url" href="{{ homepage_config.site.docs_login_url|e }}" data-home-text="docs_login_text" class="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-800">{{ homepage_config.site.docs_login_text }}</a></div></div><div class="rounded-2xl border border-slate-200 bg-white p-6 font-mono text-sm leading-7 overflow-x-auto custom-scroll shadow-sm"><p class="text-slate-500"># 最简单的 URL 调用方式</p><p class="mt-2 whitespace-nowrap"><span class="text-sky-700">GET</span> /api/v1/parse?<span class="text-brand">key</span>=mp-xxx&amp;<span class="text-brand">url</span>=分享链接</p><div class="my-5 border-t border-slate-200"></div><p class="text-slate-500"># 推荐：密钥放在请求头</p><p class="mt-2 text-emerald-700">Authorization: Bearer mp-xxx</p></div></div></section>
 
         <!-- 常见问题 FAQ 板块 -->
         <section id="faq" class="border-t border-slate-200 bg-white">
             <div class="max-w-5xl mx-auto px-5 sm:px-8 py-20">
                 <div class="text-center max-w-2xl mx-auto mb-14">
-                    <p class="font-mono text-sm font-semibold text-brand">FREQUENTLY ASKED QUESTIONS</p>
-                    <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">常见问题解答</h2>
-                    <p class="mt-3 text-slate-600 leading-7">解答你在对接与使用 Media Parser API 过程中的常见疑问。</p>
+                    <p class="font-mono text-sm font-semibold text-brand" data-home-text="faq_eyebrow">{{ homepage_config.site.faq_eyebrow }}</p>
+                    <h2 data-home-text="faq_title" class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">{{ homepage_config.site.faq_title }}</h2>
+                    <p data-home-text="faq_description" class="mt-3 text-slate-600 leading-7">{{ homepage_config.site.faq_description }}</p>
                 </div>
 
-                <div class="space-y-4">
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white" open>
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>解析出来的视频和图集是高清无水印的吗？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            Media Parser 会尽量返回目标平台当前可获取的原始媒体地址，不主动对资源进行二次压缩。实际清晰度和水印情况取决于作品、平台接口、登录状态及平台后续调整，无法对所有链接作统一保证。
-                        </p>
+                <div id="homepage-faq-list" class="space-y-4">
+                    {% for item in homepage_config.faq_items %}
+                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white" {% if loop.first %}open{% endif %}>
+                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg"><span>{{ item.question }}</span><span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></span></summary>
+                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">{{ item.answer }}</p>
                     </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>提取出的音视频/图片直链会过期或遭遇防盗链吗？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            可能会。媒体地址通常由目标平台的 CDN 提供，可能包含时效签名、登录校验或防盗链策略，具体有效期由平台决定。对于拥有合法保存权且需要持久化的内容，请在解析后及时转存到自己的存储服务。
-                        </p>
-                    </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>遇到目标平台改版导致解析失败怎么办？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            请检查该平台是否需要 Cookie 等额外配置。如果问题仍然存在，请联系服务管理员，并提供脱敏后的示例链接和错误日志。
-                        </p>
-                    </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>如何获取和配置 API Key？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            首次使用时，访问 <code class="font-mono text-sm">/auth/setup</code> 创建管理员。用户登录控制台后可以创建和管理自己的 API Key；调用接口时推荐使用 <code class="font-mono text-sm">Authorization: Bearer mp-xxx</code>，也兼容 <code class="font-mono text-sm">?key=mp-xxx</code> 查询参数。
-                        </p>
-                    </details>
-
-                    <details class="group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 [&_summary::-webkit-details-marker]:hidden transition-all duration-200 hover:border-indigo-200 hover:bg-white">
-                        <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg">
-                            <span>QPS、有效期和解析积分如何配置？</span>
-                            <span class="ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </span>
-                        </summary>
-                        <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            这些限制均由服务管理员配置，并非固定商业套餐。默认新用户试用期为 7 天、初始积分为 100、账号限制为 2 QPS；管理员可在后台调整。触发 QPS 限制时返回 429，积分耗尽时返回 402，账号未开通或过期时返回 403。
-                        </p>
-                    </details>
+                    {% endfor %}
                 </div>
             </div>
         </section>
@@ -344,8 +295,8 @@
     <footer class="border-t border-slate-200 bg-white">
         <div class="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row gap-4 justify-between items-center text-sm text-slate-500">
             <div class="flex items-center gap-3">
-                <img src="{{ url_for('static', filename='images/logo-web.png') }}" alt="" class="w-7 h-7 rounded-lg border border-slate-200 bg-white p-1">
-                <span>Media Parser API · 多平台媒体解析服务</span>
+                <img data-home-logo src="{{ homepage_config.site.logo_url or url_for('static', filename='images/logo-web.png') }}" alt="" class="w-7 h-7 rounded-lg border border-slate-200 bg-white p-1">
+                <span data-home-text="footer_text">{{ homepage_config.site.footer_text }}</span>
             </div>
             <div class="flex items-center gap-6">
                 <span class="inline-flex items-center gap-2 text-slate-500 select-none">
@@ -1315,5 +1266,104 @@
             });
         });
     </script>
+
+<script id="homepage-customizer">
+(() => {
+  const config={{ homepage_config|tojson }};
+  const main=document.querySelector('main');
+  const nodes={hero:document.getElementById('hero'),parser:document.getElementById('parser'),capabilities:document.getElementById('capabilities'),docs:document.getElementById('docs'),faq:document.getElementById('faq')};
+  const footer=document.querySelector('footer');
+  const anchor=document.createComment('主页区块排序锚点');
+  if(main)main.insertBefore(anchor,main.firstChild);
+  let cursor=anchor;
+  const custom={};
+  const safeUrl=value=>{
+    try {
+      const parsed=new URL(value,location.origin);
+      if(parsed.protocol==='http:'||parsed.protocol==='https:')return parsed.href;
+      if((value.startsWith('/')&&!value.startsWith('//'))||value.startsWith('#'))return value;
+      return '#';
+    } catch { return '#'; }
+  };
+  Object.entries(config.blocks||{}).forEach(([id,item])=>{
+    if(!item.custom)return;
+    const section=document.createElement('section');
+    section.className='border-t border-slate-200 bg-white';
+    const wrap=document.createElement('div');
+    wrap.className='max-w-5xl mx-auto px-5 sm:px-8 py-16';
+    const heading=document.createElement('h2');
+    heading.className='text-2xl font-bold text-slate-900 mb-4';
+    heading.textContent=item.title||'';
+    const body=document.createElement('p');
+    body.className='text-slate-600 whitespace-pre-wrap leading-7';
+    body.textContent=item.description||'';
+    wrap.append(heading,body);
+    section.append(wrap);
+    custom[id]=section;
+  });
+  (config.order||[]).filter(id=>id!=='footer').forEach(id=>{
+    const item=config.blocks&&config.blocks[id];
+    const node=nodes[id]||custom[id];
+    if(!item||!node||!main)return;
+    node.style.display=item.enabled===false?'none':'';
+    if(['parser','capabilities','docs','faq'].includes(id))document.querySelectorAll('a[href="#'+id+'"]').forEach(link=>link.style.display=item.enabled===false?'none':'');
+    main.insertBefore(node,cursor.nextSibling);cursor=node;
+  });
+  if(footer&&config.blocks&&config.blocks.footer)footer.style.display=config.blocks.footer.enabled===false?'none':'';
+  Object.entries(config.site||{}).forEach(([key,value])=>{
+    document.querySelectorAll('[data-home-text="'+key+'"]').forEach(el=>el.textContent=value);
+    document.querySelectorAll('[data-home-href="'+key+'"]').forEach(el=>el.setAttribute('href',safeUrl(value)));
+  });
+  if(config.site&&config.site.logo_url){
+    document.querySelectorAll('[data-home-logo]').forEach(img=>img.src=safeUrl(config.site.logo_url));
+  }
+  if(config.site&&config.site.hero_image_url){
+    const code=document.querySelector('[data-home-hero-code]');
+    if(code){const image=document.createElement('img');image.src=safeUrl(config.site.hero_image_url);image.alt=config.site.hero_image_alt||'';image.referrerPolicy='no-referrer';image.className='w-full h-auto max-h-[520px] object-contain rounded-2xl border border-slate-200 bg-white shadow-xl';code.hidden=true;code.parentNode.append(image);}
+  }
+  const featureRoot=document.getElementById('homepage-feature-list');
+  if(featureRoot){
+    featureRoot.replaceChildren();
+    (config.features||[]).forEach((item,index)=>{
+      const card=document.createElement('article');
+      card.className='rounded-2xl border border-slate-200 bg-white p-6 shadow-sm';
+      const number=document.createElement('div');
+      number.className='text-brand font-mono font-semibold';
+      number.textContent=String(index+1).padStart(2,'0');
+      const heading=document.createElement('h3');
+      heading.className='mt-8 text-xl font-bold text-slate-950';
+      heading.textContent=item.title||'';
+      const paragraph=document.createElement('p');
+      paragraph.className='mt-3 text-slate-600 leading-7';
+      paragraph.textContent=item.description||'';
+      card.append(number,heading,paragraph);
+      featureRoot.append(card);
+    });
+  }
+  const faqRoot=document.getElementById('homepage-faq-list');
+  if(faqRoot){
+    faqRoot.replaceChildren();
+    (config.faq_items||[]).forEach((item,index)=>{
+      const details=document.createElement('details');
+      details.className='group rounded-2xl border border-slate-200 bg-slate-50/50 p-6 transition-all duration-200 hover:border-indigo-200 hover:bg-white';
+      if(index===0)details.open=true;
+      const summary=document.createElement('summary');
+      summary.className='flex items-center justify-between cursor-pointer font-bold text-slate-900 text-lg';
+      const question=document.createElement('span');
+      question.textContent=item.question||'';
+      const icon=document.createElement('span');
+      icon.className='ml-4 shrink-0 rounded-full bg-slate-100 p-1.5 text-slate-500 group-open:-rotate-180 group-open:bg-indigo-50 group-open:text-brand transition-all duration-200';
+      icon.innerHTML='<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
+      summary.append(question,icon);
+      const answer=document.createElement('p');
+      answer.className='mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4';
+      answer.textContent=item.answer||'';
+      details.append(summary,answer);
+      faqRoot.append(details);
+    });
+  }
+})();
+</script>
+
 </body>
 </html>

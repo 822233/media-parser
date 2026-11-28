@@ -71,6 +71,9 @@
             <a href="{{ url_for('admin.overview') }}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ 'bg-indigo-50/80 text-brand font-semibold shadow-2xs' if active_nav == 'overview' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                 <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('chart', 'w-4 h-4') }}</span><span>概览</span>
             </a>
+            <a href="{{ url_for('admin.homepage') }}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ 'bg-indigo-50/80 text-brand font-semibold shadow-2xs' if active_nav == 'homepage' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('layout-dashboard', 'w-4 h-4') }}</span><span>主页装修</span>
+            </a>
             <a href="{{ url_for('admin.settings') }}" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ 'bg-indigo-50/80 text-brand font-semibold shadow-2xs' if active_nav == 'settings' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                 <span class="w-5 h-5 flex items-center justify-center shrink-0">{{ icon('settings', 'w-4 h-4') }}</span><span>系统设置</span>
             </a>
@@ -190,7 +193,7 @@
                     <span class="text-slate-500 hidden sm:inline shrink-0 whitespace-nowrap">
                         {%- block nav_group -%}
                         {%- if g.user['role'] == 'admin' -%}
-                            {%- if active_nav in ['overview', 'settings'] -%}系统管理
+                            {%- if active_nav in ['overview', 'settings', 'homepage'] -%}系统管理
                             {%- elif active_nav in ['users', 'keys', 'platforms'] -%}业务管理
                             {%- elif active_nav == 'logs' -%}运维监控
                             {%- elif active_nav == 'docs' -%}参考文档

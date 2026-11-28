@@ -1,4 +1,5 @@
 import csv
+import json
 from datetime import datetime, time, timedelta, timezone
 
 import io
@@ -1415,3 +1416,37 @@ def batch_logs():
 
     db.commit()
     return redirect(url_for("admin.logs"))
+
+
+# 主页装修：保存结构化内容，不执行用户输入的 HTML/JavaScript
+
+@bp.get("/homepage")
+@admin_required
+def homepage():
+    from src.web.views import get_homepage_config
+    return render_template("admin/homepage.html", homepage_config=get_homepage_config(), active_nav="homepage")
+
+
+@bp.post("/homepage")
+@admin_required
+@csrf_protected
+def update_homepage():
+    from src.web.views import normalize_homepage_config
+    try:
+        config = normalize_homepage_config(json.loads(request.form.get("homepage_config", "")))
+        set_setting("homepage_content_config", json.dumps(config, ensure_ascii=False))
+        get_db().commit()
+        flash("主页内容已保存并发布", "success")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        flash("主页配置格式无效，未保存任何更改", "error")
+    return redirect(url_for("admin.homepage"))
+
+
+@bp.post("/homepage/reset")
+@admin_required
+@csrf_protected
+def homepage_reset():
+    set_setting("homepage_content_config", "")
+    get_db().commit()
+    flash("已恢复默认主页内容", "success")
+    return redirect(url_for("admin.homepage"))
