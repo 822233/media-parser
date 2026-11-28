@@ -221,7 +221,10 @@ def _revoke_reward(db, payload):
             return "rejected"
 
         revised_expiry = None
-        if original["days"] > 0 and user["expires_at"]:
+        if original["days"] > 0:
+            if not user["expires_at"]:
+                # 管理员已改为永久有效，不能擅自覆盖该人工授权。
+                return "rejected"
             current_expiry = _parse_datetime(user["expires_at"])
             original_after = _parse_datetime(original["after_expiry"])
             if current_expiry is None or original_after is None or current_expiry < original_after:
