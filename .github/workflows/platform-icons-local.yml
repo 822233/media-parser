@@ -7,6 +7,8 @@ on:
     branches: [integration/keydrop-cards]
     paths:
       - "scripts/vendor_platform_icons.py"
+      - "src/utils/platform_display.py"
+      - "static/images/platforms/**"
       - ".github/workflows/platform-icons-local.yml"
   workflow_dispatch:
 
