@@ -1306,6 +1306,7 @@
     const node=nodes[id]||custom[id];
     if(!item||!node||!main)return;
     node.style.display=item.enabled===false?'none':'';
+    if(['parser','capabilities','docs','faq'].includes(id))document.querySelectorAll('a[href="#'+id+'"]').forEach(link=>link.style.display=item.enabled===false?'none':'');
     main.insertBefore(node,cursor.nextSibling);cursor=node;
   });
   if(footer&&config.blocks&&config.blocks.footer)footer.style.display=config.blocks.footer.enabled===false?'none':'';
