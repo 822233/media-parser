@@ -54,12 +54,11 @@ _BRANDS = {
     "闲鱼": ("xianyu.svg", "FEE50F"),
     "星绘AI": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d2/78/e6/d278e6cc-c337-60c5-a3aa-233f94f2e6fc/AppIcon-0-0-1x_U007ephone-0-11-0-0-85-220.png/1200x630wa.png", "7158E2"),
     "好看视频": ("https://raw.githubusercontent.com/cherry2401/tai-video/main/public/icon/haokan.png", "246BCE"),
-    "快影": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/fb/91/8a/fb918af8-3d76-d6f2-d276-993423fdfbbb/Placeholder.mill/1200x630wa.jpg", "16A6A0"),
     "梨视频": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6b/b6/fe/6bb6fe1d-c9ae-46f8-65f3-13ee715311e4/AppIcon-0-0-1x_U007emarketing-0-6-0-0-85-220.png/1200x630wa.png", "F5A623"),
     "绿洲": ("https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/5b/b0/345bb010-ff63-1723-9ddb-d3166cbf1e11/AppIcon-0-0-1x_U007emarketing-0-3-0-0-85-220.png/1200x630wa.png", "38A879"),
     "美拍": ("https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-meipai.png", "F05A9D"),
-    "配音秀": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1f/c0/cd/1fc0cdde-b15d-707b-dea4-e35a37fe76bb/Placeholder.mill/1200x630wa.jpg", "7657C8"),
-    "松果时刻": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/18/15/ba/1815bab4-b4f4-1751-bfab-2b9f3a61f50c/Placeholder.mill/1200x630wa.jpg", "D18A35"),
+    "配音秀": ("https://img7.peiyinxiu.com/web/images/dubbing_logo.png?t=2", "7657C8"),
+    "松果时刻": ("https://www.pineconemoment.com/_next/image?q=75&url=%2F_next%2Fstatic%2Fmedia%2Flogo-icon.7214a9f6.png&w=256", "D18A35"),
     "皮皮搞笑": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/51/1d/2a/511d2acb-d927-b4e2-a910-f5983162323d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1200x630wa.png", "F07835"),
     "皮皮虾": ("https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c8/f7/2f/c8f72f74-2e4c-8a19-a4c1-2bc5f287537e/AppIcon-0-0-1x_U007emarketing-0-0-0-6-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png", "F18A2A"),
     "全民K歌": ("https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/af/0a/87/af0a8709-c8a6-094a-830c-8cc0842f9a18/AppIcon-0-0-1x_U007emarketing-0-0-0-10-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/1200x630wa.png", "22A6D5"),
@@ -67,7 +66,7 @@ _BRANDS = {
     "腾讯频道": ("https://upload.wikimedia.org/wikipedia/commons/9/91/QQ%E9%A2%91%E9%81%93Logo.svg", "1686E8"),
     "微视": ("https://raw.githubusercontent.com/WYQilin/remove-water-mark-mp/master/images/logo-microview.png", "F34F65"),
     "小云雀AI": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ac/a8/ce/aca8ceb5-de67-8ef9-6e02-e712b3ae6879/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/1200x630wa.png", "3B73D9"),
-    "新片场": ("https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/38/53/a7/3853a7af-fe40-6a33-8008-a71912cc467e/Placeholder.mill/1200x630wa.jpg", "222222"),
+    "新片场": ("https://play-lh.googleusercontent.com/udQZA7C5CWqe57shGZdjL34Q3QKir4-gvie9pXR1sLC1e5uO9d_9gXTvzipN1KzlP3Ty43GggbKohXnePyCy=w240-h480", "222222"),
     "央视频": ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/68/19/62/68196204-7949-8e89-866b-84f23eeb4210/AppIcon-1x_U007emarketing-0-8-0-0-sRGB-85-220-0.png/1200x630wa.png", "D92B32"),
 }
 
