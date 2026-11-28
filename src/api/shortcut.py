@@ -235,7 +235,7 @@ def activate():
     }), 200
 
 
-def authenticate_shortcut_token():
+def authenticate_shortcut_token(require_credits=True):
     authorization = request.headers.get("Authorization", "")
     token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
     install_id = request.headers.get("X-Shortcut-Installation", "").strip()
@@ -263,7 +263,7 @@ def authenticate_shortcut_token():
         return None, (403, "该凭证不属于当前快捷指令安装", "SHORTCUT_INSTALLATION_MISMATCH")
     if user_is_expired(row):
         return None, (403, "账号已到期", "ACCOUNT_EXPIRED")
-    if row["role"] != "admin" and row["user_credits"] is not None and row["user_credits"] != -1 and row["user_credits"] <= 0:
+    if require_credits and row["role"] != "admin" and row["user_credits"] is not None and row["user_credits"] != -1 and row["user_credits"] <= 0:
         return None, (402, "解析积分已耗尽，请兑换新的额度卡", "INSUFFICIENT_CREDITS")
     if not consume_rate_limit(f"shortcut:user:{row['user_id']}", row["user_qps"], 1):
         return None, (429, "请求过于频繁，请稍后再试", "RATE_LIMITED")
@@ -288,7 +288,7 @@ def shortcut_parse():
 
 @bp.post("/v1/shortcut/revoke")
 def revoke_shortcut_token():
-    access, error = authenticate_shortcut_token()
+    access, error = authenticate_shortcut_token(require_credits=False)
     if error:
         status, message, code = error
         return jsonify({"succ": False, "error_code": code, "message": message}), status
