@@ -7,7 +7,7 @@
 - Keydrop：负责卡密生成、批次管理、导出、禁用、兑换校验、兑换记录和管理后台。
 - Media Parser：继续使用现有用户、API Key、SQLite 额度与有效期；只增加兑换代理和签名权益接收接口。
 - 卡密兑换通过 Keydrop REST API 完成；Keydrop 通过 HMAC 签名回调发放权益。
-- 用户 ID 映射固定为 `mp:<Media Parser users.id>`，不需要用户再注册一个 Keydrop 账号。
+- Media Parser 用户与 Keydrop 用户必须建立服务端可信映射。Keydrop 的 `codes.redeem` 要求 `userId` 已存在于 Keydrop 用户表，不能直接使用 `mp:<Media Parser users.id>`。当前映射实现尚未完成，真实兑换暂不可用。
 
 Keydrop 采用 MIT 许可证，可以修改和自部署，但当前上游标记为 1.0 之前版本，正式销售前必须先完成自己的部署测试。它使用 Node.js 24、Next.js、Cloudflare Workers 和 D1；本地开发也支持本地 D1。不要把它的数据库或管理后台代码复制进本项目，优先通过官方 API 接入。
 
@@ -15,7 +15,7 @@ Keydrop 采用 MIT 许可证，可以修改和自部署，但当前上游标记�
 
 1. 用户使用自己的 Media Parser API Key 调用 `POST /api/v1/redeem`，提交卡密。
 2. Media Parser 根据 API Key 识别用户，使用服务端保存的 Keydrop API Token 调用 `POST /api/v1/operations`。
-3. 请求动作固定为 `codes.redeem`，用户标识固定为 `mp:<user_id>`。
+3. Media Parser 先通过受限的服务间身份映射机制取得真实 Keydrop `userId`，再调用 `codes.redeem`。不得信任客户端提交的 Keydrop 用户 ID。
 4. Keydrop 原子校验卡密并执行兑换，再向 Media Parser 的签名回调接口发放权益。
 5. Media Parser 验证 HMAC、时间戳和幂等 ID，在一个 SQLite 事务中增加额度或延长有效期。
 6. 只有回调成功持久化后，Keydrop 才会确认兑换成功。
@@ -40,13 +40,13 @@ Keydrop 上游的 `apps/web/src/custom/external-rewards.ts` 默认没有注册�
 ```ts
 export const externalRewardEndpoints: Readonly<Record<string, ExternalRewardEndpoint>> = {
   "media-parser": {
-    url: "https://<媒体解析服务域名>/api/integrations/keydrop/reward",
+    url: "https://york.qd.je/api/integrations/keydrop/reward",
     secretName: "MEDIA_PARSER",
   },
 };
 ```
 
-保留文件中已有的类型导入和其他配置；不要覆盖其他集成。将占位域名替换成 Media Parser 实际启用 HTTPS 的域名。
+保留文件中已有的类型导入和其他配置；不要覆盖其他集成。回调地址已指定为 `https://york.qd.je/api/integrations/keydrop/reward`。部署前仍须验证该域名 DNS、HTTPS 证书及公网可达性。
 
 ### 3. 配置签名密钥
 
@@ -161,6 +161,6 @@ Keydrop 回调地址：
 
 - Keydrop 上游仍处于 1.0 之前，先在独立测试商品和测试卡密上验证。
 - 当前适配器只接受 `repeat: "add"`。
-- 卡密兑换依赖 HTTPS 公网回调；正式服务器域名和 Cloudflare 部署配置尚未填入。
-- 尚未连接真实 Keydrop 实例，因此目前只能确认代码已接入，不能声称真实兑换成功。
+- 卡密回调域名已指定为 `york.qd.je`，但 DNS、HTTPS 证书和公网可达性尚未验证。
+- 尚未连接真实 Keydrop 实例；此外，Media Parser 与 Keydrop 的用户身份映射尚未实现，因此当前版本不能用于真实卡密兑换。
 - 需要在本地/CI 执行新增单元测试，再完成 Keydrop 测试环境的端到端兑换、重复提交、超时恢复、撤销和限流测试。
