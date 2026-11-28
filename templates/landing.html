@@ -39,16 +39,6 @@
             </a>
             <nav class="hidden lg:flex items-center gap-8 text-sm text-slate-600"><a href="#parser" class="hover:text-brand">在线解析</a><a href="#capabilities" class="hover:text-brand">平台能力</a><a href="#deployment" class="hover:text-brand">部署方式</a><a href="#docs" class="hover:text-brand">接入示例</a><a href="#faq" class="hover:text-brand">常见问题</a></nav>
             <div class="flex items-center gap-2 sm:gap-3">
-                <a href="https://github.com/ucmao/media-parser" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看 Media Parser 源码" title="GitHub 开源仓库" class="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition shadow-sm">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" class="w-4 h-4 fill-slate-900"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2.23c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.74-1.55-2.57-.3-5.27-1.29-5.27-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.71 5.39-5.29 5.68.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg>
-                    <span id="navStarBadge" class="hidden items-center gap-2">
-                        <span class="w-px h-3.5 bg-slate-200"></span>
-                        <span class="inline-flex items-center gap-1 font-bold text-slate-700">
-                            <svg viewBox="0 0 24 24" aria-hidden="true" class="w-3.5 h-3.5 fill-amber-400 stroke-amber-500"><path d="m12 2.5 2.9 5.88 6.49.94-4.7 4.58 1.11 6.46L12 17.3l-5.8 3.06 1.11-6.46-4.7-4.58 6.49-.94L12 2.5Z" stroke-width="1"/></svg>
-                            <span id="navGithubStars"></span>
-                        </span>
-                    </span>
-                </a>
                 <a href="{{ url_for('auth.login') }}" class="hidden sm:inline text-sm font-medium text-slate-600 hover:text-brand">登录</a>
                 <a href="{{ url_for('auth.register') }}" class="rounded-lg bg-brand px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700 transition"><span class="sm:hidden">注册</span><span class="hidden sm:inline">创建账号</span></a>
                 <!-- 移动端导航菜单开关按钮 -->
@@ -267,77 +257,7 @@
         </section>
 
         <!-- 开源使用与部署方式 -->
-        <section id="deployment" class="border-t border-slate-200 bg-white">
-            <div class="max-w-7xl mx-auto px-5 sm:px-8 py-20">
-                <div class="text-center max-w-3xl mx-auto mb-16">
-                    <p class="font-mono text-sm font-semibold text-brand">OPEN SOURCE & DEPLOYMENT</p>
-                    <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950">完全开源自建，按需灵活落地</h2>
-                    <p class="mt-4 text-slate-600 text-base leading-7">基于宽松的 MIT 协议开放，零商业授权门槛。解析引擎、业务数据与运行基础设施由部署者全权自主掌控。</p>
-                </div>
-
-                <div class="grid md:grid-cols-3 gap-8 items-stretch">
-                    <!-- 个人与轻量自用 -->
-                    <div class="rounded-3xl border border-slate-200 bg-white p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition">
-                        <div>
-                            <div class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">MIT LICENSE</div>
-                            <h3 class="mt-4 text-xl font-bold text-slate-950">个人与轻量自用</h3>
-                            <p class="mt-2 text-sm text-slate-500">适用于学习研究、个人工具开发与轻量级自动化集成</p>
-                            <div class="mt-6 flex items-baseline gap-1">
-                                <span class="text-4xl font-black text-slate-950">¥0</span>
-                                <span class="text-sm font-medium text-slate-500">/ 永久开源</span>
-                            </div>
-                            <div class="my-6 border-t border-slate-100"></div>
-                            <ul class="space-y-3.5 text-sm text-slate-600">
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-emerald-500 shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>完整开放源码与标准 JSON 规范</span></li>
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-emerald-500 shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>Docker Compose 单机快速启动</span></li>
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-emerald-500 shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>透明无暗桩，通过 GitHub 社区交流</span></li>
-                            </ul>
-                        </div>
-                        <a href="https://github.com/ucmao/media-parser" target="_blank" rel="noopener noreferrer" class="mt-8 w-full block text-center rounded-xl border border-slate-300 bg-white py-3 px-4 font-bold text-slate-800 hover:border-brand hover:text-brand transition">查看源码与部署文档</a>
-                    </div>
-
-                    <!-- 团队与私有中台 -->
-                    <div class="relative rounded-3xl border-2 border-brand bg-white p-8 flex flex-col justify-between shadow-xl ring-1 ring-brand/10">
-                        <div>
-                            <div class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-brand">SELF-HOSTED GATEWAY</div>
-                            <h3 class="mt-4 text-xl font-bold text-slate-950">团队私有网关</h3>
-                            <p class="mt-2 text-sm text-slate-500">适合将解析能力部署为团队或业务系统的统一内部服务</p>
-                            <div class="mt-6 flex items-baseline gap-1">
-                                <span class="text-4xl font-black text-brand">开箱即用</span>
-                                <span class="text-sm font-medium text-slate-500">/ 内置中台管控</span>
-                            </div>
-                            <div class="my-6 border-t border-slate-100"></div>
-                            <ul class="space-y-3.5 text-sm text-slate-600">
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-brand shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>租户、API Key、有效期与积分体系</span></li>
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-brand shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>用户 / 密钥 / 平台三级精细化流控</span></li>
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-brand shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>平台熔断开关、调用日志与用量统计</span></li>
-                            </ul>
-                        </div>
-                        <a href="#docs" class="mt-8 w-full block text-center rounded-xl bg-brand py-3 px-4 font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition">查看 API 接入方式</a>
-                    </div>
-
-                    <!-- 私有自治与合规 -->
-                    <div class="rounded-3xl border border-slate-200 bg-white p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition">
-                        <div>
-                            <div class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">DATA PRIVACY & COMPLIANCE</div>
-                            <h3 class="mt-4 text-xl font-bold text-slate-950">私有自治与合规</h3>
-                            <p class="mt-2 text-sm text-slate-500">私有网络独立运行，数据不过第三方，保障业务稳定与合规</p>
-                            <div class="mt-6 flex items-baseline gap-1">
-                                <span class="text-4xl font-black text-slate-950">自主掌控</span>
-                                <span class="text-sm font-medium text-slate-500">/ 本地私有运行</span>
-                            </div>
-                            <div class="my-6 border-t border-slate-100"></div>
-                            <ul class="space-y-3.5 text-sm text-slate-600">
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-emerald-500 shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>私网独立部署，无第三方调用与数据泄露风险</span></li>
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-emerald-500 shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>目标平台 Cookie 与密钥凭据完全本地化自管</span></li>
-                                <li class="flex items-center gap-3"><svg class="w-4 h-4 text-emerald-500 shrink-0 fill-current" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/></svg><span>自主把握频次，严格遵守目标平台使用规则</span></li>
-                            </ul>
-                        </div>
-                        <a href="https://github.com/ucmao/media-parser#%EF%B8%8F-%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AE--%E5%85%8D%E8%B4%A3%E5%A3%B0%E6%98%8E" target="_blank" rel="noopener noreferrer" class="mt-8 w-full block text-center rounded-xl border border-slate-300 bg-white py-3 px-4 font-bold text-slate-800 hover:border-slate-400 transition">查看开源协议与合规须知</a>
-                    </div>
-                </div>
-            </div>
-        </section>
+        
 
         <section id="docs" class="border-t border-slate-200 bg-slate-50"><div class="max-w-7xl mx-auto px-5 sm:px-8 py-20 grid lg:grid-cols-2 gap-12 items-center"><div><p class="font-mono text-sm font-semibold text-brand">QUICK START</p><h2 class="mt-3 text-3xl sm:text-4xl font-bold text-slate-950">GET 接口，小白也能用</h2><p class="mt-4 text-slate-600 leading-7">注册并由管理员开通有效期后，在控制台创建 API Key。推荐使用请求头传递密钥，也兼容直接放入查询参数。</p><div class="mt-7 flex gap-3"><a href="{{ url_for('auth.register') }}" class="rounded-xl bg-brand px-5 py-3 font-bold text-white">注册账号</a><a href="{{ url_for('auth.login') }}" class="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-800">进入控制台</a></div></div><div class="rounded-2xl border border-slate-200 bg-white p-6 font-mono text-sm leading-7 overflow-x-auto custom-scroll shadow-sm"><p class="text-slate-500"># 最简单的 URL 调用方式</p><p class="mt-2 whitespace-nowrap"><span class="text-sky-700">GET</span> /api/v1/parse?<span class="text-brand">key</span>=mp-xxx&amp;<span class="text-brand">url</span>=分享链接</p><div class="my-5 border-t border-slate-200"></div><p class="text-slate-500"># 推荐：密钥放在请求头</p><p class="mt-2 text-emerald-700">Authorization: Bearer mp-xxx</p></div></div></section>
 
@@ -383,7 +303,7 @@
                             </span>
                         </summary>
                         <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            请先更新到项目最新版本，并检查该平台是否需要 Cookie 等额外配置。如果问题仍然存在，可携带脱敏后的示例链接和错误日志提交 GitHub Issue。开源自部署实例不会自动热更新，升级前请先在自己的环境中验证。
+                            请检查该平台是否需要 Cookie 等额外配置。如果问题仍然存在，请联系服务管理员，并提供脱敏后的示例链接和错误日志。
                         </p>
                     </details>
 
@@ -395,7 +315,7 @@
                             </span>
                         </summary>
                         <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            自部署后，首次访问 <code class="font-mono text-sm">/auth/setup</code> 创建管理员。用户登录控制台后可以创建和管理自己的 API Key；调用接口时推荐使用 <code class="font-mono text-sm">Authorization: Bearer mp-xxx</code>，也兼容 <code class="font-mono text-sm">?key=mp-xxx</code> 查询参数。
+                            首次使用时，访问 <code class="font-mono text-sm">/auth/setup</code> 创建管理员。用户登录控制台后可以创建和管理自己的 API Key；调用接口时推荐使用 <code class="font-mono text-sm">Authorization: Bearer mp-xxx</code>，也兼容 <code class="font-mono text-sm">?key=mp-xxx</code> 查询参数。
                         </p>
                     </details>
 
@@ -407,7 +327,7 @@
                             </span>
                         </summary>
                         <p class="mt-4 text-slate-600 leading-7 text-sm sm:text-base border-t border-slate-100 pt-4">
-                            这些限制均由自部署实例的管理员配置，并非固定商业套餐。默认新用户试用期为 7 天、初始积分为 100、账号限制为 2 QPS；管理员可在后台调整。触发 QPS 限制时返回 429，积分耗尽时返回 402，账号未开通或过期时返回 403。
+                            这些限制均由服务管理员配置，并非固定商业套餐。默认新用户试用期为 7 天、初始积分为 100、账号限制为 2 QPS；管理员可在后台调整。触发 QPS 限制时返回 429，积分耗尽时返回 402，账号未开通或过期时返回 403。
                         </p>
                     </details>
                 </div>
@@ -428,7 +348,7 @@
                     <span class="w-2 h-2 rounded-full {{ 'bg-emerald-500' if api_enabled else 'bg-amber-500' }}"></span>
                     <span>{{ '系统正常运行' if api_enabled else '系统维护中' }}</span>
                 </span>
-                <a class="hover:text-brand transition" href="https://github.com/ucmao/media-parser" target="_blank" rel="noopener noreferrer">GitHub</a>
+                
             </div>
         </div>
     </footer>
@@ -1257,7 +1177,6 @@
             }
         }
         input.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key==='Enter')handleParse()});
-        fetch('https://api.github.com/repos/ucmao/media-parser',{headers:{Accept:'application/vnd.github+json'}}).then(res=>res.ok?res.json():Promise.reject()).then(repo=>{if(repo&&repo.stargazers_count!==undefined){const countStr=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(repo.stargazers_count);const navEl=document.getElementById('navGithubStars'),navBadge=document.getElementById('navStarBadge');if(navEl)navEl.textContent=countStr;if(navBadge){navBadge.classList.remove('hidden');navBadge.classList.add('inline-flex')}}}).catch(()=>{});
     </script>
 
     <!-- 动效增强：GSAP / ScrollTrigger / split-type / Lenis（均 defer，失败时页面功能不受影响） -->
