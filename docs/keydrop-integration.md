@@ -1,5 +1,9 @@
 # Keydrop 卡密系统接入说明
 
+## 部署入口
+
+完整部署顺序、Cloudflare D1 配置、服务器 Docker Compose、`york.qd.je` Tunnel 路由及上线验收步骤见 [Keydrop 联合部署说明](keydrop-deployment.md)。Keydrop Fork 的 Worker 部署说明见 [Keydrop 仓库部署指南](https://github.com/822233/keydrop/blob/integration/media-parser/apps/web/DEPLOYMENT.md)。
+
 ## 方案与职责
 
 本项目不自行开发卡密库存、批次、发码和管理后台，直接复用开源项目 [Keydrop](https://github.com/all-right-LLC/keydrop)。
@@ -35,7 +39,7 @@ Keydrop 采用 MIT 许可证，可以修改和自部署，但当前上游标记�
 
 ### 2. 注册外部权益接收端
 
-Keydrop 上游的 `apps/web/src/custom/external-rewards.ts` 默认没有注册外部服务。需要在你自己的 Keydrop Fork 中增加一个端点注册项：
+Keydrop 上游默认没有注册 Media Parser 外部服务。当前配套 Fork 的 `integration/media-parser` 分支已经在 `apps/web/src/custom/external-rewards.ts` 注册了以下端点，无需再次手动添加：
 
 ```ts
 export const externalRewardEndpoints: Readonly<Record<string, ExternalRewardEndpoint>> = {
@@ -46,7 +50,7 @@ export const externalRewardEndpoints: Readonly<Record<string, ExternalRewardEndp
 };
 ```
 
-保留文件中已有的类型导入和其他配置；不要覆盖其他集成。回调地址已指定为 `https://york.qd.je/api/integrations/keydrop/reward`。部署前仍须验证该域名 DNS、HTTPS 证书及公网可达性。
+该配置必须随 Keydrop Fork 一起部署。不要在其他集成配置中覆盖它。回调地址固定为 `https://york.qd.je/api/integrations/keydrop/reward`；部署前仍须验证该域名 DNS、HTTPS 证书及公网可达性。
 
 ### 3. 配置签名密钥
 
@@ -165,4 +169,5 @@ Keydrop 回调地址：
 - 卡密回调域名已指定为 `york.qd.je`，但 DNS、HTTPS 证书和公网可达性尚未验证。
 - 已实现自动创建/恢复 Keydrop 用户及本地双向映射；首次使用前必须配置 `KEYDROP_IDENTITY_SECRET`（32 字节随机密钥，64 位十六进制），并长期保持不变。该密钥与 API Token、HMAC 回调密钥相互独立。
 - 仍需连接真实 Keydrop 实例验证 Better Auth 注册/登录响应、真实兑换、重复提交、超时恢复及撤销流程；在完成端到端测试前，不应投入正式使用。
-- 需要在本地/CI 执行新增单元测试，再完成 Keydrop 测试环境的端到端兑换、重复提交、超时恢复、撤销和限流测试。
+- Media Parser 集成分支的专项测试与完整回归测试已通过；Keydrop 分支的 GitHub Actions 尚未产生任何运行记录，不能视为 CI 已通过。
+- 仍需在 Keydrop 测试环境完成端到端兑换、重复提交、超时恢复、撤销和限流测试。
