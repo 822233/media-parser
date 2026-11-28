@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from app import create_app
 from src.db import get_db, utcnow
+from src.api.keydrop import _keydrop_identity_credentials
 
 
 SECRET = "11" * 32
@@ -83,6 +84,16 @@ class KeydropIntegrationTest(unittest.TestCase):
                 "reclaimOnRevoke": True,
             },
         }
+
+    def test_keydrop_identity_email_local_part_respects_rfc_limit(self):
+        subject = str(uuid.uuid4())
+        with self.app.app_context():
+            first = _keydrop_identity_credentials(self.user_id, subject)
+            second = _keydrop_identity_credentials(self.user_id, subject)
+        self.assertIsNotNone(first)
+        self.assertEqual(first, second)
+        self.assertLessEqual(len(first["email"].split("@", 1)[0]), 64)
+        self.assertEqual(len(first["password"]), 64)
 
     def test_credit_reward_is_applied_once(self):
         payload = self.payload("credits", amount=40)
