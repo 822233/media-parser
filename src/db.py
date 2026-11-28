@@ -108,6 +108,11 @@ CREATE TABLE IF NOT EXISTS keydrop_user_links (
     keydrop_user_id TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS keydrop_user_identity_subjects (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    identity_subject TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+);
 """
 
 
