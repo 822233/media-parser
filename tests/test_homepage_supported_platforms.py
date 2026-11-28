@@ -41,6 +41,11 @@ class HomepageSupportedPlatformsTest(unittest.TestCase):
             "抖音": "images/platforms/douyin.svg",
             "QQ音乐": "images/platforms/qq-music.svg",
             "网易云音乐": "images/platforms/netease-cloud-music.svg",
+            "AcFun": "images/platforms/acfun.svg",
+            "酷狗音乐": "images/platforms/kugou-music.svg",
+            "汽水音乐": "images/platforms/qishui-music.svg",
+            "最右": "images/platforms/zuiyou.svg",
+            "拼多多": "images/platforms/pinduoduo.svg",
         }
         for name, path in expected.items():
             with self.subTest(platform=name):
