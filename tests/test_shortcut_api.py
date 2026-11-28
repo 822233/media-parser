@@ -118,6 +118,35 @@ class ShortcutApiTest(unittest.TestCase):
         self.assertEqual(revoked.status_code, 200)
         self.assertEqual(rejected.status_code, 401)
 
+        # 同一卡密、同一安装重新激活可恢复服务，但必须签发新令牌。
+        reactivated, post = self.activate()
+        self.assertEqual(reactivated.status_code, 200)
+        new_token = reactivated.get_json()["data"]["access_token"]
+        self.assertNotEqual(new_token, token)
+        self.assertEqual(post.call_count, 0)  # 不重复兑换 Keydrop 卡密
+
+        old_token_result = self.client.post(
+            "/api/v1/shortcut/parse",
+            json={"url": "https://example.com/video"},
+            headers=headers,
+        )
+        self.assertEqual(old_token_result.status_code, 401)
+
+        new_headers = {
+            "Authorization": f"Bearer {new_token}",
+            "X-Shortcut-Installation": self.install_id,
+        }
+        with patch("src.api.parse._execute_parse", return_value=({"succ": True}, 200)):
+            new_token_result = self.client.post(
+                "/api/v1/shortcut/parse",
+                json={"url": "https://example.com/video"},
+                headers=new_headers,
+            )
+        self.assertEqual(new_token_result.status_code, 200)
+        with self.app.app_context():
+            token_rows = get_db().execute("SELECT COUNT(*) AS n FROM shortcut_tokens").fetchone()["n"]
+        self.assertEqual(token_rows, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
