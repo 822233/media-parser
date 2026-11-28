@@ -176,7 +176,7 @@ def admin_required(view):
             return redirect(url_for("auth.login", next=request.path))
         if g.user["role"] != "admin":
             flash("需要管理员权限", "error")
-            return redirect(url_for("portal.online_parse"))
+            return redirect(url_for("portal.dashboard"))
         return view(*args, **kwargs)
     return wrapped
 
@@ -393,7 +393,7 @@ def register():
                             msg = f"欢迎使用 Media Parser！已发放 {initial_credits} 点免费额度，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
 
                     flash(msg, "success")
-                    return redirect(url_for("portal.dashboard"))
+                    return redirect(url_for("portal.online_parse"))
                 except Exception as exc:
                     if "UNIQUE" not in str(exc).upper():
                         raise
