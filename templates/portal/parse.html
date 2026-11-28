@@ -37,7 +37,7 @@
                 <div id="console-supported-platform-list" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
                     {% for platform in supported_platforms %}
                     <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-1.5 py-3 transition hover:border-indigo-200 hover:bg-white hover:shadow-sm">
-                        <div class="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-white text-xs font-bold text-slate-600">
+                        <div class="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 text-xs font-bold text-white" style="background: {{ platform.color }}">
                             <span class="platform-monogram">{{ platform.monogram }}</span>
                             {% if platform.logo_url %}
                             <img src="{{ platform.logo_url }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="absolute inset-0 m-auto h-6 w-6 object-contain" onload="this.previousElementSibling.classList.add('hidden')" onerror="this.remove()">
