@@ -1467,8 +1467,9 @@ def update_homepage():
     return redirect(url_for("admin.homepage"))
 
 
-@bp.get("/homepage/reset")
+@bp.post("/homepage/reset")
 @admin_required
+@csrf_protected
 def homepage_reset():
     set_setting("homepage_content_config", "")
     get_db().commit()
