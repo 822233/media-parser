@@ -39,7 +39,7 @@
                     <article class="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-1.5 py-3 transition hover:border-indigo-200 hover:bg-white hover:shadow-sm">
                         <div class="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
                             {% if platform.logo_path %}
-                            <img src="{{ url_for('static', filename=platform.logo_path) }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" class="h-7 w-7 object-contain" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                            <img src="{{ platform.logo_path if platform.logo_path.startswith('https://') else url_for('static', filename=platform.logo_path) }}" alt="{{ platform.name }} 图标" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="h-9 w-9 object-contain" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
                             <span hidden class="flex h-full w-full items-center justify-center rounded-xl text-xs font-bold text-white" style="background: {{ platform.color }}">{{ platform.monogram }}</span>
                             {% else %}
                             <span class="flex h-full w-full items-center justify-center rounded-xl text-xs font-bold text-white" style="background: {{ platform.color }}">{{ platform.monogram }}</span>
