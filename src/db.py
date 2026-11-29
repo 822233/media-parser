@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS keydrop_reward_operations (
     reward_kind TEXT NOT NULL,
     credits_amount INTEGER NOT NULL DEFAULT 0,
     days INTEGER NOT NULL DEFAULT 0,
+    permanent INTEGER NOT NULL DEFAULT 0,
     before_credits INTEGER,
     after_credits INTEGER,
     before_expiry TEXT,
@@ -168,6 +169,7 @@ _COLUMN_MIGRATIONS = {
     "keydrop_reward_operations": {
         "before_credits": "INTEGER",
         "after_credits": "INTEGER",
+        "permanent": "INTEGER NOT NULL DEFAULT 0",
     },
 }
 
