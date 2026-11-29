@@ -358,7 +358,7 @@ def _apply_reward(db, payload):
         "INSERT INTO keydrop_reward_operations("
         "operation_id,request_hash,user_id,action,reward_kind,credits_amount,days,permanent,"
         "before_credits,after_credits,before_expiry,after_expiry,status,created_at"
-        ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'applied',?)",
+        ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'applied',?)",
         (
             operation_id, request_hash, user_id, "apply", kind, credits, days, int(permanent),
             user["credits"], after_credits, before_expiry, after_expiry, utcnow(),
