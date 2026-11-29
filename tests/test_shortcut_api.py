@@ -1,6 +1,11 @@
+import hashlib
+import hmac
+import json
 import os
 import tempfile
+import time
 import unittest
+import uuid
 from unittest.mock import Mock, patch
 
 from app import create_app
@@ -19,6 +24,7 @@ class ShortcutApiTest(unittest.TestCase):
             "KEYDROP_IDENTITY_SECRET": "22" * 32,
             "KEYDROP_PRODUCT_ID": "12345678-1234-1234-1234-123456789012",
             "SHORTCUT_TOKEN_SECRET": "33" * 32,
+            "KEYDROP_EXTERNAL_REWARD_SECRET": "44" * 32,
         })
         self.client = self.app.test_client()
         self.install_id = "11111111-1111-4111-8111-111111111111"
@@ -38,6 +44,39 @@ class ShortcutApiTest(unittest.TestCase):
                 json={"code": code, "installation_id": installation_id or self.install_id},
             )
         return result, post
+
+    def apply_reward(self, reward_payload):
+        with self.app.app_context():
+            db = get_db()
+            user_id = db.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
+            db.execute(
+                "INSERT INTO keydrop_user_links(user_id,keydrop_user_id,created_at) VALUES(?,?,?)",
+                (user_id, "keydrop-user-1", "2026-01-01T00:00:00+00:00"),
+            )
+            db.commit()
+        operation_id = str(uuid.uuid4())
+        payload = {
+            "version": 1,
+            "operationId": operation_id,
+            "userId": "keydrop-user-1",
+            "reward": {"repeat": "add", "payload": reward_payload},
+        }
+        raw_body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        timestamp = str(int(time.time()))
+        signature = hmac.new(
+            bytes.fromhex("44" * 32),
+            timestamp.encode("ascii") + b"." + raw_body,
+            hashlib.sha256,
+        ).hexdigest()
+        return self.client.post(
+            "/api/integrations/keydrop/reward",
+            data=raw_body,
+            headers={
+                "Content-Type": "application/json",
+                "Keydrop-Signature": f"t={timestamp},v1={signature}",
+                "Idempotency-Key": operation_id,
+            },
+        )
 
     def test_activation_creates_one_user_without_default_trial_credits(self):
         response, post = self.activate()
@@ -98,6 +137,72 @@ class ShortcutApiTest(unittest.TestCase):
         self.assertEqual(denied.get_json()["error_code"], "SHORTCUT_INSTALLATION_MISMATCH")
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(parse.call_count, 1)
+
+    def test_shortcut_membership_card_starts_expiry_at_first_reward(self):
+        activation, _ = self.activate()
+        self.assertEqual(activation.status_code, 200)
+        response = self.apply_reward({"kind": "membership", "days": 30})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "applied")
+        with self.app.app_context():
+            user = get_db().execute(
+                "SELECT expires_at FROM users LIMIT 1"
+            ).fetchone()
+        self.assertIsNotNone(user["expires_at"])
+        from datetime import datetime, timedelta, timezone
+        expiry = datetime.fromisoformat(user["expires_at"])
+        remaining = expiry - datetime.now(timezone.utc)
+        self.assertGreater(remaining.total_seconds(), 29 * 86400)
+        self.assertLessEqual(remaining.total_seconds(), 30 * 86400 + 5)
+
+        token = activation.get_json()["data"]["access_token"]
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "X-Shortcut-Installation": self.install_id,
+        }
+        with self.app.app_context():
+            get_db().execute(
+                "UPDATE users SET expires_at='2000-01-01T00:00:00+00:00'"
+            )
+            get_db().commit()
+        denied = self.client.post(
+            "/api/v1/shortcut/parse",
+            json={"url": "https://example.com/video"},
+            headers=headers,
+        )
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(denied.get_json()["error_code"], "ACCOUNT_EXPIRED")
+
+    def test_shortcut_credit_card_is_enforced_after_balance_reaches_zero(self):
+        activation, _ = self.activate()
+        self.assertEqual(activation.status_code, 200)
+        response = self.apply_reward({"kind": "credits", "amount": 100})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "applied")
+        with self.app.app_context():
+            user = get_db().execute(
+                "SELECT credits, expires_at FROM users LIMIT 1"
+            ).fetchone()
+        self.assertEqual(user["credits"], 100)
+        self.assertIsNone(user["expires_at"])
+
+        token = activation.get_json()["data"]["access_token"]
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "X-Shortcut-Installation": self.install_id,
+        }
+        with self.app.app_context():
+            get_db().execute("UPDATE users SET credits=0")
+            get_db().commit()
+        with patch("src.api.parse._execute_parse") as parse:
+            denied = self.client.post(
+                "/api/v1/shortcut/parse",
+                json={"url": "https://example.com/video"},
+                headers=headers,
+            )
+        self.assertEqual(denied.status_code, 402)
+        self.assertEqual(denied.get_json()["error_code"], "INSUFFICIENT_CREDITS")
+        parse.assert_not_called()
 
     def test_revoked_token_is_rejected(self):
         activation, _ = self.activate()
