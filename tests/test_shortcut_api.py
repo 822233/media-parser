@@ -50,7 +50,7 @@ class ShortcutApiTest(unittest.TestCase):
             db = get_db()
             user_id = db.execute("SELECT id FROM users LIMIT 1").fetchone()["id"]
             db.execute(
-                "INSERT INTO keydrop_user_links(user_id,keydrop_user_id,created_at) VALUES(?,?,?)",
+                "INSERT OR IGNORE INTO keydrop_user_links(user_id,keydrop_user_id,created_at) VALUES(?,?,?)",
                 (user_id, "keydrop-user-1", "2026-01-01T00:00:00+00:00"),
             )
             db.commit()
@@ -252,6 +252,54 @@ class ShortcutApiTest(unittest.TestCase):
             token_rows = get_db().execute("SELECT COUNT(*) AS n FROM shortcut_tokens").fetchone()["n"]
         self.assertEqual(token_rows, 1)
 
+
+    def test_keydrop_documented_duration_payload_supports_year_membership(self):
+        self.activate()
+        response = self.apply_reward({"plan": "pro", "duration": {"days": 365}})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "applied")
+        with self.app.app_context():
+            user = get_db().execute("SELECT expires_at FROM users LIMIT 1").fetchone()
+        from datetime import datetime, timezone
+        remaining = datetime.fromisoformat(user["expires_at"]) - datetime.now(timezone.utc)
+        self.assertGreater(remaining.total_seconds(), 364 * 86400)
+        self.assertLessEqual(remaining.total_seconds(), 365 * 86400 + 5)
+
+    def test_credit_amount_is_dynamic_and_bundle_applies_both_entitlements(self):
+        self.activate()
+        credits = self.apply_reward({"amount": 2500})
+        self.assertEqual(credits.get_json()["status"], "applied")
+        bundle = self.apply_reward({
+            "kind": "bundle", "credits": 750, "duration": {"days": 90}
+        })
+        self.assertEqual(bundle.get_json()["status"], "applied")
+        with self.app.app_context():
+            user = get_db().execute(
+                "SELECT credits, expires_at FROM users LIMIT 1"
+            ).fetchone()
+        self.assertEqual(user["credits"], 3250)
+        from datetime import datetime, timedelta, timezone
+        expiry = datetime.fromisoformat(user["expires_at"])
+        self.assertGreater(expiry, datetime.now(timezone.utc) + timedelta(days=89))
+
+    def test_permanent_membership_is_recorded_and_blocks_expiring_cards(self):
+        self.activate()
+        lifetime = self.apply_reward({
+            "plan": "pro", "duration": {"type": "permanent"}
+        })
+        self.assertEqual(lifetime.get_json()["status"], "applied")
+        with self.app.app_context():
+            db = get_db()
+            user = db.execute("SELECT expires_at FROM users LIMIT 1").fetchone()
+            operation = db.execute(
+                "SELECT permanent, days FROM keydrop_reward_operations "
+                "WHERE action='apply' ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
+        self.assertIsNone(user["expires_at"])
+        self.assertEqual(operation["permanent"], 1)
+        self.assertEqual(operation["days"], 0)
+        monthly = self.apply_reward({"kind": "membership", "days": 30})
+        self.assertEqual(monthly.get_json()["status"], "rejected")
 
 if __name__ == "__main__":
     unittest.main()
