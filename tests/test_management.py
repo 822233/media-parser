@@ -93,7 +93,7 @@ class ManagementTest(unittest.TestCase):
                     "csrf_token": self.csrf(), "username": username, "password": "123456",
                 })
                 self.assertEqual(response.status_code, 302)
-                self.assertTrue(response.location.endswith("/admin" if role == "admin" else "/console"))
+                self.assertTrue(response.location.endswith("/admin" if role == "admin" else "/console/parse"))
 
         self.client.post("/auth/login", data={
             "csrf_token": self.csrf(), "username": "admin", "password": "123456",
@@ -918,8 +918,8 @@ class ManagementTest(unittest.TestCase):
             follow_redirects=False,
         )
         self.assertEqual(response.status_code, 302)
-        # Should redirect directly to portal dashboard (/console or /console/overview), not admin
-        self.assertTrue(response.location.endswith("/console") or response.location.endswith("/console/overview"))
+        # 普通用户默认进入在线解析，不允许跳转到管理后台
+        self.assertTrue(response.location.endswith("/console/parse"))
         self.assertNotIn("/admin", response.location)
 
 

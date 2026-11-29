@@ -1,0 +1,17 @@
+{% macro render_platform_icon(platform, extra_class='') -%}
+<div class="platform-icon-box {{ extra_class }}" style="--platform-color: {{ platform.color }}">
+    {% if platform.logo_path %}
+    <img
+        src="{{ url_for('static', filename=platform.logo_path) }}"
+        alt="{{ platform.name }} 图标"
+        loading="lazy"
+        decoding="async"
+        class="platform-icon-image{% if platform.logo_variant == 'wide' %} platform-icon-image-wide{% endif %}"
+        onerror="this.hidden=true;this.nextElementSibling.hidden=false"
+    >
+    <span class="platform-monogram" hidden>{{ platform.monogram }}</span>
+    {% else %}
+    <span class="platform-monogram">{{ platform.monogram }}</span>
+    {% endif %}
+</div>
+{%- endmacro %}

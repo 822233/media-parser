@@ -1,0 +1,33 @@
+name: 原生部署配置检查
+
+on:
+  pull_request:
+    paths:
+      - "scripts/deploy-native.sh"
+      - "deploy/media-parser.service"
+      - "docs/native-deployment.md"
+      - "tests/test_native_deploy_config.py"
+      - ".github/workflows/native-deploy-check.yml"
+  push:
+    branches:
+      - feature/native-systemd-deploy
+    paths:
+      - "scripts/deploy-native.sh"
+      - "deploy/media-parser.service"
+      - "docs/native-deployment.md"
+      - "tests/test_native_deploy_config.py"
+      - ".github/workflows/native-deploy-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-deploy-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+      - name: 检查 Bash 语法
+        run: bash -n scripts/deploy-native.sh
+      - name: 检查 systemd 部署配置
+        run: python3 -m unittest discover -s tests -p 'test_native_deploy_config.py' -v

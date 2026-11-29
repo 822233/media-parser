@@ -102,7 +102,7 @@ def get_client_ip():
     return request.remote_addr or "127.0.0.1"
 
 
-def authenticate_api_key():
+def authenticate_api_key(require_credits=True, allow_expired=False):
     if current_app and current_app.config.get("API_ONLY"):
         return None, None
     authorization = request.headers.get("Authorization", "")
@@ -129,9 +129,9 @@ def authenticate_api_key():
         return None, (401, "API Key 无效", "INVALID_API_KEY")
     if not row["active"] or not row["user_active"]:
         return None, (403, "API Key 或账号已停用", "API_KEY_DISABLED")
-    if user_is_expired(row):
+    if not allow_expired and user_is_expired(row):
         return None, (403, "账号尚未开通或已到期", "ACCOUNT_EXPIRED")
-    if row["role"] != "admin" and row["user_credits"] is not None and row["user_credits"] != -1 and row["user_credits"] <= 0:
+    if require_credits and row["role"] != "admin" and row["user_credits"] is not None and row["user_credits"] != -1 and row["user_credits"] <= 0:
         return None, (402, "账号解析积分已耗尽，请联系管理员充值", "INSUFFICIENT_CREDITS")
     limits = [(f"user:{row['user_id']}", row["user_qps"], 1)]
     if row["qps_limit"]:

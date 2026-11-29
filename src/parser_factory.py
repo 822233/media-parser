@@ -31,6 +31,12 @@ class ParserFactory:
             cls._discovered = True
 
     @classmethod
+    def get_supported_platforms(cls):
+        """返回当前已注册的全部平台名称，供界面与能力展示复用。"""
+        cls._discover()
+        return sorted(cls.platform_to_parser)
+
+    @classmethod
     def get_parser_class(cls, platform: str):
         cls._discover()
         return cls.platform_to_parser.get(platform)

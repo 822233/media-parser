@@ -2,14 +2,17 @@ import os
 import secrets
 import fcntl
 from datetime import timedelta
-from flask import Flask
+from flask import Flask, g
 from flask_cors import CORS
 from src.api.parse import bp as api_bp
-from src.web.views import bp as web_bp
+from src.api.keydrop import bp as keydrop_bp, api_bp as keydrop_api_bp
+from src.api.shortcut import bp as shortcut_bp, init_shortcut_schema
+from src.web.views import bp as web_bp, get_homepage_config
 from src.auth import bp as auth_bp, register_template_helpers
 from src.web.portal import bp as portal_bp
 from src.web.admin import bp as admin_bp
-from src.db import init_app as init_database
+from src.db import init_app as init_database, setting
+from src.utils.url_validation import is_http_url
 from src.utils.proxy_manager import ProxyManager
 from src.mailer import load_smtp_config
 from configs.logging_config import get_logger
@@ -59,6 +62,12 @@ def create_app(config=None):
     app.config['API_ONLY'] = os.getenv(
         'API_ONLY', ''
     ).strip().lower() in {'1', 'true', 'yes', 'on'}
+    app.config['KEYDROP_EXTERNAL_REWARD_SECRET'] = os.getenv('KEYDROP_EXTERNAL_REWARD_SECRET', '').strip()
+    app.config['KEYDROP_API_URL'] = os.getenv('KEYDROP_API_URL', '').strip()
+    app.config['KEYDROP_IDENTITY_SECRET'] = os.getenv('KEYDROP_IDENTITY_SECRET', '').strip()
+    app.config['KEYDROP_API_TOKEN'] = os.getenv('KEYDROP_API_TOKEN', '').strip()
+    app.config['KEYDROP_PRODUCT_ID'] = os.getenv('KEYDROP_PRODUCT_ID', '').strip()
+    app.config['SHORTCUT_TOKEN_SECRET'] = os.getenv('SHORTCUT_TOKEN_SECRET', '').strip()
     app.config.update(load_smtp_config())
     if hasattr(app, 'json'):
         app.json.sort_keys = False
@@ -71,6 +80,8 @@ def create_app(config=None):
     if not app.config.get('SECRET_KEY'):
         app.config['SECRET_KEY'] = _load_or_create_secret(database_dir or app.instance_path)
     init_database(app)
+    with app.app_context():
+        init_shortcut_schema()
     manager = ProxyManager(
         app.config["DATABASE"], app.config["DYNAMIC_PROXY_API_URL"],
         mode=app.config.get("PROXY_MODE"), pool_size=app.config.get("PROXY_POOL_SIZE"),
@@ -91,8 +102,35 @@ def create_app(config=None):
 
     # 注册蓝图
     app.register_blueprint(api_bp, url_prefix='/api')
+    app.register_blueprint(keydrop_bp, url_prefix='/api/integrations/keydrop')
+    app.register_blueprint(keydrop_api_bp, url_prefix='/api')
+    app.register_blueprint(shortcut_bp, url_prefix='/api')
     if not app.config.get('API_ONLY'):
         register_template_helpers(app)
+
+        @app.context_processor
+        def inject_site_branding():
+            site = get_homepage_config().get("site", {})
+            return {
+                "site_branding": {
+                    "brand_text": site.get("brand_text") or "Media Parser API",
+                    "logo_url": site.get("logo_url") or "",
+                }
+            }
+
+        @app.context_processor
+        def inject_purchase_link():
+            link = setting("purchase_link_url", "")
+            enabled = setting("purchase_link_enabled", "0") == "1"
+            valid_link = link if enabled and is_http_url(link) else None
+            user = g.get("user")
+            # 主页购买入口对所有访客开放；控制台侧栏仍仅向普通用户显示。
+            sidebar_link = valid_link if user and user["role"] != "admin" else None
+            return {
+                "purchase_link": sidebar_link,
+                "homepage_purchase_link": valid_link,
+            }
+
         app.register_blueprint(web_bp)
         app.register_blueprint(auth_bp)
         app.register_blueprint(portal_bp)

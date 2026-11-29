@@ -1,4 +1,6 @@
 import unittest
+from unittest.mock import patch
+
 from app import app
 
 
@@ -22,6 +24,28 @@ class LandingErrorFriendlyTest(unittest.TestCase):
         self.assertIn('id="errorTag"', html)
         self.assertIn('bg-amber-50/70', html)
         self.assertIn('border-amber-200/80', html)
+
+    def test_disabled_public_demo_prompts_login_and_returns_to_online_parser(self):
+        settings = {"homepage_enabled": "1", "global_api_enabled": "1", "demo_enabled": "0"}
+        with patch("src.web.views.setting", side_effect=lambda key, default=None: settings.get(key, default)):
+            response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("在线解析请登录后使用", html)
+        self.assertIn("登录后使用", html)
+        self.assertRegex(html, r'href="/auth/login\?next=(?:/console/parse|%2Fconsole%2Fparse)"')
+        self.assertNotIn('id="parseBtn"', html)
+        self.assertNotIn('id="parseUrl" rows="3"', html)
+
+    def test_disabled_global_api_does_not_suggest_login_as_a_workaround(self):
+        settings = {"homepage_enabled": "1", "global_api_enabled": "0", "demo_enabled": "1"}
+        with patch("src.web.views.setting", side_effect=lambda key, default=None: settings.get(key, default)):
+            response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("在线解析服务暂时暂停", html)
+        self.assertNotIn("在线解析请登录后使用", html)
+        self.assertNotIn('id="parseBtn"', html)
 
     def test_landing_page_script_contains_error_formatting_and_masking(self):
         """验证首页脚本包含错误码友好转译与 Cookie 等运维黑话脱敏逻辑"""
