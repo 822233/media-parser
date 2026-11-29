@@ -279,11 +279,19 @@ def _apply_reward(db, payload):
     before_expiry = user["expires_at"]
     after_expiry = before_expiry
     if days:
-        # expires_at 为空代表永久有效，不能再叠加时长卡。
         current_expiry = _parse_datetime(before_expiry)
         if current_expiry is None:
-            return "rejected"
-        start = max(now, current_expiry)
+            # 普通账号 expires_at 为空代表管理员授予的永久有效，不能被时长卡覆盖。
+            # 快捷指令专用账号初始为空代表尚未获得权益；首次会员卡应从兑换时刻起算。
+            shortcut_account = db.execute(
+                "SELECT 1 FROM shortcut_activations WHERE user_id=?",
+                (user_id,),
+            ).fetchone() is not None
+            if not shortcut_account:
+                return "rejected"
+            start = now
+        else:
+            start = max(now, current_expiry)
         after_expiry = (start + timedelta(days=days)).isoformat(timespec="seconds")
 
     if credits:
