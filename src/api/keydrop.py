@@ -225,6 +225,54 @@ def _valid_operation_id(value):
         return False
 
 
+def _normalize_reward_payload(value):
+    """将 Keydrop 自定义 JSON 权益归一化为会员/积分账本字段。
+
+    兼容旧格式 kind/days/amount，以及 Keydrop 文档中的 plan + duration.days；
+    永久会员必须显式声明，绝不根据商品名称猜测权益。
+    """
+    if not isinstance(value, dict):
+        return None
+    duration = value.get("duration", {})
+    if duration is None:
+        duration = {}
+    if not isinstance(duration, dict):
+        return None
+
+    kind = value.get("kind", value.get("type"))
+    if kind is None:
+        if duration or value.get("permanent") is True:
+            kind = "membership"
+        elif "amount" in value or "credits" in value:
+            kind = "credits"
+    if kind == "subscription":
+        kind = "membership"
+    if kind not in {"credits", "membership", "bundle"}:
+        return None
+
+    credits = value.get("amount", value.get("credits", 0)) if kind in {"credits", "bundle"} else 0
+    days = value.get("days", duration.get("days", 0)) if kind in {"membership", "bundle"} else 0
+    permanent = kind in {"membership", "bundle"} and (
+        value.get("permanent") is True
+        or duration.get("permanent") is True
+        or duration.get("type") == "permanent"
+    )
+    if permanent and days:
+        return None
+    if kind == "credits":
+        days = 0
+    elif kind == "membership":
+        credits = 0
+    if (
+        isinstance(credits, bool) or not isinstance(credits, int)
+        or isinstance(days, bool) or not isinstance(days, int)
+        or credits < 0 or days < 0
+        or credits > 10_000_000 or days > 36_500
+        or (credits == 0 and days == 0 and not permanent)
+    ):
+        return None
+    return {"kind": kind, "credits": credits, "days": days, "permanent": permanent}
+
 def _apply_reward(db, payload):
     operation_id = payload["operationId"]
     request_hash = _operation_hash(payload)
@@ -254,39 +302,39 @@ def _apply_reward(db, payload):
     if not isinstance(reward_payload, dict):
         return "rejected"
 
-    kind = reward_payload.get("kind")
-    credits = reward_payload.get("amount", 0) if kind == "credits" else reward_payload.get("credits", 0)
-    days = reward_payload.get("days", 0) if kind == "membership" else reward_payload.get("days", 0)
-    if kind not in {"credits", "membership", "bundle"}:
+    normalized = _normalize_reward_payload(reward_payload)
+    if normalized is None:
         return "rejected"
-    if kind == "credits":
-        days = 0
-    elif kind == "membership":
-        credits = 0
-
-    if (
-        isinstance(credits, bool) or not isinstance(credits, int)
-        or isinstance(days, bool) or not isinstance(days, int)
-        or credits < 0 or days < 0
-        or credits > 10_000_000 or days > 36_500
-        or (credits == 0 and days == 0)
-    ):
-        return "rejected"
+    kind = normalized["kind"]
+    credits = normalized["credits"]
+    days = normalized["days"]
+    permanent = normalized["permanent"]
     if credits and user["credits"] == -1:
         return "rejected"
 
     now = datetime.now(timezone.utc)
     before_expiry = user["expires_at"]
     after_expiry = before_expiry
-    if days:
+    shortcut_account = db.execute(
+        "SELECT 1 FROM shortcut_activations WHERE user_id=?",
+        (user_id,),
+    ).fetchone() is not None
+    active_permanent = db.execute(
+        "SELECT operation_id FROM keydrop_reward_operations "
+        "WHERE user_id=? AND action='apply' AND permanent=1 AND revoked_at IS NULL "
+        "ORDER BY rowid DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    if (days or permanent) and active_permanent:
+        return "rejected"
+    if permanent:
+        # 普通账号 expires_at 为空可能代表管理员永久授权；仅快捷指令空白账号可首次授予永久卡。
+        if before_expiry is None and not shortcut_account:
+            return "rejected"
+        after_expiry = None
+    elif days:
         current_expiry = _parse_datetime(before_expiry)
         if current_expiry is None:
-            # 普通账号 expires_at 为空代表管理员授予的永久有效，不能被时长卡覆盖。
-            # 快捷指令专用账号初始为空代表尚未获得权益；首次会员卡应从兑换时刻起算。
-            shortcut_account = db.execute(
-                "SELECT 1 FROM shortcut_activations WHERE user_id=?",
-                (user_id,),
-            ).fetchone() is not None
             if not shortcut_account:
                 return "rejected"
             start = now
@@ -299,7 +347,7 @@ def _apply_reward(db, payload):
             "UPDATE users SET credits=credits+? WHERE id=? AND credits>=0",
             (credits, user_id),
         )
-    if days:
+    if days or permanent:
         db.execute(
             "UPDATE users SET expires_at=? WHERE id=?",
             (after_expiry, user_id),
@@ -308,11 +356,11 @@ def _apply_reward(db, payload):
     after_credits = user["credits"] + credits if credits else user["credits"]
     db.execute(
         "INSERT INTO keydrop_reward_operations("
-        "operation_id,request_hash,user_id,action,reward_kind,credits_amount,days,"
+        "operation_id,request_hash,user_id,action,reward_kind,credits_amount,days,permanent,"
         "before_credits,after_credits,before_expiry,after_expiry,status,created_at"
-        ") VALUES(?,?,?,?,?,?,?,?,?,?,?,'applied',?)",
+        ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'applied',?)",
         (
-            operation_id, request_hash, user_id, "apply", kind, credits, days,
+            operation_id, request_hash, user_id, "apply", kind, credits, days, int(permanent),
             user["credits"], after_credits, before_expiry, after_expiry, utcnow(),
         ),
     )
@@ -356,7 +404,17 @@ def _revoke_reward(db, payload):
 
         revised_expiry = None
         shifted_memberships = []
-        if original["days"] > 0:
+        if original["permanent"]:
+            latest = db.execute(
+                "SELECT operation_id FROM keydrop_reward_operations "
+                "WHERE user_id=? AND action='apply' AND permanent=1 AND revoked_at IS NULL "
+                "ORDER BY rowid DESC LIMIT 1",
+                (original["user_id"],),
+            ).fetchone()
+            if user["expires_at"] is not None or latest is None or latest["operation_id"] != original_id:
+                return "rejected"
+            revised_expiry = _parse_datetime(original["before_expiry"])
+        elif original["days"] > 0:
             if not user["expires_at"]:
                 # 管理员已改为永久有效，不能擅自覆盖该人工授权。
                 return "rejected"
@@ -415,7 +473,12 @@ def _revoke_reward(db, payload):
                 "UPDATE users SET credits=? WHERE id=?",
                 (original["before_credits"], original["user_id"]),
             )
-        if revised_expiry is not None:
+        if original["permanent"]:
+            db.execute(
+                "UPDATE users SET expires_at=? WHERE id=?",
+                (revised_expiry.isoformat(timespec="seconds") if revised_expiry else None, original["user_id"]),
+            )
+        elif revised_expiry is not None:
             db.execute(
                 "UPDATE users SET expires_at=? WHERE id=?",
                 (revised_expiry.isoformat(timespec="seconds"), original["user_id"]),
