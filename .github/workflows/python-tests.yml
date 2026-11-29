@@ -2,6 +2,9 @@ name: Python 自动化测试
 
 on:
   pull_request:
+  push:
+    branches:
+      - integration/keydrop-cards
   workflow_dispatch:
 
 jobs:
