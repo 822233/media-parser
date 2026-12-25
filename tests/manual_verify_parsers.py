@@ -252,18 +252,17 @@ def collect_quality_report(parser, platform):
     bitrate = best.get("bit_rate") or best.get("bitrate") or best.get("Bitrate") or 0
     selected_url = parser.get_real_video_url()
     matched = best.get("url") == selected_url
+    play_addr = video.get("play_addr") if platform == "抖音" else None
+    play_uri = play_addr.get("uri") if isinstance(play_addr, dict) else None
+    selected_play_uri = bool(play_uri and selected_url and str(play_uri) in selected_url)
     download_addr = video.get("download_addr") if platform == "抖音" else None
-    download_uri = download_addr.get("uri") if isinstance(download_addr, dict) else None
-    download_urls = download_addr.get("url_list") or [] if isinstance(download_addr, dict) else []
+    download_urls = download_addr.get("url_list") or download_addr.get("download_url_list") or [] if isinstance(download_addr, dict) else []
     download_urls = [item for item in download_urls if isinstance(item, str) and item.strip()] if isinstance(download_urls, list) else []
-    selected_download_addr = bool(
-        selected_url and isinstance(download_addr, dict) and (
-            selected_url in download_urls or
-            (download_uri and str(download_uri) in selected_url)
-        )
-    )
-    if selected_download_addr:
-        source_note = "最终选择 download_addr 地址；该字段未提供可比的分辨率/码率元数据，不能与 bit_rate 候选直接比较"
+    selected_download_addr = bool(selected_url and selected_url in download_urls)
+    if selected_play_uri:
+        source_note = "最终选择 play_addr 原片端点"
+    elif selected_download_addr:
+        source_note = "最终选择 download_addr 兼容回退；需留意该字段可能带水印"
     else:
         source_note = f"最终选择码率候选一致={matched}"
     return (
