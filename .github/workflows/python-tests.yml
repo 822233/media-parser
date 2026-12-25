@@ -36,7 +36,7 @@ jobs:
       - name: 执行完整回归测试
         run: python -m unittest discover -s tests -v
 
-      - name: 诊断用户提供的 X 视频及帖子其他媒体
+      - name: 非阻断式诊断 X 真实链接（结果单独查看，不作为回归通过依据）
         if: github.event_name == 'pull_request' && github.head_ref == 'feature/x-twitter-parser'
         timeout-minutes: 4
         continue-on-error: true
@@ -54,6 +54,8 @@ jobs:
               original["url"],
               "https://x.com/mshey18/status/1860997281849499797",
               "https://x.com/mshey18/status/1860997281849499797/video/1",
+              # vid2context 上游带真实多档位 Fixture 的公开样本，用于确认 4K 直链提取。
+              "https://x.com/NASA/status/2094024294988701975",
           ]
           for url in urls:
               case = dict(original, url=url)
