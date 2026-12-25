@@ -51,6 +51,17 @@ class VideoQualitySelectionTest(unittest.TestCase):
         ]
         self.assertEqual(select_best_video_candidate(candidates)["url"], "1440p")
 
+    def test_dimension_string_uses_short_edge_not_width(self):
+        candidates = [
+            {"url": "1080p", "resolution": "1920x1080", "bitrate": 9_000_000},
+            {"url": "1440p", "resolution": "2560×1440", "bitrate": 1_000_000},
+        ]
+        self.assertEqual(select_best_video_candidate(candidates)["url"], "1440p")
+
+    def test_portrait_and_asterisk_dimension_strings(self):
+        self.assertEqual(video_quality_key({"resolution": "1080*1920"})[0], 1080)
+        self.assertEqual(video_quality_key({"resolution": "3840×2160"})[0], 2160)
+
     def test_invalid_candidates_are_ignored(self):
         self.assertIsNone(select_best_video_candidate([None, {}, {"url": ""}]))
 
