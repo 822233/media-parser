@@ -14,7 +14,7 @@ logger = get_logger(__name__)
 
 @register_parser("哔哩哔哩")
 class BilibiliParser(BaseParser):
-    """通过 B 站官方 API 获取可直接播放的单文件 MP4 地址及动态内容。"""
+    """通过 B 站官方 API 获取 MP4 直链；可选返回 DASH 音视频分轨候选。"""
 
     API_VIEW = "https://api.bilibili.com/x/web-interface/view"
     API_PLAYURL = "https://api.bilibili.com/x/player/playurl"
@@ -335,7 +335,7 @@ class BilibiliParser(BaseParser):
                     if play_info.get("dash"):
                         self._dash_info_by_cid[cid] = play_info
                         return play_info
-            except (requests.RequestException, ValueError, TypeError) as error:
+            except Exception as error:
                 logger.warning("B站 PGC DASH 接口请求失败: %s", error)
 
         if not self.bvid:
@@ -362,7 +362,7 @@ class BilibiliParser(BaseParser):
             )
             response.raise_for_status()
             result = response.json()
-        except (requests.RequestException, ValueError, TypeError) as error:
+        except Exception as error:
             logger.warning("B站 DASH 播放地址请求失败: %s", error)
             self._dash_info_by_cid[cid] = {}
             return {}
@@ -396,6 +396,10 @@ class BilibiliParser(BaseParser):
         play_info = self._fetch_dash_info(pages[0].get("cid"))
         dash = play_info.get("dash") or {}
         streams = dash.get("video") or []
+        if isinstance(streams, dict):
+            streams = [streams]
+        if not isinstance(streams, list):
+            return []
         result, seen = [], set()
         for item in streams:
             url = self._stream_url(item)
