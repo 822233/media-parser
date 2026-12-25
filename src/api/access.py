@@ -127,12 +127,20 @@ def authenticate_api_key(require_credits=True, allow_expired=False):
         user_id = session.get("user_id")
         if user_id:
             clean_prefix = raw_key.rstrip(".").rstrip("•").strip()
-            if clean_prefix:
-                row = db.execute(
+            if len(clean_prefix) >= 11:
+                escaped_prefix = (
+                    clean_prefix.replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_")
+                )
+                matches = db.execute(
                     "SELECT k.*, u.username, u.role, u.active user_active, u.expires_at, u.qps_limit user_qps, u.credits user_credits "
-                    "FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.user_id=? AND (k.key LIKE ?)",
-                    (user_id, f"{clean_prefix}%"),
-                ).fetchone()
+                    "FROM api_keys k JOIN users u ON u.id=k.user_id "
+                    "WHERE k.user_id=? AND k.key LIKE ? ESCAPE '\\\\' LIMIT 2",
+                    (user_id, f"{escaped_prefix}%"),
+                ).fetchall()
+                if len(matches) == 1:
+                    row = matches[0]
     if row is None:
         return None, (401, "API Key 无效", "INVALID_API_KEY")
     if not row["active"] or not row["user_active"]:
