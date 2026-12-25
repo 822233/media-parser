@@ -47,8 +47,16 @@ class XParser(BaseParser):
                 else:
                     options["proxy"] = ""
 
+            extract_url = self.real_url
+            if cookie:
+                parsed_url = urlparse(self.real_url)
+                if parsed_url.hostname and parsed_url.hostname.lower().endswith("twitter.com"):
+                    # yt-dlp 按输入域名隔离 Cookie；旧 twitter.com 链接改用等价 x.com 地址，
+                    # 使登录 Cookie 能覆盖当前上游使用的 api.x.com / x.com 接口。
+                    extract_url = parsed_url._replace(netloc="x.com").geturl()
+
             with YoutubeDL(options) as downloader:
-                data = downloader.extract_info(self.real_url, download=False)
+                data = downloader.extract_info(extract_url, download=False)
 
             if attempt:
                 attempt.check()
