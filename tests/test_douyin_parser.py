@@ -111,6 +111,39 @@ class DouyinParserTest(unittest.TestCase):
             "https://cdn.example/h265-4k.mp4",
         )
 
+    def test_h264_wins_only_when_h265_quality_is_equal(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [
+                        {
+                            "bit_rate": 6000000,
+                            "is_h265": 1,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h265-1080.mp4"],
+                            },
+                        },
+                        {
+                            "bit_rate": 6000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h264-1080.mp4"],
+                            },
+                        },
+                    ],
+                },
+            },
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/h264-1080.mp4",
+        )
+
     def test_h265_fallback_when_no_h264(self):
         data = {
             "aweme_detail": {
