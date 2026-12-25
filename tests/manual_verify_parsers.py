@@ -23,6 +23,12 @@ def load_cases():
 
 
 def collect_media(parser, include_streams=False):
+    def as_int(value):
+        try:
+            return int(float(value or 0))
+        except (TypeError, ValueError, OverflowError):
+            return 0
+
     def call(method_name, default):
         try:
             return getattr(parser, method_name)()
@@ -54,16 +60,16 @@ def collect_media(parser, include_streams=False):
             best = max(
                 (item for item in video_streams if isinstance(item, dict)),
                 key=lambda item: (
-                    int(item.get("height") or 0),
-                    int(item.get("width") or 0),
-                    int(item.get("bandwidth") or 0),
+                    as_int(item.get("height")),
+                    as_int(item.get("width")),
+                    as_int(item.get("bandwidth")),
                 ),
                 default={},
             )
             result["dash_video_best"] = (
                 f'{best.get("width", "?")}x{best.get("height", "?")} '
                 f'{best.get("codecs", "codec unknown")} '
-                f'{int(best.get("bandwidth") or 0)}bps'
+                f'{as_int(best.get("bandwidth"))}bps'
             )
     return result
 
