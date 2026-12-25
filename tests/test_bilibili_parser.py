@@ -305,19 +305,30 @@ class BilibiliParserTest(unittest.TestCase):
 
     def test_dash_info_uses_optional_bilibili_cookie(self):
         parser = self.make_parser()
-        response = Mock()
-        response.raise_for_status = Mock()
-        response.json.return_value = {
+        filename = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"
+        nav_response = Mock()
+        nav_response.raise_for_status = Mock()
+        nav_response.json.return_value = {
+            "code": 0,
+            "data": {"wbi_img": {
+                "img_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+                "sub_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+            }},
+        }
+        play_response = Mock()
+        play_response.raise_for_status = Mock()
+        play_response.json.return_value = {
             "code": 0,
             "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/video.m4s"}]}},
         }
-        parser.session.get = Mock(return_value=response)
+        parser.session.get = Mock(side_effect=[nav_response, play_response])
 
         with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value="SESSDATA=test"):
             parser._fetch_dash_info(1001)
 
-        self.assertEqual(parser.session.get.call_args.kwargs["headers"]["Cookie"], "SESSDATA=test")
-        self.assertEqual(parser.session.get.call_args.kwargs["headers"]["Referer"], "https://www.bilibili.com/")
+        play_call = parser.session.get.call_args_list[-1]
+        self.assertEqual(play_call.kwargs["headers"]["Cookie"], "SESSDATA=test")
+        self.assertEqual(play_call.kwargs["headers"]["Referer"], "https://www.bilibili.com/")
 
     def test_dash_info_uses_wbi_signed_request_and_cache(self):
         parser = self.make_parser()
