@@ -271,12 +271,7 @@ class WeiboParser(BaseParser):
             media_info = page_info.get('media_info', {}) if isinstance(page_info, dict) else {}
 
             # 微博明确标记的高清字段优先于普通/标清字段。
-            url = (
-                media_info.get('mp4_hd_url')
-                or media_info.get('stream_url_hd')
-                or media_info.get('mp4_sd_url')
-                or media_info.get('stream_url')
-            )
+            url = media_info.get('mp4_hd_url') or media_info.get('stream_url_hd')
             if url:
                 return f"https:{url}" if url.startswith("//") else url
 
@@ -309,6 +304,11 @@ class WeiboParser(BaseParser):
             best = select_best_video_candidate(candidates)
             if best:
                 return best["url"]
+
+            # 仅在没有可排序的高清候选时，回退到标清/普通播放地址。
+            url = media_info.get('mp4_sd_url') or media_info.get('stream_url')
+            if url:
+                return f"https:{url}" if url.startswith("//") else url
 
         except Exception as e:
             logger.warning("微博视频地址选择失败: %s", e)
