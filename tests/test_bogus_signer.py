@@ -47,6 +47,9 @@ class BogusSignerTest(unittest.TestCase):
         self.assertIs(first, second)
         self.assertEqual(mini_racer.call_count, 2)
 
+        first.close()
+        self.assertEqual(mini_racer.return_value.close.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
