@@ -133,6 +133,29 @@ class DouyinParserTest(unittest.TestCase):
         parser.is_collection = True
         self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/collection_h265_4k.mp4"])
 
+    def test_dynamic_video_prefers_higher_resolution_across_codecs(self):
+        parser = self.make_parser({})
+        video = {
+            "videoModel": {
+                "dynamicVideo": {
+                    "dynamic_video_list": [
+                        {
+                            "video_meta": {"codec_type": "h264", "width": 1920, "height": 1080, "bitrate": 2500000},
+                            "main_url": "http://origin.douyin.com/dynamic_h264_1080.mp4"
+                        },
+                        {
+                            "video_meta": {"codec_type": "hevc", "width": 3840, "height": 2160, "bitrate": 3000000},
+                            "main_url": "http://origin.douyin.com/dynamic_hevc_4k.mp4"
+                        }
+                    ]
+                }
+            }
+        }
+        self.assertEqual(
+            parser._select_best_dynamic_video_stream(video),
+            "http://origin.douyin.com/dynamic_hevc_4k.mp4"
+        )
+
     def test_h265_fallback_when_no_h264(self):
         data = {
             "aweme_detail": {
