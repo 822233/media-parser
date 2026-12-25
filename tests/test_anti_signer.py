@@ -28,6 +28,14 @@ class AntiSignerTest(unittest.TestCase):
             self.assertEqual(signer.get_anti_content(), "")
 
 
+    def test_close_releases_v8_context(self):
+        signer = AntiSigner()
+        mock_ctx = Mock()
+        with patch.object(signer, "ctx", mock_ctx):
+            signer.close()
+            mock_ctx.close.assert_called_once_with()
+            self.assertIsNone(signer.ctx)
+
     def test_concurrent_token_generation_is_thread_safe(self):
         from concurrent.futures import ThreadPoolExecutor
 
