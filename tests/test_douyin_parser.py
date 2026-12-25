@@ -1217,6 +1217,35 @@ class DouyinParserTest(unittest.TestCase):
         self.assertNotIn("x_tt_token", cookie_header)
         self.assertNotIn("sdk_source_info", cookie_header)
 
+    def test_records_uifid_block_for_live_diagnostics(self):
+        parser = DouyinParser.__new__(DouyinParser)
+        parser.headers = {}
+        parser.signer = Mock()
+        parser.signer.get_ms_token.return_value = "mock-token"
+        parser.signer.get_abogus.return_value = "mock-signature"
+        parser.session = Mock()
+        response = Mock()
+        response.status_code = 403
+        response.text = "Blocked by ArgusSecurityPlugin Uifid Not Found"
+        response.headers = {}
+        parser.session.get.return_value = response
+        parser._get_ttwid = Mock(return_value="test-ttwid")
+        parser._get_cookie_header = Mock(return_value="ttwid=test-ttwid")
+        parser._get_uifid = Mock(return_value=None)
+        parser.real_url = "https://www.douyin.com/note/123456"
+        parser._last_api_error = None
+
+        result = parser._request_api_with_retry(
+            "https://www.douyin.com/aweme/v1/web/aweme/detail/?aweme_id=123456",
+            referer="https://www.douyin.com/note/123456",
+            validate=lambda data: bool(data.get("aweme_detail")),
+            max_attempts=1,
+        )
+
+        self.assertIsNone(result)
+        self.assertIn("403", parser._last_api_error)
+        self.assertIn("Uifid Not Found", parser._last_api_error)
+
     def test_sign_secsdk_calculation(self):
         """测试 x-secsdk-web-signature 签名纯算与参数规范化"""
         uifid = "deadbeef123456"
