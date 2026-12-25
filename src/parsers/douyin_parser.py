@@ -953,15 +953,106 @@ class DouyinParser(BaseParser):
                 return DouyinParser._build_play_endpoint_url(clean_uri, ratio="1080p")
         return None
 
+    def _select_best_video_stream(self, video):
+        """从同一视频的多档码率中选择画质最佳的可用流。
+
+        分辨率、码率、文件大小和质量类型优先；画质指标相同时优先 H.264，
+        以兼顾清晰度与常见浏览器/播放器兼容性。
+        """
+        if not isinstance(video, dict):
+            return None
+
+        valid_streams = []
+        bit_rate_list = video.get('bit_rate') or []
+        for item in bit_rate_list:
+            if not isinstance(item, dict):
+                continue
+            play_addr = item.get('play_addr')
+            url = self._extract_best_url_from_play_addr(play_addr)
+            if not url:
+                continue
+
+            p_addr = play_addr if isinstance(play_addr, dict) else {}
+            try:
+                width = int(p_addr.get('width') or item.get('width') or 0)
+                height = int(p_addr.get('height') or item.get('height') or 0)
+                bit_rate = int(item.get('bit_rate') or 0)
+                data_size = int(p_addr.get('data_size') or item.get('data_size') or 0)
+                quality_type = int(item.get('quality_type') or p_addr.get('quality_type') or 0)
+            except (TypeError, ValueError):
+                continue
+
+            valid_streams.append({
+                'pixels': width * height,
+                'bit_rate': bit_rate,
+                'data_size': data_size,
+                'quality_type': quality_type,
+                'is_direct': 0 if '/aweme/v1/play/' in url else 1,
+                'is_h265': str(item.get('is_h265', 0)).strip().lower() in ('1', 'true', 'yes'),
+                'url': url,
+            })
+
+        if not valid_streams:
+            return None
+
+        # 先按实际画质排序；仅在画质指标相同时以 H.264 作为兼容性优先项。
+        valid_streams.sort(
+            key=lambda stream: (
+                stream['pixels'],
+                stream['bit_rate'],
+                stream['data_size'],
+                stream['quality_type'],
+                not stream['is_h265'],
+                stream['is_direct'],
+            ),
+            reverse=True,
+        )
+        return valid_streams[0]['url']
+
+    def _select_best_dynamic_video_stream(self, video):
+        """按分辨率和码率选择长视频动态流，同等画质时优先 H.264。"""
+        if not isinstance(video, dict):
+            return None
+        dynamic_video = (
+            (video.get('videoModel') or {}).get('dynamicVideo')
+            or (video.get('video_model') or {}).get('dynamic_video')
+            or {}
+        )
+        if not isinstance(dynamic_video, dict):
+            return None
+        dyn_list = dynamic_video.get('dynamic_video_list') or dynamic_video.get('dynamicVideoList') or []
+        candidates = []
+        for item in dyn_list:
+            if not isinstance(item, dict):
+                continue
+            meta = item.get('video_meta') or {}
+            if not isinstance(meta, dict):
+                meta = {}
+            url = item.get('main_url') or item.get('backup_url')
+            if not url:
+                continue
+            try:
+                pixels = int(meta.get('width') or 0) * int(meta.get('height') or 0)
+                bitrate = int(meta.get('bitrate') or meta.get('bit_rate') or 0)
+            except (TypeError, ValueError):
+                continue
+            codec = str(meta.get('codec_type') or '').strip().lower()
+            is_h265 = codec in ('h265', 'hevc', 'h.265')
+            candidates.append((pixels, bitrate, not is_h265, url))
+        if not candidates:
+            return None
+        candidates.sort(reverse=True)
+        return candidates[0][3]
+
     def get_real_video_url(self):
         """
         获取最高清晰度视频播放地址。
-        优化策略：
+        选择策略：
         1. 图文作品（包含 images 列表或 media_type=2 且无 bit_rate）直接返回 None；
-        2. 遍历 bit_rate 数组，提取有效流并按码率 (bit_rate) 降序排序；
-        3. 优先选取 H.264 (is_h265 == 0) 的最高码率流，以保障跨平台及 Web 浏览器播放兼容性；
-        4. 若无 H.264 则选取 H.265 的最高码率流；
-        5. 若 bit_rate 为空或解析失败，无缝兜底到 video.play_addr / video.play_addr_h264 / video.play_addr_265（严格过滤音频流）。
+        2. 在可用码率流中按分辨率、码率、文件大小、质量类型排序；
+        3. 画质指标相同时优先 H.264，画质明显更高时允许选择 H.265；
+        4. 长视频动态流使用分辨率、码率及编码格式进行同类仲裁；
+        5. 无可用转码候选时使用 play_addr 原片端点，download_addr 仅作末级回退。
         """
         if self.is_music:
             return None
@@ -991,82 +1082,62 @@ class DouyinParser(BaseParser):
             if (images or media_type == 2) and not bit_rate_list:
                 return None
 
-            # 2. 尝试从 bit_rate 列表中选择最佳流（优先 H.264，按 分辨率 > 码率 > 大小 > 质量类型 综合仲裁）
-            valid_streams = []
-            for item in bit_rate_list:
-                if not isinstance(item, dict):
-                    continue
-                play_addr = item.get('play_addr')
-                url = self._extract_best_url_from_play_addr(play_addr)
-                if url:
-                    rate = item.get('bit_rate') or 0
-                    is_h265 = item.get('is_h265', 0)
-                    p_addr = play_addr if isinstance(play_addr, dict) else {}
-                    width = int(p_addr.get('width') or item.get('width') or 0)
-                    height = int(p_addr.get('height') or item.get('height') or 0)
-                    data_size = int(p_addr.get('data_size') or item.get('data_size') or 0)
-                    quality_type = int(item.get('quality_type') or p_addr.get('quality_type') or 0)
-                    valid_streams.append({
-                        'bit_rate': rate,
-                        'is_h265': is_h265,
-                        'width': width,
-                        'height': height,
-                        'pixels': width * height,
-                        'data_size': data_size,
-                        'quality_type': quality_type,
-                        'is_direct': 0 if '/aweme/v1/play/' in url else 1,
-                        'url': url
-                    })
+            # download_addr 可能是带水印的低清下载流，不应优先于无水印播放流。
 
-            if valid_streams:
-                # 优先筛选 H.264 流 (兼容性最好)
-                h264_streams = [s for s in valid_streams if not s.get('is_h265')]
-                target_pool = h264_streams if h264_streams else valid_streams
-                # 多维度仲裁排序：像素数 -> 码率 -> 文件大小 -> 质量类型 -> 直链优先级
-                target_pool.sort(
-                    key=lambda s: (s['pixels'], s['bit_rate'], s['data_size'], s['quality_type'], s['is_direct']),
-                    reverse=True
-                )
-                return target_pool[0]['url']
+            # 2. 统一选择画质最佳的码率流，不再无条件排除更高清的 H.265。
+            best_stream_url = self._select_best_video_stream(video)
+            if best_stream_url:
+                return best_stream_url
 
-            # 2.5 检查 videoModel.dynamicVideo / playApi (长视频 / 放映厅流)
-            dynamic_video = (video.get('videoModel') or {}).get('dynamicVideo') or (video.get('video_model') or {}).get('dynamic_video') or {}
-            if isinstance(dynamic_video, dict):
-                dyn_list = dynamic_video.get('dynamic_video_list') or dynamic_video.get('dynamicVideoList') or []
-                if dyn_list:
-                    # 优先筛选 H.264
-                    h264_dyn = [v for v in dyn_list if (v.get('video_meta') or {}).get('codec_type') == 'h264']
-                    if h264_dyn:
-                        # 按码率降序
-                        h264_dyn.sort(key=lambda s: (s.get('video_meta') or {}).get('bitrate', 0), reverse=True)
-                        return h264_dyn[0].get('main_url') or h264_dyn[0].get('backup_url')
-                    # 否则取最高码率
-                    dyn_list.sort(key=lambda s: (s.get('video_meta') or {}).get('bitrate', 0), reverse=True)
-                    return dyn_list[0].get('main_url') or dyn_list[0].get('backup_url')
-
-            # 2.8 尝试从 download_addr 提取无水印原画质端点 (ratio=default)
-            download_addr = video.get('download_addr')
-            if isinstance(download_addr, dict):
-                dl_uri = download_addr.get('uri')
-                if dl_uri and isinstance(dl_uri, str) and not dl_uri.startswith('http') and 'mp3' not in dl_uri.lower():
-                    original_url = self._build_play_endpoint_url(dl_uri, ratio='default')
-                    if original_url:
-                        return original_url
-                dl_urls = download_addr.get('url_list') or []
-                if isinstance(dl_urls, list) and dl_urls:
-                    for d_u in dl_urls:
-                        if isinstance(d_u, str) and d_u.strip():
-                            return d_u.strip()
+            # 2.5 长视频 / 放映厅动态流也按分辨率、码率统一选流。
+            dynamic_url = self._select_best_dynamic_video_stream(video)
+            if dynamic_url:
+                return dynamic_url
 
             # 3. 兜底方案：从 video.play_addr / play_addr_h264 / play_addr_265 提取（严格过滤音频流）
             for fallback_key in ('play_addr_h264', 'play_addr', 'play_addr_265'):
                 fallback_play_addr = video.get(fallback_key)
+                if (
+                    fallback_key == 'play_addr'
+                    and isinstance(fallback_play_addr, dict)
+                    and not (fallback_play_addr.get('url_list') or fallback_play_addr.get('download_url_list'))
+                    and fallback_play_addr.get('uri')
+                ):
+                    # 只有 URI 时留给后面的 ratio=default 原片端点处理。
+                    continue
                 url = self._extract_best_url_from_play_addr(fallback_play_addr)
                 if url:
                     clean_url = url.split('?')[0].lower()
                     if clean_url.endswith(('.mp3', '.m4a', '.aac', '.wav')) or 'ies-music' in url:
                         continue
                     return url
+
+            # 无转码直链时，才尝试 play_addr.uri 的上传原片端点。
+            # 原片节点可能返回 MOV 或因 CDN Referer 限制而 403，不覆盖已知可用清晰度流。
+            play_addr = video.get('play_addr')
+            play_uri = play_addr.get('uri') if isinstance(play_addr, dict) else None
+            if (
+                isinstance(play_uri, str)
+                and play_uri.strip()
+                and not play_uri.strip().lower().startswith('http')
+                and 'mp3' not in play_uri.lower()
+            ):
+                original_url = self._build_play_endpoint_url(play_uri.strip(), ratio='default')
+                if original_url:
+                    return original_url
+
+            # download_addr 仅作为兼容性末级回退；该地址可能带平台水印。
+            download_addr = video.get('download_addr')
+            if isinstance(download_addr, dict):
+                download_urls = download_addr.get('url_list') or download_addr.get('download_url_list') or []
+                if isinstance(download_urls, list):
+                    for item in download_urls:
+                        if isinstance(item, str) and item.strip():
+                            clean_url = item.strip()
+                            clean_path = clean_url.split('?')[0].lower()
+                            if clean_path.endswith(('.mp3', '.m4a', '.aac', '.wav')) or 'ies-music' in clean_url:
+                                continue
+                            return clean_url
 
             return None
         except Exception as e:
@@ -1082,16 +1153,7 @@ class DouyinParser(BaseParser):
             video_urls = []
             for item in self.data['aweme_list']:
                 video_item = item.get('video') or {}
-                bit_rate_list = video_item.get('bit_rate') or []
-                url = None
-                if bit_rate_list:
-                    for b in bit_rate_list:
-                        if not b.get('is_h265'):
-                            url = self._extract_best_url_from_play_addr(b.get('play_addr'))
-                            if url:
-                                break
-                    if not url and bit_rate_list:
-                        url = self._extract_best_url_from_play_addr(bit_rate_list[0].get('play_addr'))
+                url = self._select_best_video_stream(video_item)
                 if not url:
                     url = self._extract_best_url_from_play_addr(video_item.get('play_addr'))
                 if url:
@@ -1105,22 +1167,9 @@ class DouyinParser(BaseParser):
                 video_urls = []
                 for item in ep_list:
                     video_item = item.get('video') or (item if 'play_addr' in item or 'bit_rate' in item else {})
-                    bit_rate_list = video_item.get('bit_rate') or []
-                    url = None
-                    if bit_rate_list:
-                        for b in bit_rate_list:
-                            if not b.get('is_h265'):
-                                url = self._extract_best_url_from_play_addr(b.get('play_addr'))
-                                if url:
-                                    break
-                        if not url and bit_rate_list:
-                            url = self._extract_best_url_from_play_addr(bit_rate_list[0].get('play_addr'))
+                    url = self._select_best_video_stream(video_item)
                     if not url:
-                        dynamic_video = (video_item.get('videoModel') or {}).get('dynamicVideo') or (video_item.get('video_model') or {}).get('dynamic_video') or {}
-                        if isinstance(dynamic_video, dict):
-                            dyn_list = dynamic_video.get('dynamic_video_list') or dynamic_video.get('dynamicVideoList') or []
-                            if dyn_list:
-                                url = dyn_list[0].get('main_url') or dyn_list[0].get('backup_url')
+                        url = self._select_best_dynamic_video_stream(video_item)
                     if not url:
                         url = self._extract_best_url_from_play_addr(video_item.get('play_addr'))
                     if url:

@@ -26,7 +26,7 @@ class DouyinParserTest(unittest.TestCase):
                     parser.data = data or {}
                     return parser
 
-    def test_highest_bitrate_h264_selected(self):
+    def test_highest_quality_stream_selected_across_codecs(self):
         data = {
             "aweme_detail": {
                 "desc": "测试视频",
@@ -35,6 +35,8 @@ class DouyinParserTest(unittest.TestCase):
                         {
                             "bit_rate": 800000,
                             "is_h265": 0,
+                            "width": 1280,
+                            "height": 720,
                             "play_addr": {
                                 "url_list": [
                                     "http://cdn1.douyin.com/720p_1.mp4",
@@ -45,7 +47,9 @@ class DouyinParserTest(unittest.TestCase):
                         },
                         {
                             "bit_rate": 3000000,
-                            "is_h265": 1,  # H.265 超清
+                            "is_h265": 1,  # H.265 更高画质
+                            "width": 3840,
+                            "height": 2160,
                             "play_addr": {
                                 "url_list": [
                                     "http://origin.douyin.com/hevc_origin.mp4"
@@ -54,7 +58,9 @@ class DouyinParserTest(unittest.TestCase):
                         },
                         {
                             "bit_rate": 2000000,
-                            "is_h265": 0,  # H.264 最高画质
+                            "is_h265": 0,  # H.264 1080p
+                            "width": 1920,
+                            "height": 1080,
                             "play_addr": {
                                 "url_list": [
                                     "http://cdn1.douyin.com/1080p_1.mp4",
@@ -68,9 +74,87 @@ class DouyinParserTest(unittest.TestCase):
             }
         }
         parser = self.make_parser(data)
-        # 应当优先选 H.264 中的最高码率 (2000000)，且优先取 url_list[2] 官方源站 CDN
-        self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/1080p_origin.mp4")
-        self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/1080p_origin.mp4"])
+        # 4K H.265 的像素数高于 1080p H.264，应优先选择更高清流。
+        self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/hevc_origin.mp4")
+        self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/hevc_origin.mp4"])
+
+    def test_h264_preferred_when_quality_metrics_are_equal(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [
+                        {
+                            "bit_rate": 2500000,
+                            "is_h265": 1,
+                            "width": 1920,
+                            "height": 1080,
+                            "play_addr": {"url_list": ["http://origin.douyin.com/hevc_1080.mp4"]}
+                        },
+                        {
+                            "bit_rate": 2500000,
+                            "is_h265": 0,
+                            "width": 1920,
+                            "height": 1080,
+                            "play_addr": {"url_list": ["http://origin.douyin.com/h264_1080.mp4"]}
+                        }
+                    ]
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/h264_1080.mp4")
+
+    def test_collection_uses_best_resolution_across_codecs(self):
+        data = {
+            "aweme_list": [
+                {
+                    "video": {
+                        "bit_rate": [
+                            {
+                                "bit_rate": 1800000,
+                                "is_h265": 0,
+                                "width": 1920,
+                                "height": 1080,
+                                "play_addr": {"url_list": ["http://origin.douyin.com/collection_h264.mp4"]}
+                            },
+                            {
+                                "bit_rate": 2800000,
+                                "is_h265": 1,
+                                "width": 3840,
+                                "height": 2160,
+                                "play_addr": {"url_list": ["http://origin.douyin.com/collection_h265_4k.mp4"]}
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        parser = self.make_parser(data)
+        parser.is_collection = True
+        self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/collection_h265_4k.mp4"])
+
+    def test_dynamic_video_prefers_higher_resolution_across_codecs(self):
+        parser = self.make_parser({})
+        video = {
+            "videoModel": {
+                "dynamicVideo": {
+                    "dynamic_video_list": [
+                        {
+                            "video_meta": {"codec_type": "h264", "width": 1920, "height": 1080, "bitrate": 2500000},
+                            "main_url": "http://origin.douyin.com/dynamic_h264_1080.mp4"
+                        },
+                        {
+                            "video_meta": {"codec_type": "hevc", "width": 3840, "height": 2160, "bitrate": 3000000},
+                            "main_url": "http://origin.douyin.com/dynamic_hevc_4k.mp4"
+                        }
+                    ]
+                }
+            }
+        }
+        self.assertEqual(
+            parser._select_best_dynamic_video_stream(video),
+            "http://origin.douyin.com/dynamic_hevc_4k.mp4"
+        )
 
     def test_h265_fallback_when_no_h264(self):
         data = {
@@ -1020,12 +1104,12 @@ class DouyinParserTest(unittest.TestCase):
         self.assertEqual(images[1], "https://p3.douyinpic.com/static.jpg")
 
     def test_video_download_addr_original_endpoint_and_multi_metric_selection(self):
-        """测试无 bit_rate 时从 download_addr 提取原画端点，以及多分辨率综合仲裁"""
+        """测试无 bit_rate 时从 play_addr URI 提取原片端点，以及多分辨率综合仲裁"""
         data_orig = {
             "aweme_detail": {
                 "desc": "原画端点测试",
                 "video": {
-                    "download_addr": {
+                    "play_addr": {
                         "uri": "v0300fg10000xyz7890"
                     }
                 }
@@ -1064,6 +1148,65 @@ class DouyinParserTest(unittest.TestCase):
         parser_stream = self.make_parser(data_streams)
         # 应当优选 1080p 分辨率流（像素数 1920*1080 > 1280*720）
         self.assertEqual(parser_stream.get_real_video_url(), "http://cdn.douyin.com/1080p.mp4")
+
+    def test_clean_bitrate_stream_precedes_download_addr_original_endpoint(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {"uri": "v0300originalsource"},
+                    "bit_rate": [
+                        {
+                            "bit_rate": 4500000,
+                            "is_h265": 0,
+                            "width": 1920,
+                            "height": 1080,
+                            "play_addr": {"url_list": ["http://origin.douyin.com/regular_1080.mp4"]}
+                        }
+                    ]
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        url = parser.get_real_video_url()
+        self.assertEqual(url, "http://origin.douyin.com/regular_1080.mp4")
+
+    def test_download_addr_url_is_only_a_last_resort(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-download.mp4"]
+                    },
+                    "bit_rate": [
+                        {
+                            "bit_rate": 4000000,
+                            "is_h265": 0,
+                            "width": 1920,
+                            "height": 1080,
+                            "play_addr": {
+                                "url_list": ["https://cdn.example/clean-1080.mp4"]
+                            },
+                        }
+                    ],
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/clean-1080.mp4")
+
+        fallback = self.make_parser({
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-fallback.mp4"]
+                    }
+                }
+            }
+        })
+        self.assertEqual(
+            fallback.get_real_video_url(),
+            "https://cdn.example/watermarked-fallback.mp4",
+        )
 
     def test_uifid_extracted_and_header_injected(self):
         """测试从 Cookie、纯 hash 或独立环境变量中自动提取 UIFID 并注入到 uifid 请求头"""
