@@ -501,6 +501,11 @@ class BilibiliParser(BaseParser):
             if result.get("code") == 0:
                 candidate = result.get("data") or {}
                 play_info = candidate if isinstance(candidate, dict) else {}
+                if not play_info.get("dash"):
+                    logger.warning(
+                        "B站 WBI DASH API 未返回分轨数据: data_keys=%s",
+                        sorted(play_info),
+                    )
             else:
                 logger.warning(
                     "B站 WBI DASH API 返回错误: code=%s, message=%s",
