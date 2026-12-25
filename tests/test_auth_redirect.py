@@ -8,6 +8,7 @@ from src.auth import _safe_local_redirect
 class SafeLocalRedirectTest(unittest.TestCase):
     def setUp(self):
         self.app = Flask(__name__)
+        self.app.secret_key = "test-auth-redirect-secret"
 
     def test_rejects_external_and_malformed_targets(self):
         fallback = "/portal/dashboard"
