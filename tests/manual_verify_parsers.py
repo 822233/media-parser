@@ -12,6 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.parser_factory import ParserFactory
+from src.utils.video_quality import select_best_video_candidate
 from utils.web_fetcher import UrlParser, WebFetcher
 
 
@@ -47,6 +48,58 @@ def collect_media(parser):
     }
 
 
+def collect_quality_report(parser, platform):
+    """输出解析器实际候选中的最高画质元数据；不下载视频文件。"""
+    candidates = []
+    if platform == "抖音":
+        data = getattr(parser, "data", {}) or {}
+        detail = data.get("aweme_detail") or {}
+        if not detail and getattr(parser, "is_collection", False):
+            items = data.get("aweme_list") or []
+            detail = items[0] if items else {}
+        if not detail and getattr(parser, "is_lvdetail", False):
+            detail = data.get("episode_info") or {}
+        video = detail.get("video") or {}
+        for item in video.get("bit_rate") or []:
+            if not isinstance(item, dict):
+                continue
+            play_addr = item.get("play_addr") or {}
+            url = parser._extract_best_url_from_play_addr(play_addr)
+            if not url:
+                continue
+            candidates.append({
+                "url": url,
+                "width": play_addr.get("width") or item.get("width"),
+                "height": play_addr.get("height") or item.get("height"),
+                "bit_rate": item.get("bit_rate"),
+                "data_size": play_addr.get("data_size") or item.get("data_size"),
+                "rank": item.get("quality_type") or play_addr.get("quality_type"),
+                "is_h265": item.get("is_h265"),
+                "codec": "H.265" if str(item.get("is_h265", "0")).lower() in ("1", "true") else "H.264",
+            })
+    elif platform == "西瓜视频":
+        data = getattr(parser, "data", {}) or {}
+        vod_data = data.get("vod_data") or {}
+        for item in vod_data.get("PlayInfoList") or []:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("MainPlayUrl") or item.get("BackupPlayUrl")
+            if url:
+                candidate = dict(item)
+                candidate["url"] = url
+                candidate["bitrate"] = item.get("Bitrate") or item.get("bitrate")
+                candidate["quality"] = item.get("Definition") or item.get("definition")
+                candidates.append(candidate)
+
+    best = select_best_video_candidate(candidates)
+    if not best:
+        return None
+    width, height = best.get("width"), best.get("height")
+    codec = best.get("codec") or ("H.265" if str(best.get("is_h265", "0")).lower() in ("1", "true") else "H.264")
+    bitrate = best.get("bit_rate") or best.get("bitrate") or best.get("Bitrate") or 0
+    return f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} {codec}，码率 {bitrate}"
+
+
 def verify_case(case, include_expired=False):
     platform = case["platform"]
     pattern = case.get("pattern", "标准链接")
@@ -78,7 +131,11 @@ def verify_case(case, include_expired=False):
                 return "EXPIRED", platform, pattern, "分享内容仅为纯文本，未包含媒体资源", url
             return "FAILED", platform, pattern, f"缺少字段：{', '.join(missing)}", url
         present = ", ".join(name for name, value in found.items() if value)
-        return "PASSED", platform, pattern, f"已取得：{present}", url
+        detail = f"已取得：{present}"
+        quality_report = collect_quality_report(parser, platform)
+        if quality_report:
+            detail += f"；画质诊断：{quality_report}"
+        return "PASSED", platform, pattern, detail, url
     except Exception as exc:
         err_msg = str(exc)
         if "MEDIA_DELETED" in err_msg or "作品权限或已被删除" in err_msg:
