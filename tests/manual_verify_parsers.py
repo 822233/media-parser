@@ -138,14 +138,25 @@ def collect_quality_report(parser, platform):
     if not best:
         return None
     width, height = best.get("width"), best.get("height")
-    codec = best.get("codec") or ("h265" if str(best.get("is_h265", "0")).lower() in ("1", "true") else "h264")
+    h265_flag = str(best.get("is_h265", "")).strip().lower() in ("1", "true", "yes", "on")
+    codec = best.get("codec") or ("h265" if h265_flag else "h264" if "is_h265" in best else "未知编码")
     bitrate = best.get("bit_rate") or best.get("bitrate") or best.get("Bitrate") or 0
     selected_url = parser.get_real_video_url()
     matched = best.get("url") == selected_url
     download_addr = video.get("download_addr") if platform == "抖音" else None
     download_uri = download_addr.get("uri") if isinstance(download_addr, dict) else None
-    original_endpoint = bool(download_uri and selected_url and download_uri in selected_url)
-    source_note = "最终选择 download_addr 原画端点" if original_endpoint else f"最终选择码率候选一致={matched}"
+    download_urls = download_addr.get("url_list") or [] if isinstance(download_addr, dict) else []
+    download_urls = [item for item in download_urls if isinstance(item, str) and item.strip()] if isinstance(download_urls, list) else []
+    selected_download_addr = bool(
+        selected_url and isinstance(download_addr, dict) and (
+            selected_url in download_urls or
+            (download_uri and str(download_uri) in selected_url)
+        )
+    )
+    if selected_download_addr:
+        source_note = "最终选择 download_addr 地址；该字段未提供可比的分辨率/码率元数据，不能与 bit_rate 候选直接比较"
+    else:
+        source_note = f"最终选择码率候选一致={matched}"
     return (
         f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} "
         f"{str(codec).upper()}，码率 {bitrate}；{source_note}"
@@ -179,6 +190,12 @@ def verify_case(case, include_expired=False):
             if isinstance(terminal_detail, dict):
                 detail_msg = terminal_detail.get("detail_msg") or terminal_detail.get("notice") or "作品已被作者删除或设为私密"
                 return "EXPIRED", platform, pattern, f"链接已失效: {detail_msg}", url
+            api_error = str(getattr(parser, "_last_api_error", "") or "")
+            if platform == "抖音" and "403" in api_error and "Uifid Not Found" in api_error:
+                return "UNVERIFIED", platform, pattern, (
+                    "抖音 Web API 被 ArgusSecurityPlugin 拦截（UIFID 缺失）；"
+                    "当前无有效登录/设备凭据，不能据此判定作品失效或解析器故障"
+                ), url
             if getattr(parser, "no_media_in_content", False):
                 return "EXPIRED", platform, pattern, "分享内容仅为纯文本，未包含媒体资源", url
             if platform == "抖音" and not get_platform_cookie("douyin"):
@@ -296,7 +313,15 @@ def main():
     active_total = summary["PASSED"] + summary["FAILED"] + summary["EXPIRED"] + summary["MISSING"]
     if active_total > 0:
         pass_rate = (summary["PASSED"] / active_total) * 100
-        print(f"🎯 有效用例通过率：{pass_rate:.1f}% ({summary['PASSED']}/{active_total})", flush=True)
+        print(f"🎯 已验证用例通过率：{pass_rate:.1f}% ({summary['PASSED']}/{active_total})", flush=True)
+    coverage_total = active_total + summary["SKIPPED"] + summary["UNVERIFIED"]
+    if coverage_total > 0:
+        judged = active_total + summary["SKIPPED"]
+        print(
+            f"⚠️ 验证覆盖率：{judged / coverage_total * 100:.1f}%"
+            f"（已判定 {judged}/{coverage_total}，未验证 {summary['UNVERIFIED']}）",
+            flush=True,
+        )
     if summary.get("SKIPPED", 0) > 0:
         print(f"💡 已跳过失效/下架用例: {summary['SKIPPED']} 条 (传入 --include-expired 可强制测试)", flush=True)
     if summary.get("UNVERIFIED", 0) > 0:
