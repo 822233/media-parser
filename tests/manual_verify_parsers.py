@@ -261,10 +261,12 @@ def collect_quality_report(parser, platform):
     selected_download_addr = bool(selected_url and selected_url in download_urls)
     if selected_play_uri:
         source_note = "最终选择 play_addr 原片端点"
+    elif matched:
+        source_note = "最终选择已排序的清晰度候选"
     elif selected_download_addr:
         source_note = "最终选择 download_addr 兼容回退；需留意该字段可能带水印"
     else:
-        source_note = f"最终选择码率候选一致={matched}"
+        source_note = "最终选中地址与已提取候选不一致"
     return (
         f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} "
         f"{str(codec).upper()}，码率 {bitrate}；{source_note}"
