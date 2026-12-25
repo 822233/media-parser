@@ -43,7 +43,7 @@ class TencentChannelParserTest(unittest.TestCase):
         parser.headers = {}
         parser.session = Mock()
         response = Mock()
-        response.text = "<html>challenge solved with a longer response</html>"
+        response.text = "<html>" + ("challenge solved " * 10) + "</html>"
         parser.session.get.return_value = response
 
         context = Mock()
