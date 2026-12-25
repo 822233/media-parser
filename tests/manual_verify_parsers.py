@@ -242,6 +242,22 @@ def collect_quality_report(parser, platform):
                 candidate["bitrate"] = item.get("Bitrate") or item.get("bitrate")
                 candidate["quality"] = item.get("Definition") or item.get("definition")
                 candidates.append(candidate)
+        article_info = data.get("xigua_article_info") or {}
+        for item in article_info.get("playUrlList") or []:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("mainUrl") or item.get("backupUrl")
+            if url:
+                candidate = dict(item)
+                candidate["url"] = url
+                candidate["bitrate"] = item.get("bitrate") or item.get("Bitrate")
+                candidate["quality"] = item.get("definition") or item.get("Definition") or item.get("quality")
+                candidates.append(candidate)
+        if not candidates:
+            return (
+                f"未暴露 VOD/文章画质候选；vod_data_keys={sorted(vod_data) if isinstance(vod_data, dict) else []}；"
+                f"PlayInfoList={len(vod_data.get('PlayInfoList') or []) if isinstance(vod_data, dict) else 0}"
+            )
 
     best = select_best_video_candidate(candidates)
     if not best:
