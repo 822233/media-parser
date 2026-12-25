@@ -330,9 +330,11 @@ class BilibiliParser(BaseParser):
                 )
                 response.raise_for_status()
                 result = response.json()
+                if not isinstance(result, dict):
+                    raise ValueError("B站 PGC DASH 响应格式无效")
                 if result.get("code") == 0:
                     play_info = result.get("result") or result.get("data") or {}
-                    if play_info.get("dash"):
+                    if isinstance(play_info, dict) and play_info.get("dash"):
                         self._dash_info_by_cid[cid] = play_info
                         return play_info
             except Exception as error:
@@ -367,7 +369,10 @@ class BilibiliParser(BaseParser):
             self._dash_info_by_cid[cid] = {}
             return {}
 
-        play_info = result.get("data") or {} if result.get("code") == 0 else {}
+        if not isinstance(result, dict) or result.get("code") != 0:
+            play_info = {}
+        else:
+            play_info = result.get("data") or {}
         self._dash_info_by_cid[cid] = play_info if isinstance(play_info, dict) else {}
         return self._dash_info_by_cid[cid]
 
@@ -395,6 +400,8 @@ class BilibiliParser(BaseParser):
             return []
         play_info = self._fetch_dash_info(pages[0].get("cid"))
         dash = play_info.get("dash") or {}
+        if not isinstance(dash, dict):
+            return []
         streams = dash.get("video") or []
         if isinstance(streams, dict):
             streams = [streams]
@@ -427,6 +434,8 @@ class BilibiliParser(BaseParser):
             return []
         play_info = self._fetch_dash_info(pages[0].get("cid"))
         dash = play_info.get("dash") or {}
+        if not isinstance(dash, dict):
+            return []
         groups = [
             ("standard", dash.get("audio")),
             ("dolby", (dash.get("dolby") or {}).get("audio") if isinstance(dash.get("dolby"), dict) else None),
