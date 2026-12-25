@@ -303,6 +303,36 @@ class BilibiliParserTest(unittest.TestCase):
         self.assertEqual([item["audio_type"] for item in audios], ["standard", "dolby", "flac"])
         self.assertIsNone(parser.get_audio_url())
 
+    def test_dash_video_sort_prioritizes_actual_resolution_over_quality_id(self):
+        parser = self.make_parser()
+        parser._dash_info_by_cid[1001] = {
+            "dash": {
+                "video": [
+                    {
+                        "id": 126,
+                        "baseUrl": "https://cdn.example/video-1080-hdr.m4s",
+                        "width": 1920,
+                        "height": 1080,
+                        "bandwidth": 9000000,
+                        "codecs": "hev1",
+                    },
+                    {
+                        "id": 120,
+                        "baseUrl": "https://cdn.example/video-4k.m4s",
+                        "width": 3840,
+                        "height": 2160,
+                        "bandwidth": 8000000,
+                        "codecs": "avc1",
+                    },
+                ]
+            }
+        }
+
+        streams = parser.get_video_streams()
+
+        self.assertEqual(streams[0]["height"], 2160)
+        self.assertEqual(streams[0]["url"], "https://cdn.example/video-4k.m4s")
+
     def test_dash_info_uses_optional_bilibili_cookie(self):
         parser = self.make_parser()
         filename = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"
