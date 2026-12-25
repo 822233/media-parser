@@ -13,6 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.parser_factory import ParserFactory
 from src.utils.video_quality import select_best_video_candidate
+from src.utils.cookie_manager import get_platform_cookie
 from utils.web_fetcher import UrlParser, WebFetcher
 
 
@@ -67,6 +68,7 @@ def collect_quality_report(parser, platform):
             url = parser._extract_best_url_from_play_addr(play_addr)
             if not url:
                 continue
+            is_h265 = item.get("is_h265")
             candidates.append({
                 "url": url,
                 "width": play_addr.get("width") or item.get("width"),
@@ -74,9 +76,37 @@ def collect_quality_report(parser, platform):
                 "bit_rate": item.get("bit_rate"),
                 "data_size": play_addr.get("data_size") or item.get("data_size"),
                 "rank": item.get("quality_type") or play_addr.get("quality_type"),
-                "is_h265": item.get("is_h265"),
-                "codec": "h265" if str(item.get("is_h265", "0")).lower() in ("1", "true") else "h264",
+                "is_h265": is_h265,
+                "codec": "h265" if str(is_h265 or "0").lower() in ("1", "true", "yes") else "h264",
             })
+
+        dynamic = (video.get("videoModel") or {}).get("dynamicVideo") or (video.get("video_model") or {}).get("dynamic_video") or {}
+        for item in (dynamic.get("dynamic_video_list") or dynamic.get("dynamicVideoList") or []) if isinstance(dynamic, dict) else []:
+            if not isinstance(item, dict):
+                continue
+            meta = item.get("video_meta") or {}
+            url = item.get("main_url") or item.get("backup_url")
+            if url:
+                candidate = dict(meta) if isinstance(meta, dict) else {}
+                candidate.update({
+                    "url": url,
+                    "codec": (meta.get("codec_type") or "unknown").lower() if isinstance(meta, dict) else "unknown",
+                    "bitrate": (meta.get("bitrate") or 0) if isinstance(meta, dict) else 0,
+                })
+                candidates.append(candidate)
+
+        if not candidates:
+            selected_url = parser.get_real_video_url()
+            download_addr = video.get("download_addr") or {}
+            play_addr_keys = [
+                key for key in ("play_addr", "play_addr_h264", "play_addr_265")
+                if isinstance(video.get(key), dict)
+            ]
+            return (
+                f"未暴露可排序 bit_rate/dynamicVideo 候选；"
+                f"video_keys={sorted(video)}；download_addr_keys={sorted(download_addr) if isinstance(download_addr, dict) else []}；"
+                f"当前地址={'已取得' if selected_url else '缺失'}"
+            )
     elif platform == "西瓜视频":
         data = getattr(parser, "data", {}) or {}
         vod_data = data.get("vod_data") or {}
@@ -95,9 +125,14 @@ def collect_quality_report(parser, platform):
     if not best:
         return None
     width, height = best.get("width"), best.get("height")
-    codec = best.get("codec") or ("H.265" if str(best.get("is_h265", "0")).lower() in ("1", "true") else "H.264")
+    codec = best.get("codec") or ("h265" if str(best.get("is_h265", "0")).lower() in ("1", "true") else "h264")
     bitrate = best.get("bit_rate") or best.get("bitrate") or best.get("Bitrate") or 0
-    return f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} {str(codec).upper()}，码率 {bitrate}"
+    selected_url = parser.get_real_video_url()
+    matched = best.get("url") == selected_url
+    return (
+        f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} "
+        f"{str(codec).upper()}，码率 {bitrate}，与最终选中地址一致={matched}"
+    )
 
 
 def verify_case(case, include_expired=False):
@@ -140,6 +175,12 @@ def verify_case(case, include_expired=False):
         err_msg = str(exc)
         if "MEDIA_DELETED" in err_msg or "作品权限或已被删除" in err_msg:
             return "EXPIRED", platform, pattern, f"链接已失效: {type(exc).__name__}: {exc}", url
+        if (
+            platform == "抖音"
+            and "Uifid Not Found" in err_msg
+            and not get_platform_cookie("douyin")
+        ):
+            return "UNVERIFIED", platform, pattern, "平台要求 UIFID/登录态，当前未配置抖音 Cookie，无法判定链接或选流逻辑是否异常", url
         return "FAILED", platform, pattern, f"{type(exc).__name__}: {exc}", url
 
 
@@ -199,6 +240,7 @@ def main():
         "EXPIRED": "⚠️ EXPIRED ",
         "SKIPPED": "⚪ SKIPPED ",
         "MISSING": "⚪ MISSING ",
+        "UNVERIFIED": "🟡 UNVERIFIED",
     }
 
     if args.workers > 1:
@@ -224,7 +266,7 @@ def main():
             if not args.summary_only:
                 print(f"{status_tag} [{platform:<6}] ({pattern[:25]}): {detail}", flush=True)
 
-    summary = {status: sum(1 for result in results if result[0] == status) for status in ("PASSED", "FAILED", "EXPIRED", "SKIPPED", "MISSING")}
+    summary = {status: sum(1 for result in results if result[0] == status) for status in ("PASSED", "FAILED", "EXPIRED", "SKIPPED", "MISSING", "UNVERIFIED")}
     print("\n" + "=" * 60, flush=True)
     print("📊 验证汇总：" + ", ".join(f"{key}={value}" for key, value in summary.items() if value > 0 or key in ("PASSED", "FAILED")), flush=True)
     
@@ -234,6 +276,8 @@ def main():
         print(f"🎯 有效用例通过率：{pass_rate:.1f}% ({summary['PASSED']}/{active_total})", flush=True)
     if summary.get("SKIPPED", 0) > 0:
         print(f"💡 已跳过失效/下架用例: {summary['SKIPPED']} 条 (传入 --include-expired 可强制测试)", flush=True)
+    if summary.get("UNVERIFIED", 0) > 0:
+        print(f"🔐 未验证用例: {summary['UNVERIFIED']} 条（缺少平台登录凭据或设备标识）", flush=True)
     
     if args.summary_only or summary.get("FAILED", 0) > 0 or summary.get("EXPIRED", 0) > 0:
         failures = [result for result in results if result[0] in ("FAILED", "EXPIRED")]
