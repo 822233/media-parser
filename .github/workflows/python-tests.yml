@@ -40,3 +40,17 @@ jobs:
         if: always()
         continue-on-error: true
         run: python tests/manual_verify_parsers.py --platform 抖音 --workers 0
+
+      - name: 非阻断式验证其他平台真实样本
+        if: always()
+        continue-on-error: true
+        run: >
+          python tests/manual_verify_parsers.py
+          --platform 小红书
+          --platform 视频号
+          --platform 微博
+          --platform 快手
+          --platform 西瓜视频
+          --platform AcFun
+          --limit 1
+          --workers 0
