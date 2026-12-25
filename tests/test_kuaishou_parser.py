@@ -88,6 +88,39 @@ class KuaishouParserHeadersTest(unittest.TestCase):
             "https://tx-atlas.kuaishou.com/image2.webp"
         ])
 
+    def test_graphql_manifest_selects_highest_resolution_representation(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "GRAPHQL"
+        parser.video_id = "manifest_test"
+        parser.structured_data = {
+            "photo": {
+                "caption": "多档清晰度",
+                "manifest": {
+                    "adaptationSet": [{
+                        "representation": [
+                            {
+                                "id": "h264-1080",
+                                "url": "https://cdn.example/h264-1080.mp4",
+                                "width": 1920,
+                                "height": 1080,
+                                "avgBitrate": 8000,
+                                "videoCodec": "avc",
+                            },
+                            {
+                                "id": "hevc-4k",
+                                "url": "https://cdn.example/hevc-4k.mp4",
+                                "width": 3840,
+                                "height": 2160,
+                                "avgBitrate": 5000,
+                                "videoCodec": "hevc",
+                            },
+                        ]
+                    }]
+                },
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/hevc-4k.mp4")
+
     def test_blocked_payload_detection(self):
         self.assertTrue(KuaishouParser._is_blocked_payload('{"result": 2}'))
         self.assertTrue(KuaishouParser._is_blocked_payload('{"data": {"result": 400002, "bizName": "ANTICRAWL_DEFAULT"}}'))
