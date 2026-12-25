@@ -270,27 +270,22 @@ class WeiboParser(BaseParser):
             page_info = self.post_data.get('page_info', {})
             media_info = page_info.get('media_info', {}) if isinstance(page_info, dict) else {}
 
-            # 微博明确标记的高清字段优先于普通/标清字段。
-            url = media_info.get('mp4_hd_url') or media_info.get('stream_url_hd')
-            if url:
-                return f"https:{url}" if url.startswith("//") else url
+            # 合并显式 HD 字段、质量字典和 playback_list，避免某个来源先返回较低档。
+            candidates = []
+            for field in ("mp4_hd_url", "stream_url_hd"):
+                value = media_info.get(field)
+                if isinstance(value, str) and value:
+                    candidates.append({"url": value, "quality": "hd"})
 
-            # urls 字典可能同时包含多档清晰度，不能依赖字典插入顺序。
             urls = self.post_data.get("urls", {})
             if isinstance(urls, dict):
-                candidates = [
+                candidates.extend(
                     {"url": value, "quality": key}
                     for key, value in urls.items()
                     if isinstance(value, str) and value
-                ]
-                best = select_best_video_candidate(candidates)
-                if best:
-                    url = best["url"]
-                    return f"https:{url}" if url.startswith("//") else url
+                )
 
-            # playback_list 的 play_info 通常带有清晰度、分辨率或码率元数据。
             playback_list = media_info.get('playback_list', [])
-            candidates = []
             if isinstance(playback_list, list):
                 for item in playback_list:
                     if not isinstance(item, dict):
@@ -301,9 +296,11 @@ class WeiboParser(BaseParser):
                     candidate = dict(play_info)
                     candidate["url"] = play_info["url"]
                     candidates.append(candidate)
+
             best = select_best_video_candidate(candidates)
             if best:
-                return best["url"]
+                url = best["url"]
+                return f"https:{url}" if url.startswith("//") else url
 
             # 仅在没有可排序的高清候选时，回退到标清/普通播放地址。
             url = media_info.get('mp4_sd_url') or media_info.get('stream_url')
