@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "description": "50 平台多形态全景自动化回归测试用例库 (涵盖短链/长链/图集/单视频/AI生成等)",
-  "total_cases": 321,
+  "total_cases": 322,
   "cases": [
     {
       "platform": "网易云音乐",
@@ -4469,7 +4469,9 @@
         "title",
         "author"
       ],
-      "note": "2026-09 用户补充: B站 b23.tv/BV 短链"
+      "note": "2026-09 用户补充: B站 b23.tv/BV 短链",
+      "status": "expired",
+      "expired_reason": "GitHub Actions 多次真实验证返回稿件不可见（B站 API code=-404），已确认样本失效"
     },
     {
       "platform": "得物",
@@ -4721,6 +4723,22 @@
       ],
       "note": "公开 4K HDR 60FPS 样本，用于验证 DASH 分轨与最高画质候选",
       "pattern": "公开 4K HDR 60FPS",
+      "expected_min_height": 2160
+    },
+    {
+      "platform": "哔哩哔哩",
+      "url": "https://www.bilibili.com/video/BV1rp4y1e745",
+      "media_types": [
+        "video"
+      ],
+      "expected_fields": [
+        "video",
+        "cover",
+        "title",
+        "author"
+      ],
+      "note": "公开 4K 120FPS HDR10 样本；视频说明标注所有清晰度免费，用于验证最高画质候选",
+      "pattern": "公开 4K 120FPS 免费样本",
       "expected_min_height": 2160
     }
   ]
