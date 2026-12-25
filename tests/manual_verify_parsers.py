@@ -181,6 +181,12 @@ def verify_case(case, include_expired=False):
                 return "EXPIRED", platform, pattern, f"链接已失效: {detail_msg}", url
             if getattr(parser, "no_media_in_content", False):
                 return "EXPIRED", platform, pattern, "分享内容仅为纯文本，未包含媒体资源", url
+            if platform == "抖音" and not get_platform_cookie("douyin"):
+                return (
+                    "UNVERIFIED", platform, pattern,
+                    f"缺少字段：{', '.join(missing)}；当前未配置抖音 Cookie，且平台返回设备标识/登录态限制，无法判定链接是否失效",
+                    url,
+                )
             return "FAILED", platform, pattern, f"缺少字段：{', '.join(missing)}", url
         present = ", ".join(name for name, value in found.items() if value)
         detail = f"已取得：{present}"
