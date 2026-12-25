@@ -4,8 +4,11 @@
 仅请求 FxTwitter 元数据接口；不下载媒体，也不向第三方接口发送用户 Cookie。
 """
 
+import math
 import re
 from urllib.parse import urlparse
+
+from yt_dlp.jsinterp import js_number_to_string
 
 _API_BASE = "https://api.fxtwitter.com"
 _MEDIA_HOST = "video.twimg.com"
@@ -174,4 +177,93 @@ def fetch_fx_twitter(session, post_url, timeout=10):
         "uploader_url": f"https://x.com/{handle}" if handle else "",
         "formats": formats,
         "extractor": "FxTwitter",
+    }
+
+
+def _syndication_token(post_id):
+    """生成 X 内嵌帖子接口要求的 JS radix-36 token。"""
+    value = (int(post_id) / 1e15) * math.pi
+    return js_number_to_string(value, 36).translate(str.maketrans("", "", "0."))
+
+
+def fetch_x_syndication(session, post_url, timeout=10):
+    """优先读取 X 自有 Syndication 接口；失败时由调用方回退 FxTwitter。"""
+    parsed = urlparse(post_url)
+    match = _POST_ID.search(parsed.path)
+    if not match:
+        return None
+    post_id = match.group(1)
+    position_match = _MEDIA_POSITION.search(parsed.path)
+    requested_position = int(position_match.group(1)) if position_match else None
+
+    response = session.get(
+        "https://cdn.syndication.twimg.com/tweet-result",
+        params={"id": post_id, "lang": "en", "token": _syndication_token(post_id)},
+        headers={"Accept": "application/json", "User-Agent": "Googlebot"},
+        timeout=timeout,
+        allow_redirects=False,
+    )
+    try:
+        if response.status_code != 200:
+            return None
+        tweet = response.json()
+    finally:
+        response.close()
+
+    if not isinstance(tweet, dict) or not tweet.get("id_str"):
+        return None
+    media_items = tweet.get("mediaDetails")
+    if not isinstance(media_items, list):
+        media_items = []
+
+    if requested_position is not None:
+        if requested_position < 1 or requested_position > len(media_items):
+            return None
+        selected = media_items[requested_position - 1]
+    else:
+        selected = next(
+            (item for item in media_items
+             if isinstance(item, dict) and item.get("type") in {"video", "animated_gif"}),
+            None,
+        )
+    if not isinstance(selected, dict) or selected.get("type") not in {"video", "animated_gif"}:
+        return None
+
+    video_info = selected.get("video_info")
+    variants = video_info.get("variants") if isinstance(video_info, dict) else None
+    formats = _video_formats({"variants": variants})
+    if not formats:
+        return None
+    formats.sort(
+        key=lambda item: (
+            int(item.get("height") or 0),
+            int(item.get("width") or 0),
+            float(item.get("tbr") or 0),
+        ),
+        reverse=True,
+    )
+
+    user = tweet.get("user")
+    user = user if isinstance(user, dict) else {}
+    description = tweet.get("full_text") or tweet.get("text") or ""
+    original_info = selected.get("original_info")
+    original_info = original_info if isinstance(original_info, dict) else {}
+    for item in formats:
+        if not item.get("width") and original_info.get("width"):
+            item["width"] = original_info["width"]
+        if not item.get("height") and original_info.get("height"):
+            item["height"] = original_info["height"]
+
+    screen_name = user.get("screen_name") or ""
+    return {
+        "id": str(tweet.get("id_str") or post_id),
+        "title": description.splitlines()[0].strip() if description.strip() else "",
+        "description": description,
+        "thumbnail": selected.get("media_url_https") or "",
+        "uploader": user.get("name") or screen_name,
+        "uploader_id": str(user.get("id_str") or screen_name),
+        "uploader_thumbnail": "",
+        "uploader_url": f"https://x.com/{screen_name}" if screen_name else "",
+        "formats": formats,
+        "extractor": "XSyndication",
     }
