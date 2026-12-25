@@ -49,7 +49,7 @@ class TencentChannelParserTest(unittest.TestCase):
         context = Mock()
         context.eval.side_effect = [None, "token-value", "token-name"]
         with patch("src.parsers.tencent_channel_parser.MiniRacer", return_value=context):
-            result = parser._solve_waf_if_needed("<script>r.token</script>")
+            result = parser._solve_waf_if_needed("<script>var r=1; var c=1; /* EO-Bot-Js-Token */</script>")
 
         self.assertEqual(result, response.text)
         self.assertEqual(context.eval.call_args_list[0].kwargs["timeout"], 2000)
