@@ -1,7 +1,7 @@
 """X/Twitter 公开帖子接口适配器。
 
-参考 vid2context 的 X provider（Apache-2.0）公开数据结构与回退策略，
-仅请求 FxTwitter 元数据接口；不下载媒体，也不向第三方接口发送用户 Cookie。
+参考 vid2context 的 X provider（Apache-2.0）适配 X Syndication 与 FxTwitter，
+仅读取公开元数据和媒体直链；不下载媒体，也不向第三方接口发送用户 Cookie。
 """
 
 import math
