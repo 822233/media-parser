@@ -325,9 +325,18 @@ class BilibiliParser(BaseParser):
         response = self.session.get(self.API_NAV, headers=self.headers, timeout=10)
         response.raise_for_status()
         payload = response.json()
-        if not isinstance(payload, dict) or payload.get("code") != 0:
-            raise ValueError("B站 WBI 导航接口返回无效数据")
-        wbi_img = (payload.get("data") or {}).get("wbi_img") or {}
+        if not isinstance(payload, dict):
+            raise ValueError("B站 WBI 导航接口响应格式无效")
+        if payload.get("code") != 0:
+            raise ValueError(
+                f'B站 WBI 导航接口返回错误: code={payload.get("code")}, '
+                f'message={payload.get("message")}'
+            )
+        data = payload.get("data") or {}
+        wbi_img = data.get("wbi_img") if isinstance(data, dict) else None
+        wbi_img = wbi_img or {}
+        if not isinstance(wbi_img, dict):
+            raise ValueError("B站 WBI 导航接口缺少 wbi_img")
         filenames = []
         for key in ("img_url", "sub_url"):
             value = wbi_img.get(key)
