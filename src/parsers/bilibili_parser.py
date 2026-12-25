@@ -484,8 +484,6 @@ class BilibiliParser(BaseParser):
             "fourk": 1,
             "bvid": self.bvid,
             "cid": cid,
-            "platform": "html5",
-            "high_quality": 1,
             **self._wbi_dm_params,
         }
         play_info = {}
