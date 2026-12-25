@@ -129,14 +129,14 @@ def authenticate_api_key(require_credits=True, allow_expired=False):
             clean_prefix = raw_key.rstrip(".").rstrip("•").strip()
             if len(clean_prefix) >= 11:
                 escaped_prefix = (
-                    clean_prefix.replace("\\", "\\\\")
-                    .replace("%", "\\%")
-                    .replace("_", "\\_")
+                    clean_prefix.replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_")
                 )
                 matches = db.execute(
                     "SELECT k.*, u.username, u.role, u.active user_active, u.expires_at, u.qps_limit user_qps, u.credits user_credits "
                     "FROM api_keys k JOIN users u ON u.id=k.user_id "
-                    "WHERE k.user_id=? AND k.key LIKE ? ESCAPE '\\\\' LIMIT 2",
+                    "WHERE k.user_id=? AND k.key LIKE ? ESCAPE '!' LIMIT 2",
                     (user_id, f"{escaped_prefix}%"),
                 ).fetchall()
                 if len(matches) == 1:
