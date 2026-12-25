@@ -237,6 +237,43 @@ class KuaishouSessionCompatibilityTest(unittest.TestCase):
         self.assertEqual(get.call_count, 2)
         self.assertEqual(parser.get_real_video_url(), 'https://cdn.example/video.mp4')
 
+    def test_video_page_selects_best_apollo_representation(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "VIDEO"
+        parser.video_id = "quality_test"
+        parser.client = {
+            "VisionVideoSetRepresentation:1": {
+                "url": "https://cdn.example/540p.mp4",
+                "width": 960,
+                "height": 540,
+                "bitrate": 1200000,
+            },
+            "VisionVideoSetRepresentation:2": {
+                "url": "https://cdn.example/1080p.mp4",
+                "width": 1920,
+                "height": 1080,
+                "bitrate": 3500000,
+            },
+            "VisionVideoDetailPhoto:quality_test": {
+                "photoUrl": "https://cdn.example/fallback.mp4"
+            },
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/1080p.mp4")
+
+    def test_graphql_main_mv_urls_selects_best_metadata_candidate(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "GRAPHQL"
+        parser.video_id = "quality_test"
+        parser.structured_data = {
+            "photo": {
+                "mainMvUrls": [
+                    {"url": "https://cdn.example/720p.mp4", "width": 1280, "height": 720},
+                    {"url": "https://cdn.example/4k.mp4", "width": 3840, "height": 2160},
+                ],
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/4k.mp4")
+
     def test_get_audio_url_sound_track_and_music(self):
         # 1. 测试 ATLAS / VIDEO 模式下的创作者原声 (soundTrack)
         parser = KuaishouParser.__new__(KuaishouParser)
