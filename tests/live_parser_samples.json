@@ -4723,7 +4723,11 @@
       ],
       "note": "公开 4K HDR 60FPS 样本，用于验证 DASH 分轨与最高画质候选",
       "pattern": "公开 4K HDR 60FPS",
-      "expected_min_height": 2160
+      "expected_min_height": 2160,
+      "cookie_probe": {
+        "platform_key": "bilibili",
+        "capability": "登录态 DASH 4K 清晰度提升"
+      }
     },
     {
       "platform": "哔哩哔哩",
