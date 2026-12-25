@@ -312,7 +312,7 @@ class BilibiliParser(BaseParser):
                 ep_id = self.bangumi_ep_info.get("id") or self.ep_id
                 params = {
                     "otype": "json",
-                    "qn": 127,
+                    "qn": 80,
                     "fnver": 0,
                     "fnval": 4048,
                     "fourk": 1,
@@ -337,6 +337,15 @@ class BilibiliParser(BaseParser):
                     if isinstance(play_info, dict) and play_info.get("dash"):
                         self._dash_info_by_cid[cid] = play_info
                         return play_info
+                    logger.warning(
+                        "B站 PGC DASH API 未返回分轨数据: data_keys=%s",
+                        sorted(play_info) if isinstance(play_info, dict) else [],
+                    )
+                else:
+                    logger.warning(
+                        "B站 PGC DASH API 返回错误: code=%s, message=%s",
+                        result.get("code"), result.get("message"),
+                    )
             except Exception as error:
                 logger.warning("B站 PGC DASH 接口请求失败: %s", error)
 
@@ -352,7 +361,7 @@ class BilibiliParser(BaseParser):
                     "fnver": 0,
                     "fnval": 4048,
                     "player": 3,
-                    "qn": 127,
+                    "qn": 80,
                     "bvid": self.bvid,
                     "cid": cid,
                     "platform": "html5",
@@ -369,10 +378,22 @@ class BilibiliParser(BaseParser):
             self._dash_info_by_cid[cid] = {}
             return {}
 
-        if not isinstance(result, dict) or result.get("code") != 0:
+        if not isinstance(result, dict):
+            logger.warning("B站 DASH API 响应格式无效")
+            play_info = {}
+        elif result.get("code") != 0:
+            logger.warning(
+                "B站 DASH API 返回错误: code=%s, message=%s",
+                result.get("code"), result.get("message"),
+            )
             play_info = {}
         else:
             play_info = result.get("data") or {}
+            if isinstance(play_info, dict) and not play_info.get("dash"):
+                logger.warning(
+                    "B站 DASH API 未返回分轨数据: data_keys=%s",
+                    sorted(play_info),
+                )
         self._dash_info_by_cid[cid] = play_info if isinstance(play_info, dict) else {}
         return self._dash_info_by_cid[cid]
 
