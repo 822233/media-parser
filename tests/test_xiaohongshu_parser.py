@@ -1,3 +1,4 @@
+import json
 import unittest
 from src.parsers.xiaohongshu_parser import XiaohongshuParser
 
