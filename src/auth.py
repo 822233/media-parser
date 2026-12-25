@@ -564,7 +564,7 @@ def format_local_date(value):
 
 
 def api_base_url():
-    """获取对外 API 基础根地址，智能识别反向代理协议（如 Nginx X-Forwarded-Proto）并自适应环境。"""
+    """仅在显式信任反向代理时读取 X-Forwarded-*，避免伪造 Host 影响生成的 API 地址。"""
     import os
     env_base = os.getenv("API_BASE_URL") or os.getenv("BASE_URL")
     if env_base:
@@ -572,8 +572,13 @@ def api_base_url():
     try:
         if not request:
             return "http://localhost:8051/"
-        proto = request.headers.get("X-Forwarded-Proto", request.scheme)
-        host = request.headers.get("X-Forwarded-Host", request.host)
+        if current_app.config.get("TRUST_PROXY_HEADERS"):
+            raw_proto = (request.headers.get("X-Forwarded-Proto") or request.scheme).split(",")[0].strip().lower()
+            proto = raw_proto if raw_proto in {"http", "https"} else request.scheme
+            host = (request.headers.get("X-Forwarded-Host") or request.host).split(",")[0].strip() or request.host
+        else:
+            proto = request.scheme
+            host = request.host
         return f"{proto}://{host}/"
     except RuntimeError:
         return "http://localhost:8051/"
