@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from utils.web_fetcher import UrlParser
 from src.parsers.base_parser import BaseParser
 from src.utils.cookie_manager import get_platform_cookie
+from src.utils.video_quality import select_best_video_candidate
 from src.utils.parser_transport import report_cookie_required
 from configs.general_constants import USER_AGENT_M, USER_AGENT_PC
 from configs.logging_config import get_logger
@@ -408,6 +409,28 @@ class KuaishouParser(BaseParser):
 
         return "UNKNOWN", {}
 
+    def _select_best_manifest_url(self, manifest):
+        """从快手 Manifest 的所有表示层中选择最高画质流。"""
+        if not isinstance(manifest, dict):
+            return None
+        candidates = []
+        for adaptation_set in manifest.get("adaptationSet", []):
+            if not isinstance(adaptation_set, dict):
+                continue
+            for representation in adaptation_set.get("representation", []):
+                if not isinstance(representation, dict):
+                    continue
+                backup_urls = representation.get("backupUrl") or []
+                url = representation.get("url") or self._first_url(backup_urls)
+                if not url:
+                    continue
+                candidate = dict(representation)
+                candidate["url"] = self._normalize_url(url)
+                candidate["codec"] = representation.get("videoCodec")
+                candidates.append(candidate)
+        best = select_best_video_candidate(candidates)
+        return best.get("url") if best else None
+
     def get_real_video_url(self):
         try:
             if self.page_type == "GRAPHQL":
@@ -418,16 +441,7 @@ class KuaishouParser(BaseParser):
                 )
                 if video_url:
                     return video_url
-                manifest = photo.get("manifest", {})
-                for adaptation_set in manifest.get("adaptationSet", []):
-                    for representation in adaptation_set.get("representation", []):
-                        backup_urls = representation.get("backupUrl") or []
-                        if backup_urls:
-                            return self._first_url(backup_urls)
-                        rep_url = representation.get("url")
-                        if rep_url:
-                            return self._normalize_url(rep_url)
-                return None
+                return self._select_best_manifest_url(photo.get("manifest", {}))
 
             if self.page_type == "VIDEO":
                 # 优先从标准表示层获取
@@ -449,17 +463,17 @@ class KuaishouParser(BaseParser):
             if video_url:
                 return video_url
 
-            manifest = photo.get("manifest", {})
-            for adaptation_set in manifest.get("adaptationSet", []):
+            manifest_url = self._select_best_manifest_url(photo.get("manifest", {}))
+            if manifest_url:
+                return manifest_url
+            # 兼容仅返回 m3u8Slice 的旧结构，保留原始顺序作为最后回退。
+            for adaptation_set in photo.get("manifest", {}).get("adaptationSet", []):
                 for representation in adaptation_set.get("representation", []):
-                    backup_urls = representation.get("backupUrl") or []
-                    if backup_urls:
-                        return self._first_url(backup_urls)
                     m3u8_slice = representation.get("m3u8Slice")
                     if m3u8_slice and "http" in m3u8_slice:
                         for line in m3u8_slice.splitlines():
                             line = line.strip()
-                            if line.startswith("http://") or line.startswith("https://"):
+                            if line.startswith(("http://", "https://")):
                                 return line
         except Exception as e:
             logger.warning(f"Failed to parse video URL: {e}")
