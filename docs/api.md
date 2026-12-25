@@ -25,7 +25,55 @@
 
 ---
 
-## 2. 请求参数定义
+## 2. 可选卡密兑换接口
+
+### 2.1 兑换卡密
+
+- **接口路径**：`POST /api/v1/redeem`
+- **启用条件**：完整运营模式（`API_ONLY=false`），并已配置 Keydrop。
+- **鉴权方式**：仅接受 `Authorization: Bearer <API_KEY>` 请求头，不接受 URL 查询参数传递密钥。
+- **限流**：每个用户每分钟最多 5 次兑换请求；Keydrop 自身另有 API Token 限流。
+
+请求体：
+
+```json
+{
+  "code": "用户获得的卡密"
+}
+```
+
+成功响应：
+
+```json
+{
+  "succ": true,
+  "message": "卡密兑换成功",
+  "data": {
+    "redeemed": true,
+    "operation_id": "稳定幂等操作标识"
+  }
+}
+```
+
+卡密由 Keydrop 负责校验、批次管理与兑换记录。Media Parser 不保存卡密明文；服务端使用受限 Keydrop API Token 代为兑换，并以当前 API Key 对应的用户 ID 作为权益接收人。相同用户和卡密会生成稳定幂等键，超时后可使用同一张卡密重试。
+
+卡密权益通过 Keydrop HMAC 回调写入 Media Parser 现有的额度和有效期字段。回调地址为 `POST /api/integrations/keydrop/reward`，该地址只接受签名请求，不提供匿名兑换。
+
+`API_ONLY=true` 时兑换接口返回 `BILLING_AUTH_REQUIRED`，不会因纯 API 模式而绕过鉴权或计费。
+
+### 2.2 卡密兑换错误码
+
+| HTTP 状态 | 错误码 | 含义 |
+|---|---|---|
+| 400 | `INVALID_CARD_CODE` | 卡密格式无效 |
+| 401 | `API_KEY_REQUIRED` / `INVALID_API_KEY` | 缺少或无效的 Media Parser API Key |
+| 400 | `CARD_INVALID` | 卡密无效、已过期或不适用于当前商品 |
+| 409 | `CARD_REDEEM_CONFLICT` | 卡密不可用、已兑换或兑换结果待核实 |
+| 429 | `REDEEM_RATE_LIMITED` | 超出用户兑换频率限制 |
+| 503 | `KEYDROP_NOT_CONFIGURED` | 未配置 Keydrop 接口 |
+| 503 | `REDEEM_RESULT_UNKNOWN` | 上游超时，兑换结果暂时无法确认；使用同一张卡密重试 |
+
+## 3. 解析请求参数定义
 
 | 参数名 | 类型 | 必填 | 默认值 | 说明 |
 | :--- | :--- | :---: | :---: | :--- |
@@ -43,7 +91,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 
 ---
 
-## 3. 统一响应模型 (Data Contract)
+## 4. 统一响应模型 (Data Contract)
 
 所有接口统一采用如下标准 JSON 响应结构：
 
@@ -57,7 +105,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 }
 ```
 
-### 3.1 字段含义
+### 4.1 字段含义
 
 | 字段 | 类型 | 说明 |
 | :--- | :--- | :--- |
@@ -67,7 +115,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 | `data` | Object / null | 解析成功时为解析结果对象，失败时为 `null` |
 | `error_code` | String (可选) | 机器可读的全局唯一错误枚举代号（仅在失败时提供） |
 
-### 3.2 成功响应示例 (`retcode: 200`)
+### 4.2 成功响应示例 (`retcode: 200`)
 ```json
 {
   "retcode": 200,
@@ -102,7 +150,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 }
 ```
 
-### 3.3 字段设计与兼容兜底规则
+### 4.3 字段设计与兼容兜底规则
 
 为了让调用方使用最简逻辑接入并兼容 50 个平台的不同媒体形态，系统制定了以下统一字段语义与兜底策略：
 
@@ -129,7 +177,7 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 
 ---
 
-## 4. 全局错误码定义 (Error Codes)
+## 5. 全局错误码定义 (Error Codes)
 
 在解析或鉴权失败时，响应体中包含 `error_code` 字段，调用方可依据此字段进行自动化分支判断：
 

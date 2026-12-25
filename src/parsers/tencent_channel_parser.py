@@ -49,6 +49,7 @@ class TencentChannelParser(BaseParser):
         scripts = re.findall(r"<script[^>]*>(.*?)</script>", html_text, re.DOTALL)
         if not scripts:
             return html_text
+        context = None
         try:
             context = MiniRacer()
             location = json.dumps(self.real_url)
@@ -61,9 +62,9 @@ class TencentChannelParser(BaseParser):
                     head: {{appendChild: function(){{}}}}, body: {{appendChild: function(){{}}}}, cookie: ''
                 }};
             """
-            context.eval(stub + scripts[0])
-            token = context.eval("r.token")
-            cookie_name = context.eval("c") or "EO-Bot-Js-Token"
+            context.eval(stub + scripts[0], timeout=2000)
+            token = context.eval("r.token", timeout=1000)
+            cookie_name = context.eval("c", timeout=1000) or "EO-Bot-Js-Token"
             if not token:
                 return html_text
             response = self.session.get(
@@ -76,6 +77,12 @@ class TencentChannelParser(BaseParser):
         except Exception as exc:
             logger.warning("Failed to bypass Tencent Channel WAF challenge: %s", exc)
             return html_text
+        finally:
+            if context is not None:
+                try:
+                    context.close()
+                except Exception as exc:
+                    logger.warning("Failed to close Tencent Channel WAF context: %s", exc)
 
     def _extract_metadata(self):
         for raw_data in re.findall(

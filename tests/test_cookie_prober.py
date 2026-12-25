@@ -71,6 +71,15 @@ class ProbePlatformTest(unittest.TestCase):
             result = probe_platform("douyin")
         self.assertEqual(result["status"], "not_configured")
 
+    def test_first_probe_is_not_debounced_when_process_monotonic_time_is_small(self):
+        with patch("src.utils.cookie_registry.get_cookie_source", return_value="database"), \
+             patch("src.utils.cookie_prober._canary_url", return_value="https://v.douyin.com/x/"), \
+             patch.object(cookie_registry, "record_probe"), \
+             patch("src.utils.cookie_prober._run_parse", return_value=_ok_result()), \
+             patch("src.utils.cookie_prober.time.monotonic", return_value=10):
+            result = probe_platform("douyin")
+        self.assertEqual(result["status"], "unverified")
+
     def test_debounce_blocks_second_call(self):
         def fake_parse(url, platforms):
             return _ok_result()

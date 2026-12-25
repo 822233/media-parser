@@ -28,20 +28,28 @@ class SQLiteRateLimiter:
         now_time = int(time.time())
         exceeded = None
         with transaction(immediate=True) as db:
+            # 先检查全部限流维度；任一维度超限时，不消耗其他共享维度的配额。
             for subject, limit, window_seconds in normalized:
                 bucket_start = (now_time // window_seconds) * window_seconds
                 bucket_subject = f"{subject}:{window_seconds}"
-                db.execute(
-                    "INSERT INTO rate_limit_buckets(subject,bucket_second,count) VALUES(?,?,1) "
-                    "ON CONFLICT(subject,bucket_second) DO UPDATE SET count=count+1",
-                    (bucket_subject, bucket_start),
-                )
-                count = db.execute(
+                row = db.execute(
                     "SELECT count FROM rate_limit_buckets WHERE subject=? AND bucket_second=?",
                     (bucket_subject, bucket_start),
-                ).fetchone()["count"]
-                if exceeded is None and count > limit:
+                ).fetchone()
+                current_count = row["count"] if row else 0
+                if current_count >= limit:
                     exceeded = (subject, limit)
+                    break
+
+            if exceeded is None:
+                for subject, limit, window_seconds in normalized:
+                    bucket_start = (now_time // window_seconds) * window_seconds
+                    bucket_subject = f"{subject}:{window_seconds}"
+                    db.execute(
+                        "INSERT INTO rate_limit_buckets(subject,bucket_second,count) VALUES(?,?,1) "
+                        "ON CONFLICT(subject,bucket_second) DO UPDATE SET count=count+1",
+                        (bucket_subject, bucket_start),
+                    )
 
             if random.randint(1, 100) == 1:
                 db.execute(
@@ -102,7 +110,7 @@ def get_client_ip():
     return request.remote_addr or "127.0.0.1"
 
 
-def authenticate_api_key():
+def authenticate_api_key(require_credits=True, allow_expired=False):
     if current_app and current_app.config.get("API_ONLY"):
         return None, None
     authorization = request.headers.get("Authorization", "")
@@ -119,19 +127,27 @@ def authenticate_api_key():
         user_id = session.get("user_id")
         if user_id:
             clean_prefix = raw_key.rstrip(".").rstrip("•").strip()
-            if clean_prefix:
-                row = db.execute(
+            if len(clean_prefix) >= 11:
+                escaped_prefix = (
+                    clean_prefix.replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_")
+                )
+                matches = db.execute(
                     "SELECT k.*, u.username, u.role, u.active user_active, u.expires_at, u.qps_limit user_qps, u.credits user_credits "
-                    "FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.user_id=? AND (k.key LIKE ?)",
-                    (user_id, f"{clean_prefix}%"),
-                ).fetchone()
+                    "FROM api_keys k JOIN users u ON u.id=k.user_id "
+                    "WHERE k.user_id=? AND k.key LIKE ? ESCAPE '!' LIMIT 2",
+                    (user_id, f"{escaped_prefix}%"),
+                ).fetchall()
+                if len(matches) == 1:
+                    row = matches[0]
     if row is None:
         return None, (401, "API Key 无效", "INVALID_API_KEY")
     if not row["active"] or not row["user_active"]:
         return None, (403, "API Key 或账号已停用", "API_KEY_DISABLED")
-    if user_is_expired(row):
+    if not allow_expired and user_is_expired(row):
         return None, (403, "账号尚未开通或已到期", "ACCOUNT_EXPIRED")
-    if row["role"] != "admin" and row["user_credits"] is not None and row["user_credits"] != -1 and row["user_credits"] <= 0:
+    if require_credits and row["role"] != "admin" and row["user_credits"] is not None and row["user_credits"] != -1 and row["user_credits"] <= 0:
         return None, (402, "账号解析积分已耗尽，请联系管理员充值", "INSUFFICIENT_CREDITS")
     limits = [(f"user:{row['user_id']}", row["user_qps"], 1)]
     if row["qps_limit"]:

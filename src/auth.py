@@ -5,6 +5,7 @@ import secrets
 import string
 from datetime import datetime, timezone
 from functools import wraps
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from flask import Blueprint, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
@@ -14,6 +15,28 @@ from src.db import get_db, setting, utcnow
 
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
+
+
+def _safe_local_redirect(target, fallback):
+    """仅允许跳转至本站同源路径，防止登录开放重定向。"""
+    if not target or not isinstance(target, str):
+        return fallback
+    target = target.strip()
+    if not target or "\\" in target:
+        return fallback
+    parsed = urlparse(target)
+    if parsed.scheme or parsed.netloc:
+        if parsed.scheme not in {"http", "https"}:
+            return fallback
+        if parsed.netloc.lower() != (request.host or "").lower():
+            return fallback
+        local_path = parsed.path or "/"
+        if parsed.query:
+            local_path = f"{local_path}?{parsed.query}"
+        return local_path
+    if not target.startswith("/") or target.startswith("//"):
+        return fallback
+    return target
 
 
 from datetime import datetime, timedelta, timezone
@@ -155,7 +178,7 @@ def csrf_protected(view):
     def wrapped(*args, **kwargs):
         if not validate_csrf():
             flash("页面已过期，请重试", "error")
-            return redirect(request.referrer or url_for("web.index"))
+            return redirect(_safe_local_redirect(request.referrer, url_for("web.index")))
         return view(*args, **kwargs)
     return wrapped
 
@@ -184,9 +207,15 @@ def admin_required(view):
 @bp.before_app_request
 def load_logged_in_user():
     user_id = session.get("user_id")
-    g.user = None if user_id is None else get_db().execute(
-        "SELECT * FROM users WHERE id = ?", (user_id,)
-    ).fetchone()
+    if user_id is None:
+        g.user = None
+        return
+    user = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if user is None or not user["active"]:
+        session.clear()
+        g.user = None
+        return
+    g.user = user
 
 
 def _client_ip():
@@ -377,23 +406,23 @@ def register():
                     session.permanent = True
 
                     # 对应场景文案：
-                    # A（赠送额度，无时间限制）: 欢迎使用 Media Parser！已发放 {credits} 点免费额度，前往「API 密钥」获取凭证
-                    # B（无限额度，无到期）: 欢迎使用 Media Parser！无限额度已启用，前往「API 密钥」获取凭证
-                    # C（限时试用，固定额度）: 欢迎使用 Media Parser！试用开通，{credits} 点额度已发放，前往「API 密钥」获取凭证
-                    # D（限时试用，无限额度）: 欢迎使用 Media Parser！试用开通，无限额度已启用，前往「API 密钥」获取凭证
+                    # A（赠送额度，无时间限制）: 欢迎使用 Media Parser！已发放 {credits} 点免费额度，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
+                    # B（无限额度，无到期）: 欢迎使用 Media Parser！无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
+                    # C（限时试用，固定额度）: 欢迎使用 Media Parser！试用开通，{credits} 点额度已发放，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
+                    # D（限时试用，无限额度）: 欢迎使用 Media Parser！试用开通，无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证
                     if trial_days > 0:
                         if initial_credits == -1:
-                            msg = "欢迎使用 Media Parser！试用开通，无限额度已启用，前往「API 密钥」获取凭证"
+                            msg = "欢迎使用 Media Parser！试用开通，无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
                         else:
-                            msg = f"欢迎使用 Media Parser！试用开通，{initial_credits} 点额度已发放，前往「API 密钥」获取凭证"
+                            msg = f"欢迎使用 Media Parser！试用开通，{initial_credits} 点额度已发放，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
                     else:
                         if initial_credits == -1:
-                            msg = "欢迎使用 Media Parser！无限额度已启用，前往「API 密钥」获取凭证"
+                            msg = "欢迎使用 Media Parser！无限额度已启用，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
                         else:
-                            msg = f"欢迎使用 Media Parser！已发放 {initial_credits} 点免费额度，前往「API 密钥」获取凭证"
+                            msg = f"欢迎使用 Media Parser！已发放 {initial_credits} 点免费额度，可直接使用「在线解析」，也可前往「API 密钥」管理接口凭证"
 
                     flash(msg, "success")
-                    return redirect(url_for("portal.dashboard"))
+                    return redirect(url_for("portal.online_parse"))
                 except Exception as exc:
                     if "UNIQUE" not in str(exc).upper():
                         raise
@@ -435,14 +464,10 @@ def login():
                 session.clear()
                 session["user_id"] = user["id"]
                 session.permanent = request.form.get("remember_me") in {"1", "on", "true"}
-                target = request.args.get("next", "")
-                if (
-                    not target.startswith("/")
-                    or target.startswith("//")
-                    or target.startswith("/auth/")
-                    or (user["role"] != "admin" and target.startswith("/admin"))
-                ):
-                    target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.dashboard")
+                default_target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.online_parse")
+                target = _safe_local_redirect(request.args.get("next", ""), default_target)
+                if target.startswith("/auth/") or (user["role"] != "admin" and target.startswith("/admin")):
+                    target = default_target
                 return redirect(target)
     return render_template(
         "auth/login.html",
@@ -482,10 +507,8 @@ def change_password():
         db.commit()
         flash("密码修改成功", "success")
 
-    target = request.referrer
-    if not target:
-        target = url_for("admin.dashboard") if g.user["role"] == "admin" else url_for("portal.dashboard")
-    return redirect(target)
+    fallback = url_for("admin.dashboard") if g.user["role"] == "admin" else url_for("portal.dashboard")
+    return redirect(_safe_local_redirect(request.referrer, fallback))
 
 
 
@@ -541,7 +564,7 @@ def format_local_date(value):
 
 
 def api_base_url():
-    """获取对外 API 基础根地址，智能识别反向代理协议（如 Nginx X-Forwarded-Proto）并自适应环境。"""
+    """仅在显式信任反向代理时读取 X-Forwarded-*，避免伪造 Host 影响生成的 API 地址。"""
     import os
     env_base = os.getenv("API_BASE_URL") or os.getenv("BASE_URL")
     if env_base:
@@ -549,8 +572,13 @@ def api_base_url():
     try:
         if not request:
             return "http://localhost:8051/"
-        proto = request.headers.get("X-Forwarded-Proto", request.scheme)
-        host = request.headers.get("X-Forwarded-Host", request.host)
+        if current_app.config.get("TRUST_PROXY_HEADERS"):
+            raw_proto = (request.headers.get("X-Forwarded-Proto") or request.scheme).split(",")[0].strip().lower()
+            proto = raw_proto if raw_proto in {"http", "https"} else request.scheme
+            host = (request.headers.get("X-Forwarded-Host") or request.host).split(",")[0].strip() or request.host
+        else:
+            proto = request.scheme
+            host = request.host
         return f"{proto}://{host}/"
     except RuntimeError:
         return "http://localhost:8051/"

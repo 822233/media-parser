@@ -9,9 +9,46 @@ from configs.general_constants import DOMAIN_TO_NAME
 from src.auth import csrf_protected, format_log_time, generate_api_key, hash_api_key, login_required, user_is_expired
 from src.db import get_daily_trend, get_db, get_platform_distribution, get_top_keys, utcnow
 from src.utils.table_query import paginate_memory_list, query_paginated_table
+from src.utils.platform_display import get_supported_platforms_display
 
 
 bp = Blueprint("portal", __name__, url_prefix="/console")
+
+
+@bp.get("/parse")
+@login_required
+def online_parse():
+    """登录用户在线解析页面。"""
+    return render_template(
+        "portal/parse.html",
+        active_nav="parse",
+        supported_platforms=get_supported_platforms_display(),
+    )
+
+
+@bp.post("/parse")
+@login_required
+def online_parse_submit():
+    """通过登录会话调用现有解析引擎，并沿用账号积分、限流与日志。"""
+    from src.auth import validate_csrf
+    from src.api.access import consume_rate_limits, global_api_enabled
+    from src.api.parse import _execute_parse
+    from src.api.response import make_response
+
+    if not validate_csrf():
+        return make_response(400, "页面已过期，请刷新后重试", None, False, "CSRF_FAILED"), 400
+    if not global_api_enabled():
+        return make_response(503, "API 服务已暂停", None, False, "API_DISABLED"), 503
+    if not g.user["active"] or user_is_expired(g.user):
+        return make_response(403, "账号尚未开通、已到期或已停用", None, False, "ACCOUNT_DISABLED"), 403
+
+    exceeded = consume_rate_limits([(f"user:{g.user['id']}", g.user["qps_limit"], 1)])
+    if exceeded:
+        return make_response(429, f"请求过于频繁，当前账号限制为 {g.user['qps_limit']} QPS", None, False, "RATE_LIMITED"), 429
+
+    text = request.form.get("text", "")
+    response, status = _execute_parse(text, {"user_id": g.user["id"], "id": None})
+    return response, status
 
 
 def _positive_page(value):

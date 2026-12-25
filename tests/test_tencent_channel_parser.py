@@ -37,5 +37,26 @@ class TencentChannelParserTest(unittest.TestCase):
         self.assertEqual(parser.get_real_video_url(), "https://qchannelvideo.photo.qq.com/video.mp4")
 
 
+    def test_waf_javascript_evaluation_has_timeouts(self):
+        parser = TencentChannelParser.__new__(TencentChannelParser)
+        parser.real_url = "https://pd.qq.com/s/test"
+        parser.headers = {}
+        parser.session = Mock()
+        response = Mock()
+        response.text = "<html>" + ("challenge solved " * 10) + "</html>"
+        parser.session.get.return_value = response
+
+        context = Mock()
+        context.eval.side_effect = [None, "token-value", "token-name"]
+        with patch("src.parsers.tencent_channel_parser.MiniRacer", return_value=context):
+            result = parser._solve_waf_if_needed("<script>var r=1; var c=1; /* EO-Bot-Js-Token */</script>")
+
+        self.assertEqual(result, response.text)
+        self.assertEqual(context.eval.call_args_list[0].kwargs["timeout"], 2000)
+        self.assertEqual(context.eval.call_args_list[1], unittest.mock.call("r.token", timeout=1000))
+        self.assertEqual(context.eval.call_args_list[2], unittest.mock.call("c", timeout=1000))
+        context.close.assert_called_once_with()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,6 @@
+import atexit
 import os
+import threading
 from configs.logging_config import get_logger
 from py_mini_racer._mini_racer import MiniRacer
 
@@ -9,17 +11,23 @@ class AntiSigner:
     """拼多多 anti-content JS 签名与 Token 生成器。"""
 
     _instance = None
+    _lock = threading.Lock()
 
     def __new__(cls, *args, **kwargs):
         if not cls._instance:
-            cls._instance = super(AntiSigner, cls).__new__(cls)
-            cls._instance._initialized = False
+            with cls._lock:
+                if not cls._instance:
+                    cls._instance = super(AntiSigner, cls).__new__(cls)
+                    cls._instance._initialized = False
         return cls._instance
 
     def __init__(self):
-        if getattr(self, '_initialized', False):
-            return
+        with self._lock:
+            if getattr(self, '_initialized', False):
+                return
+            self._init_runtime()
 
+    def _init_runtime(self):
         self.user_agent = (
             "Mozilla/5.0 (iPhone; CPU iPhone OS 14_6 like Mac OS X) "
             "AppleWebKit/605.1.15 (KHTML, like Gecko) "
@@ -88,26 +96,45 @@ class AntiSigner:
             self.ctx.eval(setup_code)
             self.ctx.eval(anti_code)
             self.ctx.eval("""
-            var crawler = new exportFn({ serverTime: Date.now(), _2827c887a48a351a: false });
-            if (crawler && crawler.init) crawler.init();
+            var crawler = null;
+            var crawlerCreatedAt = 0;
             function getAntiContent() {
+                var now = Date.now();
+                if (!crawler || (now - crawlerCreatedAt) > 3600000) {
+                    crawler = new exportFn({ serverTime: now, _2827c887a48a351a: false });
+                    if (crawler && crawler.init) crawler.init();
+                    crawlerCreatedAt = now;
+                }
                 if (!crawler || typeof crawler.messagePack !== 'function') return '';
                 return crawler.messagePack();
             }
             """)
             self._initialized = True
+            atexit.register(self.close)
         except Exception as e:
             logger.error(f"Failed to initialize AntiSigner: {e}")
             self.ctx = None
             self._initialized = False
 
+    def close(self) -> None:
+        """在进程退出前显式释放 V8 上下文。"""
+        with self._lock:
+            context = self.ctx
+            self.ctx = None
+            if context is not None:
+                try:
+                    context.close()
+                except Exception as e:
+                    logger.warning("Failed to close AntiSigner context: %s", e)
+
     def get_anti_content(self) -> str:
         """获取拼多多请求所需的 anti-content 签名 Token。"""
-        if not self.ctx:
-            return ""
-        try:
-            token = self.ctx.call('getAntiContent')
-            return token or ""
-        except Exception as e:
-            logger.error(f"AntiSigner generate error: {e}")
-            return ""
+        with self._lock:
+            if not self.ctx:
+                return ""
+            try:
+                token = self.ctx.call('getAntiContent')
+                return token or ""
+            except Exception as e:
+                logger.error(f"AntiSigner generate error: {e}")
+                return ""
