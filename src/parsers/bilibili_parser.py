@@ -354,7 +354,7 @@ class BilibiliParser(BaseParser):
         self._wbi_key = "".join(
             source[index] for index in self.WBI_MIXIN_KEY_ENC_TAB
         )[:32]
-        self._wbi_key_expires_at = time.time() + 6 * 60 * 60
+        self._wbi_key_expires_at = time.time() + 30
         return self._wbi_key
 
     @staticmethod
