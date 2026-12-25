@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask
 
@@ -94,6 +95,24 @@ class SafeLocalRedirectTest(unittest.TestCase):
             },
         ):
             self.assertEqual(api_base_url(), "https://public.example/")
+
+
+class UserExpiryTimezoneTest(unittest.TestCase):
+    def test_timezone_offset_is_converted_instead_of_relabelled_as_utc(self):
+        from src.auth import user_is_expired
+
+        beijing_tz = timezone(timedelta(hours=8))
+        future = (datetime.now(beijing_tz) + timedelta(hours=1)).isoformat(timespec="seconds")
+        past = (datetime.now(beijing_tz) - timedelta(hours=1)).isoformat(timespec="seconds")
+
+        self.assertFalse(user_is_expired({"role": "user", "expires_at": future}))
+        self.assertTrue(user_is_expired({"role": "user", "expires_at": past}))
+
+    def test_z_suffix_is_accepted_as_utc(self):
+        from src.auth import user_is_expired
+
+        future_utc = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        self.assertFalse(user_is_expired({"role": "user", "expires_at": future_utc}))
 
 
 if __name__ == "__main__":
