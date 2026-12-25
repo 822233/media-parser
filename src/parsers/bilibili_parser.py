@@ -327,11 +327,8 @@ class BilibiliParser(BaseParser):
         payload = response.json()
         if not isinstance(payload, dict):
             raise ValueError("B站 WBI 导航接口响应格式无效")
-        if payload.get("code") != 0:
-            raise ValueError(
-                f'B站 WBI 导航接口返回错误: code={payload.get("code")}, '
-                f'message={payload.get("message")}'
-            )
+        # 匿名 nav 常返回 code=-101，但 data.wbi_img 仍包含有效签名材料。
+        # 只以 wbi_img 字段是否完整作为判断依据，不要求登录成功码为 0。
         data = payload.get("data") or {}
         wbi_img = data.get("wbi_img") if isinstance(data, dict) else None
         wbi_img = wbi_img or {}
@@ -383,49 +380,6 @@ class BilibiliParser(BaseParser):
             try:
                 ep_id = self.bangumi_ep_info.get("id") or self.ep_id
                 params = {
-                    "otype": "json",
-                    "qn": 80,
-                    "fnver": 0,
-                    "fnval": 4048,
-                    "fourk": 1,
-                    "cid": cid,
-                }
-                if ep_id:
-                    params["ep_id"] = ep_id
-                if self.bvid:
-                    params["bvid"] = self.bvid
-                response = self.session.get(
-                    self.API_PGC_PLAYURL,
-                    params=params,
-                    headers=dash_headers,
-                    timeout=10,
-                )
-                response.raise_for_status()
-                result = response.json()
-                if not isinstance(result, dict):
-                    raise ValueError("B站 PGC DASH 响应格式无效")
-                if result.get("code") == 0:
-                    play_info = result.get("result") or result.get("data") or {}
-                    if isinstance(play_info, dict) and play_info.get("dash"):
-                        self._dash_info_by_cid[cid] = play_info
-                        return play_info
-                    logger.warning(
-                        "B站 PGC DASH API 未返回分轨数据: data_keys=%s",
-                        sorted(play_info) if isinstance(play_info, dict) else [],
-                    )
-                else:
-                    logger.warning(
-                        "B站 PGC DASH API 返回错误: code=%s, message=%s",
-                        result.get("code"), result.get("message"),
-                    )
-            except Exception as error:
-                logger.warning("B站 PGC DASH 接口请求失败: %s", error)
-
-        if not self.bvid:
-            self._dash_info_by_cid[cid] = {}
-            return {}
-
-        params = {
             "fnver": 0,
             "fnval": 4048,
             "fourk": 1,
@@ -443,27 +397,59 @@ class BilibiliParser(BaseParser):
             )
             response.raise_for_status()
             result = response.json()
+            if not isinstance(result, dict):
+                raise ValueError("B站 WBI DASH API 响应格式无效")
+            if result.get("code") == 0:
+                play_info = result.get("data") or {}
+            else:
+                logger.warning(
+                    "B站 WBI DASH API 返回错误: code=%s, message=%s",
+                    result.get("code"), result.get("message"),
+                )
+                play_info = {}
         except Exception as error:
             logger.warning("B站 WBI DASH 播放地址请求失败: %s", error)
-            self._dash_info_by_cid[cid] = {}
-            return {}
+            play_info = {}
 
-        if not isinstance(result, dict):
-            logger.warning("B站 WBI DASH API 响应格式无效")
-            play_info = {}
-        elif result.get("code") != 0:
-            logger.warning(
-                "B站 WBI DASH API 返回错误: code=%s, message=%s",
-                result.get("code"), result.get("message"),
-            )
-            play_info = {}
-        else:
-            play_info = result.get("data") or {}
-            if isinstance(play_info, dict) and not play_info.get("dash"):
-                logger.warning(
-                    "B站 WBI DASH API 未返回分轨数据: data_keys=%s",
-                    sorted(play_info),
+        # 保留原有未签名播放接口作为兼容回退；部分网络/风控环境下 WBI 路径可能不可用。
+        if not isinstance(play_info, dict) or not play_info.get("dash"):
+            try:
+                response = self.session.get(
+                    self.API_PLAYURL,
+                    params={
+                        "otype": "json",
+                        "fnver": 0,
+                        "fnval": 4048,
+                        "player": 3,
+                        "qn": 80,
+                        "bvid": self.bvid,
+                        "cid": cid,
+                        "platform": "html5",
+                        "high_quality": 1,
+                        "fourk": 1,
+                    },
+                    headers=dash_headers,
+                    timeout=10,
                 )
+                response.raise_for_status()
+                legacy_result = response.json()
+                if isinstance(legacy_result, dict) and legacy_result.get("code") == 0:
+                    legacy_info = legacy_result.get("data") or {}
+                    if isinstance(legacy_info, dict) and legacy_info.get("dash"):
+                        play_info = legacy_info
+                elif isinstance(legacy_result, dict):
+                    logger.warning(
+                        "B站兼容 DASH API 返回错误: code=%s, message=%s",
+                        legacy_result.get("code"), legacy_result.get("message"),
+                    )
+            except Exception as error:
+                logger.warning("B站兼容 DASH 播放地址请求失败: %s", error)
+
+        if isinstance(play_info, dict) and not play_info.get("dash"):
+            logger.warning(
+                "B站 DASH API 未返回分轨数据: data_keys=%s",
+                sorted(play_info),
+            )
         self._dash_info_by_cid[cid] = play_info if isinstance(play_info, dict) else {}
         return self._dash_info_by_cid[cid]
 
