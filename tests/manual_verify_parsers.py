@@ -142,9 +142,13 @@ def collect_quality_report(parser, platform):
     bitrate = best.get("bit_rate") or best.get("bitrate") or best.get("Bitrate") or 0
     selected_url = parser.get_real_video_url()
     matched = best.get("url") == selected_url
+    download_addr = video.get("download_addr") if platform == "抖音" else None
+    download_uri = download_addr.get("uri") if isinstance(download_addr, dict) else None
+    original_endpoint = bool(download_uri and selected_url and download_uri in selected_url)
+    source_note = "最终选择 download_addr 原画端点" if original_endpoint else f"最终选择码率候选一致={matched}"
     return (
         f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} "
-        f"{str(codec).upper()}，码率 {bitrate}，与最终选中地址一致={matched}"
+        f"{str(codec).upper()}，码率 {bitrate}；{source_note}"
     )
 
 
