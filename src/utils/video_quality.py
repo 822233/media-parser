@@ -52,10 +52,10 @@ def video_quality_key(candidate):
             candidate.get("quality")
             or candidate.get("definition")
             or candidate.get("qualityLabel")
-            or candidate.get("rank")
         ),
     )
     pixels = width * height
+    rank = _positive_int(candidate.get("rank") or candidate.get("quality_rank"))
     bitrate = _positive_int(
         candidate.get("bit_rate")
         or candidate.get("bitrate")
@@ -78,11 +78,8 @@ def video_quality_key(candidate):
         or ""
     ).lower()
     is_h265 = candidate.get("is_h265") or candidate.get("is_bytevc1")
-    h264_preference = not (
-        bool(is_h265)
-        or any(marker in codec for marker in ("h265", "hevc", "hev1", "hvc1", "bytevc1", "av1", "av01"))
-    )
-    return (resolution, pixels, bitrate, size, fps, int(h264_preference))
+    h264_preference = any(marker in codec for marker in ("h264", "avc", "avc1"))
+    return (resolution, pixels, rank, bitrate, size, fps, int(h264_preference))
 
 
 def select_best_video_candidate(candidates):
