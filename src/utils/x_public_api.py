@@ -199,7 +199,7 @@ def fetch_x_syndication(session, post_url, timeout=10):
     response = session.get(
         "https://cdn.syndication.twimg.com/tweet-result",
         params={"id": post_id, "lang": "en", "token": _syndication_token(post_id)},
-        headers={"Accept": "application/json", "User-Agent": "Googlebot"},
+        headers={"Accept": "application/json", "User-Agent": "media-parser/1.0 (+https://github.com/822233/media-parser)"},
         timeout=timeout,
         allow_redirects=False,
     )
