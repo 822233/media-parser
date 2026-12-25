@@ -248,6 +248,14 @@ class BilibiliParserTest(unittest.TestCase):
             "dash": {
                 "video": [
                     {
+                        "id": 80,
+                        "baseUrl": "https://cdn.example/video-1080.m4s",
+                        "width": 1920,
+                        "height": 1080,
+                        "bandwidth": 5000000,
+                        "codecs": "avc1.640028",
+                    },
+                    {
                         "id": 120,
                         "baseUrl": "https://cdn.example/video-4k.m4s",
                         "backupUrl": ["https://backup.example/video-4k.m4s"],
@@ -257,14 +265,6 @@ class BilibiliParserTest(unittest.TestCase):
                         "codecs": "hev1.1.6.L150",
                         "mimeType": "video/mp4",
                         "frameRate": "60",
-                    },
-                    {
-                        "id": 80,
-                        "baseUrl": "https://cdn.example/video-1080.m4s",
-                        "width": 1920,
-                        "height": 1080,
-                        "bandwidth": 5000000,
-                        "codecs": "avc1.640028",
                     },
                 ],
                 "audio": {
