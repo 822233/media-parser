@@ -205,7 +205,8 @@ class XiaohongshuParser(BaseParser):
                 else:
                     return f"https://sns-video-bd.xhscdn.com/{origin_key.lstrip('/')}"
 
-            # 2. 优先提取 mediaV2 中的 screencast 原画/高清无水印流
+            # 2. 收集 mediaV2 的 screencast 候选，不提前返回低于 media.stream 的档位。
+            screencast_candidates = []
             media_v2_str = video_info.get('mediaV2')
             if media_v2_str and isinstance(media_v2_str, str):
                 try:
@@ -213,10 +214,10 @@ class XiaohongshuParser(BaseParser):
                     opaque1 = mv2.get('video', {}).get('opaque1', {})
                     hd_screencast = opaque1.get('hd_screencast_stream')
                     if hd_screencast:
-                        return self._ensure_https(hd_screencast)
+                        screencast_candidates.append({"url": self._ensure_https(hd_screencast)})
                     default_screencast = opaque1.get('default_screencast_stream')
                     if default_screencast:
-                        return self._ensure_https(default_screencast)
+                        screencast_candidates.append({"url": self._ensure_https(default_screencast)})
 
                     mv2_consumer = mv2.get('video', {}).get('consumer', {}) or mv2.get('consumer', {})
                     if isinstance(mv2_consumer, dict):
@@ -224,14 +225,13 @@ class XiaohongshuParser(BaseParser):
                         if mv2_origin_key:
                             if mv2_origin_key.startswith(('http://', 'https://')):
                                 return self._ensure_https(mv2_origin_key)
-                            else:
-                                return f"https://sns-video-bd.xhscdn.com/{mv2_origin_key.lstrip('/')}"
+                            return f"https://sns-video-bd.xhscdn.com/{mv2_origin_key.lstrip('/')}"
                 except Exception as e:
                     logger.debug(f"解析 mediaV2 失败: {e}")
 
-            # 3. 汇总 H.264 / H.265 / AV1 的无水印流，按真实画质排序。
+            # 3. 合并 screencast 与 H.264 / H.265 / AV1 候选后统一比较真实画质。
             stream = video_info.get('media', {}).get('stream', {}) or video_info.get('stream', {})
-            unwatermarked_candidates = []
+            unwatermarked_candidates = list(screencast_candidates)
             fallback_candidates = []
 
             for codec in ('h264', 'h265', 'av1'):
