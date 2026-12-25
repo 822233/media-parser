@@ -12,6 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.parser_factory import ParserFactory
+from src.utils.cookie_manager import get_platform_cookie
 from utils.web_fetcher import UrlParser, WebFetcher
 
 
@@ -120,7 +121,14 @@ def verify_case(case, include_expired=False, include_streams=False):
             if found.get("dash_video_best"):
                 detail += f'；最高候选={found["dash_video_best"]}'
             if not found["dash_video_tracks"] or not found["dash_audio_tracks"]:
-                return "FAILED", platform, pattern, detail + "（分轨候选不完整）", url
+                cookie_configured = bool(get_platform_cookie("bilibili"))
+                if not cookie_configured:
+                    return (
+                        "UNVERIFIED", platform, pattern,
+                        detail + "；未配置 B 站登录 Cookie，无法判断是否受登录/大会员权限限制",
+                        url,
+                    )
+                return "FAILED", platform, pattern, detail + "（已配置登录 Cookie 但分轨候选不完整）", url
         return "PASSED", platform, pattern, detail, url
     except Exception as exc:
         err_msg = str(exc)
@@ -186,6 +194,7 @@ def main():
         "EXPIRED": "⚠️ EXPIRED ",
         "SKIPPED": "⚪ SKIPPED ",
         "MISSING": "⚪ MISSING ",
+        "UNVERIFIED": "🟡 UNVERIFIED",
     }
 
     if args.workers > 1:
@@ -211,7 +220,7 @@ def main():
             if not args.summary_only:
                 print(f"{status_tag} [{platform:<6}] ({pattern[:25]}): {detail}", flush=True)
 
-    summary = {status: sum(1 for result in results if result[0] == status) for status in ("PASSED", "FAILED", "EXPIRED", "SKIPPED", "MISSING")}
+    summary = {status: sum(1 for result in results if result[0] == status) for status in ("PASSED", "FAILED", "EXPIRED", "SKIPPED", "MISSING", "UNVERIFIED")}
     print("\n" + "=" * 60, flush=True)
     print("📊 验证汇总：" + ", ".join(f"{key}={value}" for key, value in summary.items() if value > 0 or key in ("PASSED", "FAILED")), flush=True)
     
@@ -221,6 +230,8 @@ def main():
         print(f"🎯 有效用例通过率：{pass_rate:.1f}% ({summary['PASSED']}/{active_total})", flush=True)
     if summary.get("SKIPPED", 0) > 0:
         print(f"💡 已跳过失效/下架用例: {summary['SKIPPED']} 条 (传入 --include-expired 可强制测试)", flush=True)
+    if summary.get("UNVERIFIED", 0) > 0:
+        print(f"🔐 未验证用例: {summary['UNVERIFIED']} 条（缺少平台登录凭据，不能据此判断解析器故障）", flush=True)
     
     if args.summary_only or summary.get("FAILED", 0) > 0 or summary.get("EXPIRED", 0) > 0:
         failures = [result for result in results if result[0] in ("FAILED", "EXPIRED")]
