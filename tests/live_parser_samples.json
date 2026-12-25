@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "description": "50 平台多形态全景自动化回归测试用例库 (涵盖短链/长链/图集/单视频/AI生成等)",
-  "total_cases": 321,
+  "total_cases": 322,
   "cases": [
     {
       "platform": "网易云音乐",
@@ -4721,6 +4721,21 @@
       ],
       "note": "公开开源项目 README 使用的真实视频页样例，用于验证短视频解析链路",
       "pattern": "公开视频标准页"
+    },
+    {
+      "platform": "抖音",
+      "url": "https://www.douyin.com/video/7682426277898521896",
+      "media_types": [
+        "video"
+      ],
+      "expected_fields": [
+        "video",
+        "cover",
+        "title",
+        "author"
+      ],
+      "note": "公开开源下载工具 README 中的实际下载与转写样本",
+      "pattern": "公开视频下载样本"
     }
   ]
 }
