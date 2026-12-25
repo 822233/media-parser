@@ -58,6 +58,9 @@ def _parse_media(share_url, expected_platforms):
                 "detail": f"期望 {'/'.join(expected_platforms)}，实际 {platform}"}
     real_url = UrlParser.extract_video_address(redirect_url)
     parser = ParserFactory.create_parser(platform, real_url)
+    if platform == "哔哩哔哩":
+        # Cookie 探针只对 B 站额外请求 DASH，比较登录态是否解锁更高清的分轨。
+        parser.include_streams = True
 
     result = {
         "title": parser.get_title_content(),
@@ -71,18 +74,34 @@ def _parse_media(share_url, expected_platforms):
         img.get("live_photo_url") for img in result["image_list"]
         if isinstance(img, dict) and img.get("live_photo_url")
     ]
+    detail = {
+        "has_video": bool(result["video_url"] or result["video_list"]),
+        "has_audio": bool(result["audio_url"]),
+        "image_count": len(result["image_list"]),
+        "live_count": len(live_urls),
+    }
+    if platform == "哔哩哔哩":
+        video_streams = _safe(parser.get_video_streams) or []
+        audio_streams = _safe(parser.get_audio_streams) or []
+        heights = []
+        for stream in video_streams:
+            if not isinstance(stream, dict):
+                continue
+            try:
+                heights.append(int(float(stream.get("height") or 0)))
+            except (TypeError, ValueError, OverflowError):
+                continue
+        detail["video_height"] = max(heights, default=0)
+        detail["dash_video_tracks"] = len(video_streams)
+        detail["dash_audio_tracks"] = len(audio_streams)
     has_media = bool(
         result["video_url"] or result["video_list"] or result["image_list"] or result["audio_url"]
+        or detail.get("dash_video_tracks") or detail.get("dash_audio_tracks")
     )
     return {
         "ok": has_media,
         "reason": "OK" if has_media else "MEDIA_NOT_FOUND",
-        "detail": {
-            "has_video": bool(result["video_url"] or result["video_list"]),
-            "has_audio": bool(result["audio_url"]),
-            "image_count": len(result["image_list"]),
-            "live_count": len(live_urls),
-        },
+        "detail": detail,
         "live_count": len(live_urls),
     }
 
@@ -104,7 +123,7 @@ def _judge(platform_key, with_result, without_result):
         )
         gain = gain or any(
             with_result["detail"].get(key, 0) > without_result["detail"].get(key, 0)
-            for key in ("has_video", "has_audio", "image_count")
+            for key in ("has_video", "has_audio", "image_count", "video_height", "dash_video_tracks")
         )
         if gain:
             return "healthy", {"signal": "COOKIE_GAIN", "with": with_result["detail"], "without": without_result["detail"]}

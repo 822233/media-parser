@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from src.utils import cookie_registry
-from src.utils.cookie_prober import _canary_url, _judge, _run_parse, probe_platform
+from src.utils.cookie_prober import _canary_url, _judge, _parse_media, _run_parse, probe_platform
 from src.utils.cookie_samples import default_probe_sample
 
 
@@ -35,6 +35,15 @@ class JudgeMatrixTest(unittest.TestCase):
                 without_result["detail"][key] = 0
                 self.assertEqual(_judge("doubao", with_result, without_result)[0], "healthy")
 
+    def test_bilibili_cookie_gain_via_higher_dash_resolution(self):
+        with_result = _ok_result()
+        without_result = _ok_result()
+        with_result["detail"]["video_height"] = 2160
+        without_result["detail"]["video_height"] = 480
+        status, detail = _judge("bilibili", with_result, without_result)
+        self.assertEqual(status, "healthy")
+        self.assertEqual(detail["signal"], "COOKIE_GAIN")
+
     def test_cookie_gain_via_live_count(self):
         status, detail = _judge("douyin", _ok_result(live_count=2), _ok_result(0))
         self.assertEqual(status, "healthy")
@@ -61,6 +70,46 @@ class ProbePlatformTest(unittest.TestCase):
         # 每个用例重置防抖时间戳，避免用例间串扰。
         import src.utils.cookie_prober as prober
         prober._last_probe_at.clear()
+
+    def test_bilibili_probe_collects_dash_resolution(self):
+        class FakeParser:
+            include_streams = False
+
+            def get_title_content(self):
+                return "测试视频"
+
+            def get_real_video_url(self):
+                return "https://cdn.example/video.mp4"
+
+            def get_video_list(self):
+                return []
+
+            def get_cover_photo_url(self):
+                return "https://cdn.example/cover.jpg"
+
+            def get_image_list(self):
+                return []
+
+            def get_audio_url(self):
+                return None
+
+            def get_video_streams(self):
+                return [{"height": 2160}, {"height": 480}]
+
+            def get_audio_streams(self):
+                return [{"url": "https://cdn.example/audio.m4s"}]
+
+        parser = FakeParser()
+        with patch("src.utils.cookie_prober.WebFetcher.fetch_redirect_url", return_value="https://www.bilibili.com/video/BV1test"), \
+             patch("src.utils.cookie_prober.UrlParser.get_platform", return_value="哔哩哔哩"), \
+             patch("src.utils.cookie_prober.UrlParser.extract_video_address", return_value="https://www.bilibili.com/video/BV1test"), \
+             patch("src.utils.cookie_prober.ParserFactory.create_parser", return_value=parser):
+            result = _parse_media("https://b23.tv/test", {"哔哩哔哩"})
+
+        self.assertTrue(parser.include_streams)
+        self.assertEqual(result["detail"]["video_height"], 2160)
+        self.assertEqual(result["detail"]["dash_video_tracks"], 2)
+        self.assertEqual(result["detail"]["dash_audio_tracks"], 1)
 
     def test_unregistered_platform(self):
         result = probe_platform("nosuch")

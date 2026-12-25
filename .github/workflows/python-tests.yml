@@ -35,3 +35,11 @@ jobs:
 
       - name: 执行完整回归测试
         run: python -m unittest discover -s tests -v
+
+      - name: 非阻断式验证 B 站真实 DASH 分轨
+        if: always()
+        continue-on-error: true
+        env:
+          # 仅传入真实验证步骤；兼容两种 Secret 名称，不输出 Cookie。
+          BILIBILI_COOKIE: ${{ secrets.BILIBILI_COOKIE || secrets.BILI_COOKIE }}
+        run: python tests/manual_verify_parsers.py --platform 哔哩哔哩 --include-streams --workers 0

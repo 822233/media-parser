@@ -242,6 +242,221 @@ class BilibiliParserTest(unittest.TestCase):
                 self.assertEqual(BilibiliParser._extract_aid(f"https://{domain}/av170001"), "170001")
 
 
+    def test_extracts_dash_video_and_audio_streams_without_merging(self):
+        parser = self.make_parser()
+        dash_info = {
+            "dash": {
+                "video": [
+                    {
+                        "id": 80,
+                        "baseUrl": "https://cdn.example/video-1080.m4s",
+                        "width": 1920,
+                        "height": 1080,
+                        "bandwidth": 5000000,
+                        "codecs": "avc1.640028",
+                    },
+                    {
+                        "id": 120,
+                        "baseUrl": "https://cdn.example/video-4k.m4s",
+                        "backupUrl": ["https://backup.example/video-4k.m4s"],
+                        "width": 3840,
+                        "height": 2160,
+                        "bandwidth": 12000000,
+                        "codecs": "hev1.1.6.L150",
+                        "mimeType": "video/mp4",
+                        "frameRate": "60",
+                    },
+                ],
+                "audio": {
+                    "id": 30280,
+                    "baseUrl": "https://cdn.example/audio.m4s",
+                    "bandwidth": 192000,
+                    "codecs": "mp4a.40.2",
+                },
+                "dolby": {
+                    "audio": {
+                        "id": 30250,
+                        "baseUrl": "https://cdn.example/dolby.m4s",
+                        "codecs": "ec-3",
+                    }
+                },
+                "flac": {
+                    "audio": {
+                        "id": 30251,
+                        "baseUrl": "https://cdn.example/flac.m4s",
+                        "codecs": "fLaC",
+                    }
+                },
+            }
+        }
+        parser._dash_info_by_cid[1001] = dash_info
+
+        videos = parser.get_video_streams()
+        audios = parser.get_audio_streams()
+
+        self.assertEqual([item["url"] for item in videos], [
+            "https://cdn.example/video-4k.m4s",
+            "https://cdn.example/video-1080.m4s",
+        ])
+        self.assertEqual(videos[0]["width"], 3840)
+        self.assertEqual(videos[0]["backup_urls"], ["https://backup.example/video-4k.m4s"])
+        self.assertEqual([item["audio_type"] for item in audios], ["standard", "dolby", "flac"])
+        self.assertIsNone(parser.get_audio_url())
+
+    def test_dash_video_sort_prioritizes_actual_resolution_over_quality_id(self):
+        parser = self.make_parser()
+        parser._dash_info_by_cid[1001] = {
+            "dash": {
+                "video": [
+                    {
+                        "id": 126,
+                        "baseUrl": "https://cdn.example/video-1080-hdr.m4s",
+                        "width": 1920,
+                        "height": 1080,
+                        "bandwidth": 9000000,
+                        "codecs": "hev1",
+                    },
+                    {
+                        "id": 120,
+                        "baseUrl": "https://cdn.example/video-4k.m4s",
+                        "width": 3840,
+                        "height": 2160,
+                        "bandwidth": 8000000,
+                        "codecs": "avc1",
+                    },
+                ]
+            }
+        }
+
+        streams = parser.get_video_streams()
+
+        self.assertEqual(streams[0]["height"], 2160)
+        self.assertEqual(streams[0]["url"], "https://cdn.example/video-4k.m4s")
+
+    def test_dash_info_uses_optional_bilibili_cookie(self):
+        parser = self.make_parser()
+        filename = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"
+        nav_response = Mock()
+        nav_response.raise_for_status = Mock()
+        nav_response.json.return_value = {
+            "code": -101,
+            "data": {"wbi_img": {
+                "img_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+                "sub_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+            }},
+        }
+        play_response = Mock()
+        play_response.raise_for_status = Mock()
+        play_response.json.return_value = {
+            "code": 0,
+            "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/video.m4s"}]}},
+        }
+        parser.session.get = Mock(side_effect=[nav_response, play_response])
+
+        with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value="SESSDATA=test"):
+            parser._fetch_dash_info(1001)
+
+        nav_call, play_call = parser.session.get.call_args_list
+        self.assertEqual(nav_call.args[0], parser.API_NAV)
+        self.assertEqual(nav_call.kwargs["headers"]["Cookie"], "SESSDATA=test")
+        self.assertEqual(play_call.kwargs["headers"]["Cookie"], "SESSDATA=test")
+        self.assertEqual(play_call.kwargs["headers"]["Referer"], "https://www.bilibili.com/")
+
+    def test_bangumi_dash_keeps_pgc_api_path(self):
+        parser = self.make_parser()
+        parser.bangumi_ep_info = {"id": 778899, "cid": 1001}
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "code": 0,
+            "result": {"dash": {"video": [{"baseUrl": "https://cdn.example/pgc.m4s"}]}},
+        }
+        parser.session.get = Mock(return_value=response)
+
+        with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value=""):
+            result = parser._fetch_dash_info(1001)
+
+        self.assertIn("dash", result)
+        self.assertEqual(parser.session.get.call_args.args[0], parser.API_PGC_PLAYURL)
+        self.assertEqual(parser.session.get.call_args.kwargs["params"]["ep_id"], 778899)
+
+    def test_dash_info_uses_wbi_signed_request_and_cache(self):
+        parser = self.make_parser()
+        nav_response = Mock()
+        nav_response.raise_for_status = Mock()
+        filename = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"
+        nav_response.json.return_value = {
+            "code": -101,
+            "data": {
+                "wbi_img": {
+                    "img_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+                    "sub_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+                }
+            },
+        }
+        play_response = Mock()
+        play_response.raise_for_status = Mock()
+        play_response.json.return_value = {
+            "code": 0,
+            "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/video.m4s"}]}},
+        }
+        parser.session.get = Mock(side_effect=[nav_response, play_response])
+
+        with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value=""):
+            first = parser._fetch_dash_info(1001)
+            second = parser._fetch_dash_info(1001)
+
+        self.assertEqual(first, second)
+        self.assertEqual(parser.session.get.call_count, 2)
+        nav_call, play_call = parser.session.get.call_args_list
+        self.assertEqual(nav_call.args[0], parser.API_NAV)
+        self.assertEqual(play_call.args[0], parser.API_WBI_PLAYURL)
+        self.assertNotIn("Cookie", nav_call.kwargs["headers"])
+        params = play_call.kwargs["params"]
+        self.assertEqual(params["bvid"], "BV1asTR6FEWu")
+        self.assertEqual(params["cid"], "1001")
+        self.assertEqual(params["fnval"], "4048")
+        self.assertEqual(params["fourk"], "1")
+        self.assertNotIn("platform", params)
+        self.assertNotIn("high_quality", params)
+        self.assertEqual(params["dm_img_list"], "[]")
+        self.assertIn("dm_img_str", params)
+        self.assertIn("dm_cover_img_str", params)
+        self.assertIn("dm_img_inter", params)
+        self.assertRegex(params["w_rid"], r"^[0-9a-f]{32}$")
+        self.assertIn("wts", params)
+        self.assertEqual(play_call.kwargs["timeout"], 10)
+
+    def test_dash_info_falls_back_to_legacy_endpoint_when_wbi_unavailable(self):
+        parser = self.make_parser()
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "code": 0,
+            "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/fallback.m4s"}]}},
+        }
+        parser.session.get = Mock(return_value=response)
+
+        with patch.object(parser, "_sign_wbi_params", side_effect=ValueError("WBI unavailable")):
+            with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value=""):
+                result = parser._fetch_dash_info(1001)
+
+        self.assertEqual(result["dash"]["video"][0]["baseUrl"], "https://cdn.example/fallback.m4s")
+        self.assertEqual(parser.session.get.call_args.args[0], parser.API_PLAYURL)
+        self.assertEqual(parser.session.get.call_args.kwargs["params"]["fnval"], 4048)
+
+    def test_wbi_signing_uses_sorted_cleaned_parameters(self):
+        parser = self.make_parser()
+        parser._wbi_key = "test-mixin-key"
+        parser._wbi_key_expires_at = 9999999999
+        with patch("src.parsers.bilibili_parser.time.time", return_value=1700000000):
+            signed = parser._sign_wbi_params({"z": "a!b", "a": "value(1)"})
+        self.assertEqual(signed["wts"], "1700000000")
+        self.assertEqual(signed["a"], "value1")
+        self.assertEqual(signed["z"], "ab")
+        self.assertRegex(signed["w_rid"], r"^[0-9a-f]{32}$")
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -32,6 +32,7 @@ PLATFORM_COOKIE_ALIASES = {
     "weibo": ["WEIBO_COOKIE"],
     "kuaishou": ["KUAISHOU_COOKIE", "KS_COOKIE"],
     "zhihu": ["ZHIHU_COOKIE"],
+    "bilibili": ["BILIBILI_COOKIE", "BILI_COOKIE"],
 }
 
 

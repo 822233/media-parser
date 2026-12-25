@@ -18,6 +18,7 @@
 | **即梦 AI** | `JIMENG_COOKIE` | - | 🟡 **增强 (扩展鉴权)**：公开分享免 Cookie；私有草稿/活动页鉴权需要 | `sessionid=xxx;` |
 | **微博** | `WEIBO_COOKIE` | - | 🟡 **增强 (高规格/防访客)**：常规公开博文免 Cookie；提取高规格 1080P/4K 视频或机房 IP 遭遇访客拦截时配置 | `SUB=xxx;` |
 | **知乎** | `ZHIHU_COOKIE` | - | 🟡 **兜底 (防风控/专栏文章)**：常规公开内容免 Cookie；机房 IP 遭遇 40362 风控或提取登录可见专栏文章时配置 | `d_c0=xxx; z_c0=xxx;` |
+| **哔哩哔哩** | `BILIBILI_COOKIE` | `BILI_COOKIE` | 🟡 **增强 (高规格 DASH)**：常规 MP4 解析免配；登录态 DASH 高清/4K/高帧率分轨需要时配置 | `SESSDATA=xxx; bili_jct=xxx;` |
 | **抖音** | `DOUYIN_COOKIE` | `DY_COOKIE` | 🟡 **增强 (高阶特性)**：常规短视频/普通图文/音乐 100% 免配；实况图 (UIFID) 与放映厅/短剧等高阶媒体需要 | 实况图需: `UIFID=xxx; sessionid=xxx; sessionid_ss=xxx; passport_csrf_token=xxx; odin_tt=xxx;`<br/>(即完整登录 Cookie 拼入 UIFID)；<br/>放映厅需: `s_v_web_id=verify_xxx;` |
 
 ---
@@ -62,6 +63,9 @@ PINDUODUO_COOKIE="PDDAccessToken=xxx;"
 
 # 豆包
 DOUBAO_COOKIE="sessionid_ss=xxx;"
+
+# 哔哩哔哩（按需启用登录态 DASH 高清/4K 分轨）
+BILIBILI_COOKIE="SESSDATA=xxx; bili_jct=xxx;"
 
 # 抖音（提取实况动图流时填入）
 DOUYIN_COOKIE="UIFID=xxx;"
