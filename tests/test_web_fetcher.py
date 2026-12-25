@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 import requests
 
 from utils.web_fetcher import UrlParser, WebFetcher
+from utils.html_video_extractor import HtmlVideoExtractor
 
 
 class UrlParserTest(unittest.TestCase):
@@ -486,6 +487,21 @@ class WebFetcherTest(unittest.TestCase):
                     result = WebFetcher.fetch_redirect_url(short_url)
                 get.assert_called_once()
                 self.assertEqual(result, "https://www.bilibili.com/video/BV1QS4y1x7re")
+
+
+class HtmlVideoExtractorMetaTest(unittest.TestCase):
+    def test_extracts_meta_when_content_attribute_comes_first(self):
+        html = (
+            '<html><head>'
+            '<meta content="测试标题" property="og:title">'
+            '<meta content="https://cdn.example.com/cover.jpg" property="og:image">'
+            '<meta content="https://cdn.example.com/video.mp4" property="og:url">'
+            '</head></html>'
+        )
+        result = HtmlVideoExtractor._extract_from_meta(html)
+        self.assertEqual(result["title"], "测试标题")
+        self.assertEqual(result["cover_url"], "https://cdn.example.com/cover.jpg")
+        self.assertEqual(result["video_url"], "https://cdn.example.com/video.mp4")
 
 
 if __name__ == "__main__":
