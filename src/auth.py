@@ -519,7 +519,10 @@ def user_is_expired(user):
     if not user["expires_at"]:
         return False
     try:
-        return datetime.fromisoformat(user["expires_at"]).replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc)
+        parsed = datetime.fromisoformat(str(user["expires_at"]).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc) <= datetime.now(timezone.utc)
     except ValueError:
         return True
 
