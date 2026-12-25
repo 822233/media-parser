@@ -121,6 +121,64 @@ class KuaishouParserHeadersTest(unittest.TestCase):
         }
         self.assertEqual(parser.get_real_video_url(), "https://cdn.example/hevc-4k.mp4")
 
+    def test_graphql_manifest_beats_lower_quality_main_mv_url(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "GRAPHQL"
+        parser.structured_data = {
+            "photo": {
+                "mainMvUrls": [
+                    {"url": "https://cdn.example/main-1080.mp4", "width": 1920, "height": 1080, "bitrate": 9000}
+                ],
+                "manifest": {
+                    "adaptationSet": [{
+                        "representation": [
+                            {
+                                "url": "https://cdn.example/manifest-4k.mp4",
+                                "width": 3840,
+                                "height": 2160,
+                                "avgBitrate": 7000,
+                                "videoCodec": "hevc",
+                            }
+                        ]
+                    }]
+                },
+            }
+        }
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/manifest-4k.mp4",
+        )
+
+    def test_atlas_manifest_beats_lower_quality_main_mv_url(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "ATLAS"
+        parser.video_id = "atlas_quality_test"
+        payload = {
+            "photo": {
+                "mainMvUrls": [
+                    {"url": "https://cdn.example/main-1080.mp4", "width": 1920, "height": 1080}
+                ],
+                "manifest": {
+                    "adaptationSet": [{
+                        "representation": [
+                            {
+                                "url": "https://cdn.example/manifest-4k.mp4",
+                                "width": 3840,
+                                "height": 2160,
+                                "avgBitrate": 7000,
+                                "videoCodec": "hevc",
+                            }
+                        ]
+                    }]
+                },
+            }
+        }
+        with patch.object(parser, "_get_atlas_payload", return_value=payload):
+            self.assertEqual(
+                parser.get_real_video_url(),
+                "https://cdn.example/manifest-4k.mp4",
+            )
+
     def test_blocked_payload_detection(self):
         self.assertTrue(KuaishouParser._is_blocked_payload('{"result": 2}'))
         self.assertTrue(KuaishouParser._is_blocked_payload('{"data": {"result": 400002, "bizName": "ANTICRAWL_DEFAULT"}}'))
