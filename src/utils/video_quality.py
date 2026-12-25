@@ -16,6 +16,12 @@ def _positive_int(value):
         return 0
 
 
+def _flag_enabled(value):
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return value is True or (isinstance(value, (int, float)) and value != 0)
+
+
 def _quality_resolution(value):
     if value is None:
         return 0
@@ -45,13 +51,14 @@ def video_quality_key(candidate):
 
     width = _positive_int(candidate.get("width"))
     height = _positive_int(candidate.get("height"))
-    resolution = min(width, height) if width and height else max(width, height)
+    resolution = min(width, height) if width and height else 0
     resolution = max(
         resolution,
         _quality_resolution(
             candidate.get("quality")
             or candidate.get("definition")
             or candidate.get("qualityLabel")
+            or candidate.get("resolution")
         ),
     )
     pixels = width * height
@@ -77,8 +84,8 @@ def video_quality_key(candidate):
         or candidate.get("vcodec")
         or ""
     ).lower()
-    is_h265 = candidate.get("is_h265") or candidate.get("is_bytevc1")
-    h264_preference = not bool(is_h265) and any(marker in codec for marker in ("h264", "avc", "avc1"))
+    is_h265 = _flag_enabled(candidate.get("is_h265")) or _flag_enabled(candidate.get("is_bytevc1"))
+    h264_preference = not is_h265 and any(marker in codec for marker in ("h264", "avc", "avc1"))
     return (resolution, pixels, rank, bitrate, size, fps, int(h264_preference))
 
 
