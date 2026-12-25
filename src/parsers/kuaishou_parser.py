@@ -425,11 +425,8 @@ class KuaishouParser(BaseParser):
                 continue
             candidate = dict(representation)
             candidate["url"] = self._normalize_url(url)
-            # 某些 Apollo 页面仅把清晰度编码放在缓存键中。
-            if not candidate.get("rank"):
-                suffix = str(key).rsplit(":", 1)[-1]
-                if suffix.isdigit():
-                    candidate["rank"] = int(suffix)
+            # 缓存键后缀不是公开清晰度字段，不把它猜成画质等级；
+            # 缺少元数据时由 max() 稳定保留原始首项。
             candidates.append(candidate)
         best = select_best_video_candidate(candidates)
         return best.get("url") if best else None
