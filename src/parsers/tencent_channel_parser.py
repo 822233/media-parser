@@ -49,6 +49,7 @@ class TencentChannelParser(BaseParser):
         scripts = re.findall(r"<script[^>]*>(.*?)</script>", html_text, re.DOTALL)
         if not scripts:
             return html_text
+        context = None
         try:
             context = MiniRacer()
             location = json.dumps(self.real_url)
@@ -76,6 +77,12 @@ class TencentChannelParser(BaseParser):
         except Exception as exc:
             logger.warning("Failed to bypass Tencent Channel WAF challenge: %s", exc)
             return html_text
+        finally:
+            if context is not None:
+                try:
+                    context.close()
+                except Exception as exc:
+                    logger.warning("Failed to close Tencent Channel WAF context: %s", exc)
 
     def _extract_metadata(self):
         for raw_data in re.findall(
