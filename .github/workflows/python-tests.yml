@@ -35,3 +35,7 @@ jobs:
 
       - name: 执行完整回归测试
         run: python -m unittest discover -s tests -v
+
+      - name: 执行 X 公开视频真实解析验证
+        if: github.event_name == 'workflow_dispatch'
+        run: python tests/manual_verify_parsers.py --platform X --workers 0
