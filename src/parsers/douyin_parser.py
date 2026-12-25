@@ -959,10 +959,10 @@ class DouyinParser(BaseParser):
         获取最高清晰度视频播放地址。
         优化策略：
         1. 图文作品（包含 images 列表或 media_type=2 且无 bit_rate）直接返回 None；
-        2. 遍历 bit_rate 数组，提取有效流并按码率 (bit_rate) 降序排序；
-        3. 优先选取 H.264 (is_h265 == 0) 的最高码率流，以保障跨平台及 Web 浏览器播放兼容性；
-        4. 若无 H.264 则选取 H.265 的最高码率流；
-        5. 若 bit_rate 为空或解析失败，无缝兜底到 video.play_addr / video.play_addr_h264 / video.play_addr_265（严格过滤音频流）。
+        2. 合并 bit_rate 候选，优先比较真实分辨率，再比较码率、文件大小和质量等级；
+        3. H.264 仅在画质指标相同时作为兼容性优先项，不允许低分辨率 H.264 压过更高清的 H.265；
+        4. 长视频 dynamicVideo 与普通 play_addr 兜底路径使用相同的质量排序原则；
+        5. 若候选缺少质量元数据，稳定保留平台原始顺序。
         """
         if self.is_music:
             return None
