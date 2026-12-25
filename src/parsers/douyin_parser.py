@@ -1010,6 +1010,7 @@ class DouyinParser(BaseParser):
                     valid_streams.append({
                         'bit_rate': rate,
                         'is_h265': is_h265,
+                        'codec': 'h265' if str(is_h265).strip().lower() in ('1', 'true', 'yes', 'on') else 'h264',
                         'width': width,
                         'height': height,
                         'pixels': width * height,
