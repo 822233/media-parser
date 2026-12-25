@@ -1082,6 +1082,21 @@ class DouyinParser(BaseParser):
             if (images or media_type == 2) and not bit_rate_list:
                 return None
 
+            # 1. 优先请求抖音提供的 download_addr 原画端点（ratio=default、watermark=0）。
+            # 该端点若存在，避免普通播放码率列表先返回而错过平台提供的下载源。
+            download_addr = video.get('download_addr')
+            if isinstance(download_addr, dict):
+                dl_uri = download_addr.get('uri')
+                if dl_uri and isinstance(dl_uri, str) and not dl_uri.startswith('http') and 'mp3' not in dl_uri.lower():
+                    original_url = self._build_play_endpoint_url(dl_uri, ratio='default')
+                    if original_url:
+                        return original_url
+                dl_urls = download_addr.get('url_list') or []
+                if isinstance(dl_urls, list):
+                    for d_u in dl_urls:
+                        if isinstance(d_u, str) and d_u.strip():
+                            return d_u.strip()
+
             # 2. 统一选择画质最佳的码率流，不再无条件排除更高清的 H.265。
             best_stream_url = self._select_best_video_stream(video)
             if best_stream_url:
@@ -1091,20 +1106,6 @@ class DouyinParser(BaseParser):
             dynamic_url = self._select_best_dynamic_video_stream(video)
             if dynamic_url:
                 return dynamic_url
-
-            # 2.8 尝试从 download_addr 提取无水印原画质端点 (ratio=default)
-            download_addr = video.get('download_addr')
-            if isinstance(download_addr, dict):
-                dl_uri = download_addr.get('uri')
-                if dl_uri and isinstance(dl_uri, str) and not dl_uri.startswith('http') and 'mp3' not in dl_uri.lower():
-                    original_url = self._build_play_endpoint_url(dl_uri, ratio='default')
-                    if original_url:
-                        return original_url
-                dl_urls = download_addr.get('url_list') or []
-                if isinstance(dl_urls, list) and dl_urls:
-                    for d_u in dl_urls:
-                        if isinstance(d_u, str) and d_u.strip():
-                            return d_u.strip()
 
             # 3. 兜底方案：从 video.play_addr / play_addr_h264 / play_addr_265 提取（严格过滤音频流）
             for fallback_key in ('play_addr_h264', 'play_addr', 'play_addr_265'):
