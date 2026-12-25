@@ -48,12 +48,24 @@ class CookieManagerTest(unittest.TestCase):
                 cookie = get_platform_cookie("yuanbao")
                 self.assertEqual(cookie, "hybrid_sess=from_db;")
 
+    def test_bilibili_cookie_uses_supported_env_aliases(self):
+        with patch.dict(os.environ, {"BILI_COOKIE": "SESSDATA=from_alias;"}):
+            self.assertEqual(get_platform_cookie("bilibili"), "SESSDATA=from_alias;")
+        with patch.dict(os.environ, {"BILIBILI_COOKIE": "SESSDATA=official;", "BILI_COOKIE": "SESSDATA=alias;"}):
+            self.assertEqual(get_platform_cookie("bilibili"), "SESSDATA=official;")
+
+    def test_bilibili_cookie_reads_database_setting(self):
+        with patch("src.db.setting", side_effect=lambda key: "SESSDATA=from_db;" if key == "cookie_bilibili" else None):
+            with patch.dict(os.environ, {"BILIBILI_COOKIE": "SESSDATA=from_env;"}):
+                self.assertEqual(get_platform_cookie("bilibili"), "SESSDATA=from_db;")
+
     def test_supported_platform_aliases(self):
         self.assertIn("xhs", PLATFORM_COOKIE_ALIASES)
         self.assertIn("douyin", PLATFORM_COOKIE_ALIASES)
         self.assertIn("doubao", PLATFORM_COOKIE_ALIASES)
         self.assertIn("yuanbao", PLATFORM_COOKIE_ALIASES)
         self.assertIn("pinduoduo", PLATFORM_COOKIE_ALIASES)
+        self.assertIn("bilibili", PLATFORM_COOKIE_ALIASES)
 
 
 if __name__ == "__main__":
