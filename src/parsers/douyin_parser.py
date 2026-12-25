@@ -992,6 +992,20 @@ class DouyinParser(BaseParser):
             if (images or media_type == 2) and not bit_rate_list:
                 return None
 
+            # 优先请求平台提供的 download_addr 原画端点，避免普通 bit_rate 流先返回而错过更高画质。
+            download_addr = video.get('download_addr')
+            if isinstance(download_addr, dict):
+                dl_uri = download_addr.get('uri')
+                if dl_uri and isinstance(dl_uri, str) and not dl_uri.startswith('http') and 'mp3' not in dl_uri.lower():
+                    original_url = self._build_play_endpoint_url(dl_uri, ratio='default')
+                    if original_url:
+                        return original_url
+                dl_urls = download_addr.get('url_list') or []
+                if isinstance(dl_urls, list):
+                    for d_u in dl_urls:
+                        if isinstance(d_u, str) and d_u.strip():
+                            return d_u.strip()
+
             # 2. 尝试从 bit_rate 列表中选择最佳流（优先 H.264，按 分辨率 > 码率 > 大小 > 质量类型 综合仲裁）
             valid_streams = []
             for item in bit_rate_list:
@@ -1049,20 +1063,6 @@ class DouyinParser(BaseParser):
                 best_dynamic = select_best_video_candidate(dynamic_candidates)
                 if best_dynamic:
                     return best_dynamic['url']
-
-            # 2.8 尝试从 download_addr 提取无水印原画质端点 (ratio=default)
-            download_addr = video.get('download_addr')
-            if isinstance(download_addr, dict):
-                dl_uri = download_addr.get('uri')
-                if dl_uri and isinstance(dl_uri, str) and not dl_uri.startswith('http') and 'mp3' not in dl_uri.lower():
-                    original_url = self._build_play_endpoint_url(dl_uri, ratio='default')
-                    if original_url:
-                        return original_url
-                dl_urls = download_addr.get('url_list') or []
-                if isinstance(dl_urls, list) and dl_urls:
-                    for d_u in dl_urls:
-                        if isinstance(d_u, str) and d_u.strip():
-                            return d_u.strip()
 
             # 3. 兜底方案：合并 H.264 / 通用 / H.265 地址后按画质排序，避免固定优先 H.264 降低分辨率。
             fallback_candidates = []
