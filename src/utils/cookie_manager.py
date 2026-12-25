@@ -21,6 +21,7 @@ def without_platform_cookies():
 
 # 平台 Cookie 环境变量及别名映射表
 PLATFORM_COOKIE_ALIASES = {
+    "x": ["X_COOKIE"],
     "xhs": ["XIAOHONGSHU_COOKIE", "XHS_COOKIE"],
     "xiaohongshu": ["XIAOHONGSHU_COOKIE", "XHS_COOKIE"],
     "pinduoduo": ["PINDUODUO_COOKIE", "PDD_COOKIE"],
