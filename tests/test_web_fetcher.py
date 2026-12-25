@@ -460,5 +460,33 @@ class WebFetcherTest(unittest.TestCase):
         self.assertIsNone(WebFetcher.fetch_redirect_url("", max_redirects=0))
 
 
+    def test_recognizes_bilibili_short_link_domains(self):
+        for url in [
+            "https://b23.tv/BV1GJ411x7h7",
+            "https://bili2233.cn/Wg2RMUm",
+            "https://bili2233.cn/ep1734683",
+            "https://bili22.cn/Wg2RMUm",
+            "https://bili23.cn/Wg2RMUm",
+            "https://bili33.cn/Wg2RMUm",
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(UrlParser.get_platform(url), "哔哩哔哩")
+
+    def test_follows_bilibili_short_link_domains(self):
+        target = "https://www.bilibili.com/video/BV1QS4y1x7re?share_source=copy_web"
+        for short_url in (
+            "https://b23.tv/Wg2RMUm",
+            "https://bili2233.cn/Wg2RMUm",
+            "https://bili22.cn/Wg2RMUm",
+            "https://bili23.cn/Wg2RMUm",
+            "https://bili33.cn/Wg2RMUm",
+        ):
+            with self.subTest(short_url=short_url):
+                with patch("utils.web_fetcher.requests.get", return_value=self.response(target)) as get:
+                    result = WebFetcher.fetch_redirect_url(short_url)
+                get.assert_called_once()
+                self.assertEqual(result, "https://www.bilibili.com/video/BV1QS4y1x7re")
+
+
 if __name__ == "__main__":
     unittest.main()
