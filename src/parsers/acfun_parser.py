@@ -4,6 +4,7 @@ import json
 import random
 import urllib.parse
 from src.parsers.base_parser import BaseParser
+from src.utils.video_quality import select_best_video_candidate
 from configs.general_constants import USER_AGENT_PC, USER_AGENT_M
 from configs.logging_config import get_logger
 
@@ -47,22 +48,45 @@ class AcfunParser(BaseParser):
     def get_real_video_url(self):
         try:
             js_info = self.post_data.get('currentVideoInfo', {})
-            ksPlayJson = js_info.get('ksPlayJson')
-            if ksPlayJson:
-                play_data = json.loads(ksPlayJson)
-                adaptationSet = play_data.get('adaptationSet', [])
-                if adaptationSet and isinstance(adaptationSet, list):
-                     representation = adaptationSet[0].get('representation', [])
-                     if representation and isinstance(representation, list):
-                          # AcFun uses m3u8 for HLS streaming instead of direct MP4 sometimes, 
-                          # but `url` provides the manifest format which we can return.
-                          url = representation[0].get('url')
-                          return url
-                          
+            ks_play_json = js_info.get('ksPlayJson')
+            if not ks_play_json:
+                return None
+
+            play_data = json.loads(ks_play_json)
+            candidates = []
+            for adaptation in play_data.get('adaptationSet', []) or []:
+                if not isinstance(adaptation, dict):
+                    continue
+                for representation in adaptation.get('representation', []) or []:
+                    if not isinstance(representation, dict):
+                        continue
+                    url = representation.get('url')
+                    if not url:
+                        backup = representation.get('backupUrl') or []
+                        if isinstance(backup, list):
+                            url = next((item for item in backup if isinstance(item, str) and item), None)
+                    if not url:
+                        continue
+                    candidate = dict(representation)
+                    candidate["url"] = url
+                    candidate["bitrate"] = (
+                        representation.get("bitrate")
+                        or representation.get("avgBitrate")
+                        or representation.get("bandwidth")
+                    )
+                    candidate["quality"] = (
+                        representation.get("quality")
+                        or representation.get("qualityLabel")
+                        or representation.get("definition")
+                    )
+                    candidates.append(candidate)
+
+            best = select_best_video_candidate(candidates)
+            return best["url"] if best else None
+
         except Exception as e:
-            logger.warning(f"Failed to extract real video url: {e}")
-            
-        return None
+            logger.warning("Failed to extract real video url: %s", e)
+            return None
 
     def get_title_content(self):
         return self.post_data.get('title', '')
