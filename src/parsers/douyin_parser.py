@@ -988,7 +988,7 @@ class DouyinParser(BaseParser):
                 'data_size': data_size,
                 'quality_type': quality_type,
                 'is_direct': 0 if '/aweme/v1/play/' in url else 1,
-                'is_h265': bool(item.get('is_h265')),
+                'is_h265': str(item.get('is_h265', 0)).strip().lower() in ('1', 'true', 'yes'),
                 'url': url,
             })
 
