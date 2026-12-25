@@ -1,6 +1,7 @@
 from src.parser_factory import register_parser
 import re
 import json
+from urllib.parse import urlparse
 from src.parsers.base_parser import BaseParser
 from configs.logging_config import get_logger
 from configs.general_constants import USER_AGENT_PC, USER_AGENT_M
@@ -18,9 +19,17 @@ class XiaohongshuParser(BaseParser):
         self.fetch_and_parse()
 
     @staticmethod
+    def _cookie_platform_key(real_url):
+        host = (urlparse(real_url).hostname or "").lower().rstrip(".")
+        if host == "rednote.com" or host.endswith(".rednote.com"):
+            return "rednote"
+        return "xiaohongshu"
+
+    @staticmethod
     def _is_risk_redirect(url):
         url = url or ""
-        return "xiaohongshu.com/404" in url and (
+        is_platform_404 = "xiaohongshu.com/404" in url or "rednote.com/404" in url
+        return is_platform_404 and (
             "/404/sec_" in url or "xhs_sec_server" in url or "error_code=300031" in url
         )
 
@@ -28,7 +37,8 @@ class XiaohongshuParser(BaseParser):
         pc_ua = USER_AGENT_PC[0] if USER_AGENT_PC else "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
         mobile_ua = USER_AGENT_M[0] if USER_AGENT_M else "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 
-        cookie = get_platform_cookie("xiaohongshu")
+        is_rednote = self._cookie_platform_key(self.real_url) == "rednote"
+        cookie = get_platform_cookie("rednote" if is_rednote else "xiaohongshu")
 
         # 优先使用 PC 端 UA 请求以获得无水印高品质音视频流与原图，若失败再回退至移动端 UA
         candidate_uas = [pc_ua, mobile_ua]
@@ -37,7 +47,7 @@ class XiaohongshuParser(BaseParser):
             is_last = (i == len(candidate_uas) - 1)
             headers = {
                 "User-Agent": ua,
-                "Referer": "https://www.xiaohongshu.com/",
+                "Referer": "https://www.rednote.com/" if is_rednote else "https://www.xiaohongshu.com/",
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             }
             if cookie:
