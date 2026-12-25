@@ -36,6 +36,8 @@ class DouyinParserTest(unittest.TestCase):
                             "bit_rate": 800000,
                             "is_h265": 0,
                             "play_addr": {
+                                "width": 1280,
+                                "height": 720,
                                 "url_list": [
                                     "http://cdn1.douyin.com/720p_1.mp4",
                                     "http://cdn2.douyin.com/720p_2.mp4",
@@ -47,6 +49,8 @@ class DouyinParserTest(unittest.TestCase):
                             "bit_rate": 3000000,
                             "is_h265": 1,  # H.265 超清
                             "play_addr": {
+                                "width": 1280,
+                                "height": 720,
                                 "url_list": [
                                     "http://origin.douyin.com/hevc_origin.mp4"
                                 ]
@@ -56,6 +60,8 @@ class DouyinParserTest(unittest.TestCase):
                             "bit_rate": 2000000,
                             "is_h265": 0,  # H.264 最高画质
                             "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
                                 "url_list": [
                                     "http://cdn1.douyin.com/1080p_1.mp4",
                                     "http://cdn2.douyin.com/1080p_2.mp4",
@@ -71,6 +77,39 @@ class DouyinParserTest(unittest.TestCase):
         # 应当优先选 H.264 中的最高码率 (2000000)，且优先取 url_list[2] 官方源站 CDN
         self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/1080p_origin.mp4")
         self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/1080p_origin.mp4"])
+
+    def test_h265_4k_beats_h264_1080p_for_actual_quality(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [
+                        {
+                            "bit_rate": 12000000,
+                            "is_h265": 1,
+                            "play_addr": {
+                                "width": 3840,
+                                "height": 2160,
+                                "url_list": ["https://cdn.example/h265-4k.mp4"],
+                            },
+                        },
+                        {
+                            "bit_rate": 6000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h264-1080.mp4"],
+                            },
+                        },
+                    ],
+                },
+            },
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/h265-4k.mp4",
+        )
 
     def test_h265_fallback_when_no_h264(self):
         data = {
