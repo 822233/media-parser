@@ -587,10 +587,10 @@ class BilibiliParser(BaseParser):
         codec = str(stream.get("codecs") or "").lower()
         h264_preference = any(marker in codec for marker in ("avc", "h264"))
         return (
-            number(stream.get("quality_id")),
             width * height,
-            number(stream.get("bandwidth")),
             number(stream.get("fps")),
+            number(stream.get("bandwidth")),
+            number(stream.get("quality_id")),
             int(h264_preference),
         )
 
