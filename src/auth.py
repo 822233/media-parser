@@ -207,9 +207,15 @@ def admin_required(view):
 @bp.before_app_request
 def load_logged_in_user():
     user_id = session.get("user_id")
-    g.user = None if user_id is None else get_db().execute(
-        "SELECT * FROM users WHERE id = ?", (user_id,)
-    ).fetchone()
+    if user_id is None:
+        g.user = None
+        return
+    user = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if user is None or not user["active"]:
+        session.clear()
+        g.user = None
+        return
+    g.user = user
 
 
 def _client_ip():
