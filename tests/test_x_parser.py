@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from src.parsers.x_parser import XParser
+from src.parsers.x_parser import XParser, _is_proxy_transport_error
 from utils.web_fetcher import UrlParser
 
 
@@ -50,6 +50,7 @@ class XParserTest(unittest.TestCase):
             "url": "https://video.twimg.com/ext_tw_video/123/pu/vid/avc1/720x1280/a.mp4",
             "ext": "mp4",
             "vcodec": "h264",
+            "acodec": "aac",
         }
 
         parser = XParser("https://twitter.com/tester/status/1234567890")
@@ -64,6 +65,26 @@ class XParserTest(unittest.TestCase):
         parser = XParser("https://x.com/tester/status/1234567890")
         self.assertIsNone(parser.get_real_video_url())
         self.assertIsNone(parser.get_cover_photo_url())
+
+    def test_direct_video_only_url_is_rejected(self):
+        parser = XParser.__new__(XParser)
+        parser.data = {
+            "url": "https://video.twimg.com/video-only.mp4",
+            "ext": "mp4",
+            "vcodec": "h264",
+            "acodec": "none",
+        }
+        self.assertIsNone(parser.get_real_video_url())
+
+    def test_proxy_error_classification_does_not_mark_extractor_errors(self):
+        self.assertFalse(_is_proxy_transport_error(RuntimeError("tweet unavailable")))
+
+        ProxyError = type("ProxyError", (Exception,), {})
+        self.assertTrue(_is_proxy_transport_error(ProxyError("proxy unavailable")))
+
+        wrapped = RuntimeError("yt-dlp extraction failed")
+        wrapped.__cause__ = ProxyError("proxy unavailable")
+        self.assertTrue(_is_proxy_transport_error(wrapped))
 
     def test_format_sorting_ignores_audio_only_and_video_only_formats(self):
         formats = XParser._formats({
