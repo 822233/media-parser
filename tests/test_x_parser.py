@@ -1,0 +1,74 @@
+import unittest
+from unittest.mock import MagicMock, patch
+
+from src.parsers.x_parser import XParser
+
+
+class XParserTest(unittest.TestCase):
+    @patch("yt_dlp.YoutubeDL")
+    def test_extracts_highest_quality_progressive_mp4(self, youtube_dl):
+        downloader = MagicMock()
+        youtube_dl.return_value.__enter__.return_value = downloader
+        downloader.extract_info.return_value = {
+            "id": "1234567890",
+            "title": "X 视频标题",
+            "description": "视频正文",
+            "thumbnail": "https://pbs.twimg.com/media/cover.jpg",
+            "uploader": "测试作者",
+            "uploader_id": "tester",
+            "formats": [
+                {"url": "https://video.twimg.com/low.mp4", "ext": "mp4", "vcodec": "h264", "acodec": "aac", "height": 360, "width": 640, "tbr": 500},
+                {"url": "https://video.twimg.com/high.mp4", "ext": "mp4", "vcodec": "h264", "acodec": "aac", "height": 1080, "width": 1920, "tbr": 2500},
+                {"url": "https://video.twimg.com/audio.m4a", "ext": "m4a", "vcodec": "none", "acodec": "aac", "height": None},
+                {"url": "https://video.twimg.com/video-only.mp4", "ext": "mp4", "vcodec": "h264", "acodec": "none", "height": 2160},
+            ],
+        }
+
+        parser = XParser("https://x.com/tester/status/1234567890")
+
+        self.assertEqual(parser.get_real_video_url(), "https://video.twimg.com/high.mp4")
+        self.assertEqual(parser.get_title_content(), "X 视频标题")
+        self.assertEqual(parser.get_description(), "视频正文")
+        self.assertEqual(parser.get_cover_photo_url(), "https://pbs.twimg.com/media/cover.jpg")
+        self.assertEqual(parser.get_author_info()["author_id"], "tester")
+        youtube_dl.assert_called_once()
+        downloader.extract_info.assert_called_once_with(
+            "https://x.com/tester/status/1234567890", download=False
+        )
+
+    @patch("yt_dlp.YoutubeDL")
+    def test_supports_twitter_domain_and_direct_video_fallback(self, youtube_dl):
+        downloader = MagicMock()
+        youtube_dl.return_value.__enter__.return_value = downloader
+        downloader.extract_info.return_value = {
+            "url": "https://video.twimg.com/ext_tw_video/123/pu/vid/avc1/720x1280/a.mp4",
+            "ext": "mp4",
+            "vcodec": "h264",
+        }
+
+        parser = XParser("https://twitter.com/tester/status/1234567890")
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://video.twimg.com/ext_tw_video/123/pu/vid/avc1/720x1280/a.mp4",
+        )
+
+    @patch("yt_dlp.YoutubeDL")
+    def test_returns_no_video_when_extraction_fails(self, youtube_dl):
+        youtube_dl.side_effect = RuntimeError("platform unavailable")
+        parser = XParser("https://x.com/tester/status/1234567890")
+        self.assertIsNone(parser.get_real_video_url())
+        self.assertIsNone(parser.get_cover_photo_url())
+
+    def test_format_sorting_ignores_audio_only_and_video_only_formats(self):
+        formats = XParser._formats({
+            "formats": [
+                {"url": "https://video.twimg.com/a.mp4", "ext": "mp4", "vcodec": "none", "acodec": "aac"},
+                {"url": "https://video.twimg.com/b.mp4", "ext": "mp4", "vcodec": "h264", "acodec": "none"},
+                {"url": "https://video.twimg.com/c.mp4", "ext": "mp4", "vcodec": "h264", "acodec": "aac", "height": 720},
+            ]
+        })
+        self.assertEqual([item["url"] for item in formats], ["https://video.twimg.com/c.mp4"])
+
+
+if __name__ == "__main__":
+    unittest.main()
