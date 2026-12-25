@@ -260,6 +260,20 @@ class KuaishouSessionCompatibilityTest(unittest.TestCase):
         }
         self.assertEqual(parser.get_real_video_url(), "https://cdn.example/1080p.mp4")
 
+    def test_video_page_preserves_first_representation_without_quality_metadata(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "VIDEO"
+        parser.video_id = "quality_fallback"
+        parser.client = {
+            "VisionVideoSetRepresentation:9": {
+                "url": "https://cdn.example/original-first.mp4",
+            },
+            "VisionVideoSetRepresentation:1": {
+                "url": "https://cdn.example/other.mp4",
+            },
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/original-first.mp4")
+
     def test_graphql_main_mv_urls_selects_best_metadata_candidate(self):
         parser = KuaishouParser.__new__(KuaishouParser)
         parser.page_type = "GRAPHQL"
