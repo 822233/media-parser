@@ -78,6 +78,7 @@
 | 参数名 | 类型 | 必填 | 默认值 | 说明 |
 | :--- | :--- | :---: | :---: | :--- |
 | `text` 或 `url` | String | **是** | - | 待解析的分享文本或链接（支持直接粘贴包含中文文案的整段分享文本，系统会自动从中提取有效 URL） |
+| `include_streams` | Boolean | 否 | `false` | 仅哔哩哔哩支持；设为 `true` 时额外返回 DASH 视频/音频轨候选，不下载或合并媒体，原有 `video_url` 保持不变 |
 
 ### 请求示例
 ```bash
@@ -90,6 +91,24 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 ```
 
 ---
+
+### B 站 DASH 分轨（可选）
+
+请求体增加 `"include_streams": true` 后，哔哩哔哩解析结果会按需增加：
+
+- `video_streams`：DASH 视频轨候选，包含直链、备用直链、清晰度 ID、编码、分辨率、帧率和带宽。
+- `audio_streams`：普通、杜比与 FLAC 音频轨候选，包含直链、备用直链、音频类型、编码和带宽。
+
+DASH 视频轨和音频轨是独立文件，不能单独当作带声音的 MP4 使用；调用方需要自行选择兼容的视频/音频轨并进行封装。服务端不下载、不合并、不转码，也不要求安装 FFmpeg。未传入该参数时不会额外请求 DASH 接口，原有响应和 `video_url` 行为保持不变。
+
+请求示例：
+
+```json
+{
+  "text": "https://www.bilibili.com/video/BV1xxxx",
+  "include_streams": true
+}
+```
 
 ## 4. 统一响应模型 (Data Contract)
 
