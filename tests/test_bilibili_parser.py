@@ -363,9 +363,9 @@ class BilibiliParserTest(unittest.TestCase):
         self.assertEqual(play_call.args[0], parser.API_WBI_PLAYURL)
         params = play_call.kwargs["params"]
         self.assertEqual(params["bvid"], "BV1asTR6FEWu")
-        self.assertEqual(params["cid"], 1001)
-        self.assertEqual(params["fnval"], 4048)
-        self.assertEqual(params["fourk"], 1)
+        self.assertEqual(params["cid"], "1001")
+        self.assertEqual(params["fnval"], "4048")
+        self.assertEqual(params["fourk"], "1")
         self.assertRegex(params["w_rid"], r"^[0-9a-f]{32}$")
         self.assertIn("wts", params)
         self.assertEqual(play_call.kwargs["timeout"], 10)
@@ -376,7 +376,7 @@ class BilibiliParserTest(unittest.TestCase):
         parser._wbi_key_expires_at = 9999999999
         with patch("src.parsers.bilibili_parser.time.time", return_value=1700000000):
             signed = parser._sign_wbi_params({"z": "a!b", "a": "value(1)"})
-        self.assertEqual(signed["wts"], 1700000000)
+        self.assertEqual(signed["wts"], "1700000000")
         self.assertEqual(signed["a"], "value1")
         self.assertEqual(signed["z"], "ab")
         self.assertRegex(signed["w_rid"], r"^[0-9a-f]{32}$")
