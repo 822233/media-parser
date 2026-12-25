@@ -67,6 +67,7 @@ def collect_media(parser, include_streams=False):
                 ),
                 default={},
             )
+            result["dash_video_best_height"] = as_int(best.get("height"))
             result["dash_video_best"] = (
                 f'{best.get("width", "?")}x{best.get("height", "?")} '
                 f'{best.get("codecs", "codec unknown")} '
@@ -120,15 +121,31 @@ def verify_case(case, include_expired=False, include_streams=False):
             )
             if found.get("dash_video_best"):
                 detail += f'；最高候选={found["dash_video_best"]}'
-            if not found["dash_video_tracks"] or not found["dash_audio_tracks"]:
+            expected_min_height = as_int(case.get("expected_min_height"))
+            best_height = found.get("dash_video_best_height", 0)
+            quality_below_expectation = (
+                expected_min_height > 0 and best_height < expected_min_height
+            )
+            if (
+                not found["dash_video_tracks"]
+                or not found["dash_audio_tracks"]
+                or quality_below_expectation
+            ):
                 cookie_configured = bool(get_platform_cookie("bilibili"))
                 if not cookie_configured:
-                    return (
-                        "UNVERIFIED", platform, pattern,
-                        detail + "；未配置 B 站登录 Cookie，无法判断是否受登录/大会员权限限制",
-                        url,
+                    reason = (
+                        f"；未配置 B 站登录 Cookie，当前最高 {best_height}p，"
+                        f"目标至少 {expected_min_height}p，无法判断是否受登录/大会员权限限制"
+                        if quality_below_expectation
+                        else "；未配置 B 站登录 Cookie，无法判断是否受登录/大会员权限限制"
                     )
-                return "FAILED", platform, pattern, detail + "（已配置登录 Cookie 但分轨候选不完整）", url
+                    return "UNVERIFIED", platform, pattern, detail + reason, url
+                reason = (
+                    f"（最高仅 {best_height}p，低于目标 {expected_min_height}p）"
+                    if quality_below_expectation
+                    else "（已配置登录 Cookie 但分轨候选不完整）"
+                )
+                return "FAILED", platform, pattern, detail + reason, url
         return "PASSED", platform, pattern, detail, url
     except Exception as exc:
         err_msg = str(exc)
