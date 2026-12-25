@@ -293,6 +293,19 @@ class WebFetcherTest(unittest.TestCase):
             result = WebFetcher.fetch_redirect_url("https://www.douyin.com/video/123?noise=x")
         self.assertEqual(result, "https://www.douyin.com/video/123")
 
+    def test_preserves_merged_xianyu_and_kugou_parameters(self):
+        xianyu_url = "https://www.goofish.com/item?id=1&shareurl=abc&short_name=xyz&sp_tk=tok&noise=1"
+        xianyu_result = UrlParser.extract_video_address(xianyu_url)
+        for value in ("id=1", "shareurl=abc", "short_name=xyz", "sp_tk=tok"):
+            self.assertIn(value, xianyu_result)
+        self.assertNotIn("noise=1", xianyu_result)
+
+        kugou_url = "https://t1.kugou.com/song.html?hash=abc&chl=weixin&noise=1"
+        kugou_result = UrlParser.extract_video_address(kugou_url)
+        self.assertIn("hash=abc", kugou_result)
+        self.assertIn("chl=weixin", kugou_result)
+        self.assertNotIn("noise=1", kugou_result)
+
     def test_passes_zhihu_url_through_without_fetching_page(self):
         url = "https://www.zhihu.com/pin/2066168388699807826?native=1"
         with patch("utils.web_fetcher.requests.get") as get:
