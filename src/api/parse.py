@@ -398,7 +398,7 @@ def _resolve_and_fetch(share_url, before_parse, deadline, include_streams=False)
                         using_proxy = True
                         continue
                     parser = ParserFactory.create_parser(platform, UrlParser.extract_video_address(redirect_url))
-                    if include_streams:
+                    if include_streams and platform == '哔哩哔哩':
                         parser.include_streams = True
                     attempt.check()
                     data = _fetch_with_retry(parser, platform)
