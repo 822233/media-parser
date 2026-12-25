@@ -393,8 +393,29 @@ class BilibiliParser(BaseParser):
             return []
         return [url for url in backups if isinstance(url, str) and url.strip()]
 
+    @staticmethod
+    def _video_stream_sort_key(stream):
+        """将 DASH 视频候选按清晰度、分辨率、码率和帧率从高到低排列。"""
+        def number(value):
+            try:
+                return max(0, int(float(str(value).split("/", 1)[0])))
+            except (TypeError, ValueError, OverflowError):
+                return 0
+
+        width = number(stream.get("width"))
+        height = number(stream.get("height"))
+        codec = str(stream.get("codecs") or "").lower()
+        h264_preference = any(marker in codec for marker in ("avc", "h264"))
+        return (
+            number(stream.get("quality_id")),
+            width * height,
+            number(stream.get("bandwidth")),
+            number(stream.get("fps")),
+            int(h264_preference),
+        )
+
     def get_video_streams(self):
-        """按需返回首个分 P 的 DASH 视频轨候选；不下载、不合并、不替换 video_url。"""
+        """按需返回首个分 P 的 DASH 视频轨候选，按高画质优先排序；不下载、不合并、不替换 video_url。"""
         pages = self._get_pages()
         if not pages:
             return []
@@ -425,6 +446,7 @@ class BilibiliParser(BaseParser):
                 "bandwidth": item.get("bandwidth"),
             }
             result.append({key: value for key, value in stream.items() if value is not None})
+        result.sort(key=self._video_stream_sort_key, reverse=True)
         return result
 
     def get_audio_streams(self):
