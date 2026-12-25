@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from configs.logging_config import get_logger
 from src.parser_factory import register_parser
 from src.parsers.base_parser import BaseParser
+from src.utils.cookie_manager import get_platform_cookie
 from src.utils.parser_transport import current_attempt
 
 logger = get_logger(__name__)
@@ -33,6 +34,10 @@ class XParser(BaseParser):
                 "extractor_retries": 0,
                 "logger": _QuietYtDlpLogger(),
             }
+            cookie = get_platform_cookie("x")
+            if cookie:
+                # yt-dlp 会将 Cookie Header 限定到当前输入 URL 的域名，避免泄露到 video.twimg.com。
+                options["http_headers"] = {"Cookie": cookie}
             attempt = current_attempt()
             if attempt:
                 remaining = attempt.check()
