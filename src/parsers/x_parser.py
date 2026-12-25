@@ -7,6 +7,7 @@ from src.parser_factory import register_parser
 from src.parsers.base_parser import BaseParser
 from src.utils.cookie_manager import get_platform_cookie
 from src.utils.parser_transport import current_attempt
+from src.utils.x_public_api import fetch_fx_twitter
 
 logger = get_logger(__name__)
 
@@ -17,7 +18,27 @@ class XParser(BaseParser):
 
     def __init__(self, real_url):
         super().__init__(real_url)
-        self.data = self._fetch_data()
+        self.data = self._fetch_public_data() or self._fetch_data()
+
+    def _fetch_public_data(self):
+        """优先使用公开接口；失败时保留 yt-dlp 原有完整兜底。"""
+        attempt = current_attempt()
+        try:
+            remaining = attempt.check() if attempt else 10
+            data = fetch_fx_twitter(
+                self.session,
+                self.real_url,
+                timeout=max(1, min(10, remaining)),
+            )
+            if attempt:
+                attempt.check()
+            return data if isinstance(data, dict) else None
+        except Exception as exc:
+            # 代理管理器已判定当前代理失效时必须向上传递，不能吞掉失效状态。
+            if attempt and attempt.failure:
+                raise attempt.failure
+            logger.debug("X public API fallback unavailable: %s", type(exc).__name__)
+            return None
 
     def _fetch_data(self):
         try:
