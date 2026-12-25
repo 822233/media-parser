@@ -1137,6 +1137,30 @@ class DouyinParserTest(unittest.TestCase):
         # 应当优选 1080p 分辨率流（像素数 1920*1080 > 1280*720）
         self.assertEqual(parser_stream.get_real_video_url(), "http://cdn.douyin.com/1080p.mp4")
 
+    def test_download_addr_original_endpoint_precedes_lower_bitrate_candidates(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {"uri": "v0300original4k"},
+                    "bit_rate": [
+                        {
+                            "bit_rate": 8000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h264-1080.mp4"],
+                            },
+                        },
+                    ],
+                },
+            },
+        }
+        parser = self.make_parser(data)
+        url = parser.get_real_video_url()
+        self.assertIn("v0300original4k", url)
+        self.assertIn("ratio=default", url)
+
     def test_uifid_extracted_and_header_injected(self):
         """测试从 Cookie、纯 hash 或独立环境变量中自动提取 UIFID 并注入到 uifid 请求头"""
         parser = self.make_parser({})
