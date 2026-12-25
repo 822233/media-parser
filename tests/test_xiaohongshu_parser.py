@@ -144,6 +144,30 @@ class XiaohongshuParserTest(unittest.TestCase):
         self.assertNotIn("error_code", parser.terminal_error)
         self.assertIn("删除", parser.terminal_error["detail_msg"])
 
+    def test_prefers_higher_resolution_across_codecs(self):
+        parser = XiaohongshuParser.__new__(XiaohongshuParser)
+        parser.note_data = {
+            "video": {
+                "media": {
+                    "stream": {
+                        "h264": [{
+                            "masterUrl": "https://cdn.example/h264-1080.mp4",
+                            "width": 1920,
+                            "height": 1080,
+                            "videoBitrate": 8000000,
+                        }],
+                        "h265": [{
+                            "masterUrl": "https://cdn.example/hevc-4k.mp4",
+                            "width": 3840,
+                            "height": 2160,
+                            "videoBitrate": 5000000,
+                        }],
+                    }
+                }
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/hevc-4k.mp4")
+
 if __name__ == "__main__":
     unittest.main()
 
