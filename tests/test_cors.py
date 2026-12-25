@@ -6,7 +6,8 @@ from app import create_app
 
 class CorsTest(unittest.TestCase):
     def setUp(self):
-        self.app = create_app({'TESTING': True})
+        with patch.dict(os.environ, {'SESSION_COOKIE_SECURE': ''}):
+            self.app = create_app({'TESTING': True})
         self.client = self.app.test_client()
 
     def test_api_cors_headers_present(self):
@@ -30,6 +31,22 @@ class CorsTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(response.headers.get('Access-Control-Allow-Origin'), ['*', origin])
         self.assertIn('POST', response.headers.get('Access-Control-Allow-Methods', ''))
+
+    def test_default_security_headers_are_present(self):
+        response = self.client.get('/api/health')
+        self.assertEqual(response.headers.get('X-Content-Type-Options'), 'nosniff')
+        self.assertEqual(response.headers.get('X-Frame-Options'), 'SAMEORIGIN')
+        self.assertEqual(response.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin')
+
+    def test_session_cookie_defaults_are_secure(self):
+        self.assertTrue(self.app.config['SESSION_COOKIE_HTTPONLY'])
+        self.assertEqual(self.app.config['SESSION_COOKIE_SAMESITE'], 'Lax')
+        self.assertFalse(self.app.config.get('SESSION_COOKIE_SECURE', False))
+
+    def test_secure_session_cookie_can_be_enabled_by_environment(self):
+        with patch.dict(os.environ, {'SESSION_COOKIE_SECURE': 'true'}):
+            secure_app = create_app({'TESTING': True})
+        self.assertTrue(secure_app.config['SESSION_COOKIE_SECURE'])
 
     def test_non_api_route_cors_not_allowed(self):
         """测试非 /api/* 页面（如首页）不开放全站跨域头"""

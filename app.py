@@ -55,6 +55,10 @@ def create_app(config=None):
     app.config['PROXY_FETCH_PER_SECOND'] = (os.getenv('PROXY_FETCH_PER_SECOND') or '').strip()
     app.config['MAX_CONTENT_LENGTH'] = 32 * 1024
     app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+    if os.getenv('SESSION_COOKIE_SECURE', '').strip().lower() in {'1', 'true', 'yes', 'on'}:
+        app.config['SESSION_COOKIE_SECURE'] = True
     app.config['JSON_SORT_KEYS'] = False
     app.config['TRUST_PROXY_HEADERS'] = os.getenv(
         'TRUST_PROXY_HEADERS', ''
@@ -99,6 +103,13 @@ def create_app(config=None):
         origin.strip() for origin in cors_origins_raw.split(',') if origin.strip()
     ]
     CORS(app, resources={r"/api/*": {"origins": cors_origins}})
+
+    @app.after_request
+    def _set_security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        return response
 
     # 注册蓝图
     app.register_blueprint(api_bp, url_prefix='/api')
