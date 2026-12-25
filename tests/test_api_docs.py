@@ -178,3 +178,11 @@ class ApiDocsRenderTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 402)
         data = resp.get_json()
         self.assertEqual(data.get("error_code"), "INSUFFICIENT_CREDITS")
+
+    def test_session_key_prefix_does_not_expand_like_wildcards(self):
+        self.setup_customer()
+        response = self.client.get(
+            "/api/v1/parse?url=https://v.douyin.com/test12345/&key=mp_testkey_%25..."
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json().get("error_code"), "INVALID_API_KEY")
