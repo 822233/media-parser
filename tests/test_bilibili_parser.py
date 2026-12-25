@@ -379,6 +379,7 @@ class BilibiliParserTest(unittest.TestCase):
         nav_call, play_call = parser.session.get.call_args_list
         self.assertEqual(nav_call.args[0], parser.API_NAV)
         self.assertEqual(play_call.args[0], parser.API_WBI_PLAYURL)
+        self.assertNotIn("Cookie", nav_call.kwargs["headers"])
         params = play_call.kwargs["params"]
         self.assertEqual(params["bvid"], "BV1asTR6FEWu")
         self.assertEqual(params["cid"], "1001")
