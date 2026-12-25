@@ -3,9 +3,100 @@ from unittest.mock import MagicMock, patch
 
 from src.parsers.x_parser import XParser, _is_proxy_transport_error
 from utils.web_fetcher import UrlParser
+from src.utils.x_public_api import fetch_fx_twitter
 
 
 class XParserTest(unittest.TestCase):
+    def setUp(self):
+        # 原有 yt-dlp 行为测试不访问外网；公开接口由独立 Mock 测试覆盖。
+        patcher = patch.object(XParser, "_fetch_public_data", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_fx_twitter_selects_requested_media_and_all_quality_levels(self):
+        session = MagicMock()
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "code": 200,
+            "tweet": {
+                "id": "1234567890",
+                "text": "公开帖子正文",
+                "author": {
+                    "name": "测试作者",
+                    "screen_name": "tester",
+                    "id": "42",
+                    "avatar_url": "https://pbs.twimg.com/profile.jpg",
+                },
+                "media": {"all": [
+                    {"type": "video", "thumbnail_url": "https://pbs.twimg.com/first.jpg",
+                     "formats": [{"container": "mp4", "url": "https://video.twimg.com/vid/640x360/first.mp4", "bitrate": 500000}]},
+                    {"type": "video", "thumbnail_url": "https://pbs.twimg.com/second.jpg",
+                     "formats": [
+                         {"container": "mp4", "url": "https://video.twimg.com/vid/640x360/low.mp4", "bitrate": 500000},
+                         {"container": "mp4", "url": "https://video.twimg.com/vid/1920x1080/high.mp4", "bitrate": 5000000},
+                         {"container": "m3u8", "url": "https://video.twimg.com/playlist.m3u8"},
+                     ]},
+                ]},
+            },
+        }
+        session.get.return_value = response
+
+        data = fetch_fx_twitter(
+            session, "https://x.com/tester/status/1234567890/video/2?source=share"
+        )
+
+        self.assertEqual(data["title"], "公开帖子正文")
+        self.assertEqual(data["uploader"], "测试作者")
+        self.assertEqual(data["thumbnail"], "https://pbs.twimg.com/second.jpg")
+        formats = XParser._formats(data)
+        self.assertEqual([item["height"] for item in formats], [1080, 360])
+        self.assertEqual(formats[0]["url"], "https://video.twimg.com/vid/1920x1080/high.mp4")
+        self.assertEqual(session.get.call_args.args[0], "https://api.fxtwitter.com/i/status/1234567890")
+        self.assertNotIn("Cookie", session.get.call_args.kwargs["headers"])
+        response.close.assert_called_once()
+
+    def test_fx_twitter_default_uses_first_video_not_photo(self):
+        session = MagicMock()
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "tweet": {
+                "id": "1234567890",
+                "media": {"all": [
+                    {"type": "photo", "url": "https://pbs.twimg.com/photo.jpg"},
+                    {"type": "video", "formats": [
+                        {"container": "mp4", "url": "https://video.twimg.com/vid/720x1280/portrait.mp4", "bitrate": 900000}
+                    ]},
+                ]},
+            }
+        }
+        session.get.return_value = response
+
+        data = fetch_fx_twitter(session, "https://x.com/tester/status/1234567890")
+
+        self.assertEqual(data["formats"][0]["height"], 1280)
+        self.assertEqual(data["formats"][0]["width"], 720)
+
+    def test_fx_twitter_rejects_non_video_hosts_and_missing_media_position(self):
+        session = MagicMock()
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "tweet": {
+                "id": "1234567890",
+                "media": {"all": [
+                    {"type": "video", "formats": [
+                        {"container": "mp4", "url": "https://evil.example/video.mp4"}
+                    ]}
+                ]},
+            }
+        }
+        session.get.return_value = response
+
+        self.assertIsNone(fetch_fx_twitter(session, "https://x.com/tester/status/1234567890"))
+        self.assertIsNone(fetch_fx_twitter(session, "https://x.com/tester/status/1234567890/video/2"))
+
     def test_recognizes_x_and_twitter_domains(self):
         self.assertEqual(UrlParser.get_platform("https://x.com/user/status/1234567890"), "X")
         self.assertEqual(UrlParser.get_platform("https://www.twitter.com/user/status/1234567890"), "X")
