@@ -4,6 +4,12 @@ services:
     build: .
     container_name: media-parser-backend
     restart: always
+    # 限制 Docker json-file 日志体积，避免长期运行占满磁盘
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
     ports:
       # 默认仅绑定本机，供 Cloudflare Tunnel / 本机反向代理访问，避免直接暴露服务端口。
       # 如确实需要公网直连，可在 .env 中显式设置 WEB_BIND_ADDRESS=0.0.0.0。

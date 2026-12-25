@@ -144,8 +144,9 @@ class ProxyManager:
     @contextmanager
     def connection(self, write=False):
         # 独立连接，避免与请求积分事务或 Flask 的线程局部连接互相干扰。
-        db = sqlite3.connect(self.database, timeout=1, isolation_level=None)
+        db = sqlite3.connect(self.database, timeout=5, isolation_level=None)
         db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout = 5000")
         try:
             if write:
                 db.execute("BEGIN IMMEDIATE")

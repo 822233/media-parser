@@ -386,7 +386,10 @@
             const iconColor = isError ? 'text-red-500' : isWarning ? 'text-amber-500' : 'text-emerald-500';
             const icon = isError ? iconMarkup('circle-x', `w-4 h-4 shrink-0 ${iconColor}`) : isWarning ? iconMarkup('alert', `w-4 h-4 shrink-0 ${iconColor}`) : iconMarkup('check', `w-4 h-4 shrink-0 ${iconColor}`);
             toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md shadow-lg shadow-slate-900/5 text-xs sm:text-sm font-medium text-slate-800 transition-all duration-300 transform -translate-y-2 opacity-0`;
-            toast.innerHTML = `${icon}<span>${message}</span>`;
+            toast.innerHTML = icon;
+            const textSpan = document.createElement('span');
+            textSpan.textContent = message == null ? '' : String(message);
+            toast.appendChild(textSpan);
             container.appendChild(toast);
             requestAnimationFrame(() => {
                 toast.classList.remove('-translate-y-2', 'opacity-0');

@@ -566,6 +566,24 @@ def reset_password(user_id):
     return redirect(url_for("admin.users"))
 
 
+def _parse_batch_credits_amount(raw_value, mode):
+    """校验批量积分调整参数，防止负数误改为无限积分。"""
+    raw_text = str("" if raw_value is None else raw_value).replace(",", "").strip()
+    try:
+        amount = int(raw_text)
+    except (TypeError, ValueError):
+        return None, "积分数值格式无效"
+    if mode == "set":
+        if amount < -1 or amount > 99999999:
+            return None, "积分设置值须为 -1（无限）或 0 至 99999999 之间的整数"
+        return amount, None
+    if mode in ("add", "deduct"):
+        if amount < 0 or amount > 99999999:
+            return None, "增减积分数量须为非负整数"
+        return amount, None
+    return None, "不支持的积分调整模式"
+
+
 @bp.post("/users/batch")
 @admin_required
 @csrf_protected
@@ -607,11 +625,10 @@ def batch_users():
             flash(f"已批量停用符合筛选条件的全部 {matched_count} 个客户账号", "success")
         elif action == "adjust_credits":
             mode = request.form.get("credits_mode", "add")
-            try:
-                amount_raw = str(request.form.get("credits_amount", 0)).replace(",", "").strip()
-                amount = int(amount_raw)
-            except ValueError:
-                amount = 0
+            amount, error = _parse_batch_credits_amount(request.form.get("credits_amount", 0), mode)
+            if error:
+                flash(error, "error")
+                return redirect(url_for("admin.users"))
 
             if mode == "set":
                 db.execute(f"UPDATE users SET credits=? WHERE id IN ({subquery})", [amount] + users_params)
@@ -670,10 +687,10 @@ def batch_users():
         flash(f"已批量停用选中的 {len(user_ids)} 个客户账号", "success")
     elif action == "adjust_credits":
         mode = request.form.get("credits_mode", "add")
-        try:
-            amount = int(request.form.get("credits_amount", 0))
-        except ValueError:
-            amount = 0
+        amount, error = _parse_batch_credits_amount(request.form.get("credits_amount", 0), mode)
+        if error:
+            flash(error, "error")
+            return redirect(url_for("admin.users"))
 
         if mode == "set":
             db.execute(f"UPDATE users SET credits=? WHERE id IN ({placeholders}) AND role!='admin'", [amount] + user_ids)

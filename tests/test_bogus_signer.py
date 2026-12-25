@@ -5,6 +5,13 @@ from utils.signer.bytedance.bogus_signer import BogusSigner
 
 
 class BogusSignerTest(unittest.TestCase):
+    def setUp(self):
+        # 每个测试隔离单例，避免 mock 上下文泄漏到其他测试。
+        BogusSigner._instance = None
+
+    def tearDown(self):
+        BogusSigner._instance = None
+
     def test_ms_token_generation_length(self):
         with patch("utils.signer.bytedance.bogus_signer.MiniRacer"):
             with patch("builtins.open", unittest.mock.mock_open(read_data="function sign() {}")):
@@ -30,6 +37,18 @@ class BogusSignerTest(unittest.TestCase):
                 abogus = signer.get_abogus("https://www.douyin.com/aweme/v1/web/aweme/detail/?aid=6383", "custom-ua")
                 self.assertEqual(abogus, "mock_signed_value")
                 mock_ctx.call.assert_called_with("generate_a_bogus", "aid=6383", "custom-ua")
+
+    def test_signer_reuses_v8_contexts(self):
+        with patch("utils.signer.bytedance.bogus_signer.MiniRacer") as mini_racer:
+            with patch("builtins.open", unittest.mock.mock_open(read_data="function sign() {}")):
+                first = BogusSigner()
+                second = BogusSigner()
+
+        self.assertIs(first, second)
+        self.assertEqual(mini_racer.call_count, 2)
+
+        first.close()
+        self.assertEqual(mini_racer.return_value.close.call_count, 2)
 
 
 if __name__ == "__main__":

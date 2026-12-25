@@ -63,5 +63,13 @@ class LandingErrorFriendlyTest(unittest.TestCase):
         self.assertIn("建议尝试解析抖音、B站、快手等平台公开作品体验。", html)
 
 
+    def test_toast_renders_message_as_text_not_html(self):
+        from pathlib import Path
+
+        template = Path("templates/landing.html").read_text(encoding="utf-8")
+        self.assertIn("textSpan.textContent = message == null ? '' : String(message);", template)
+        self.assertNotIn("toast.innerHTML = `${icon}<span>${message}</span>`;", template)
+
+
 if __name__ == "__main__":
     unittest.main()
