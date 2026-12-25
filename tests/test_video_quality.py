@@ -30,6 +30,27 @@ class VideoQualitySelectionTest(unittest.TestCase):
         ]
         self.assertEqual(select_best_video_candidate(candidates)["url"], "1080p")
 
+    def test_string_zero_h265_flag_does_not_disable_h264_preference(self):
+        candidates = [
+            {"url": "hevc", "width": 1920, "height": 1080, "bitrate": 4000000, "codec": "hevc", "is_h265": "1"},
+            {"url": "h264", "width": 1920, "height": 1080, "bitrate": 4000000, "codec": "h264", "is_h265": "0"},
+        ]
+        self.assertEqual(select_best_video_candidate(candidates)["url"], "h264")
+
+    def test_width_without_height_is_not_treated_as_resolution(self):
+        candidates = [
+            {"url": "unknown-height", "width": 2160, "bitrate": 9000000},
+            {"url": "known-1080p", "quality": "1080p", "bitrate": 1000000},
+        ]
+        self.assertEqual(select_best_video_candidate(candidates)["url"], "known-1080p")
+
+    def test_resolution_field_is_supported(self):
+        candidates = [
+            {"url": "720p", "resolution": "720p", "bitrate": 9000000},
+            {"url": "1440p", "resolution": "1440p", "bitrate": 1000000},
+        ]
+        self.assertEqual(select_best_video_candidate(candidates)["url"], "1440p")
+
     def test_invalid_candidates_are_ignored(self):
         self.assertIsNone(select_best_video_candidate([None, {}, {"url": ""}]))
 
