@@ -1104,12 +1104,12 @@ class DouyinParserTest(unittest.TestCase):
         self.assertEqual(images[1], "https://p3.douyinpic.com/static.jpg")
 
     def test_video_download_addr_original_endpoint_and_multi_metric_selection(self):
-        """测试无 bit_rate 时从 download_addr 提取原画端点，以及多分辨率综合仲裁"""
+        """测试无 bit_rate 时从 play_addr URI 提取原片端点，以及多分辨率综合仲裁"""
         data_orig = {
             "aweme_detail": {
                 "desc": "原画端点测试",
                 "video": {
-                    "download_addr": {
+                    "play_addr": {
                         "uri": "v0300fg10000xyz7890"
                     }
                 }
@@ -1149,7 +1149,7 @@ class DouyinParserTest(unittest.TestCase):
         # 应当优选 1080p 分辨率流（像素数 1920*1080 > 1280*720）
         self.assertEqual(parser_stream.get_real_video_url(), "http://cdn.douyin.com/1080p.mp4")
 
-    def test_download_addr_original_endpoint_precedes_regular_bitrate_streams(self):
+    def test_clean_bitrate_stream_precedes_download_addr_original_endpoint(self):
         data = {
             "aweme_detail": {
                 "video": {
@@ -1168,9 +1168,45 @@ class DouyinParserTest(unittest.TestCase):
         }
         parser = self.make_parser(data)
         url = parser.get_real_video_url()
-        self.assertIn("v0300originalsource", url)
-        self.assertIn("ratio=default", url)
-        self.assertIn("watermark=0", url)
+        self.assertEqual(url, "http://origin.douyin.com/regular_1080.mp4")
+
+    def test_download_addr_url_is_only_a_last_resort(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-download.mp4"]
+                    },
+                    "bit_rate": [
+                        {
+                            "bit_rate": 4000000,
+                            "is_h265": 0,
+                            "width": 1920,
+                            "height": 1080,
+                            "play_addr": {
+                                "url_list": ["https://cdn.example/clean-1080.mp4"]
+                            },
+                        }
+                    ],
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/clean-1080.mp4")
+
+        fallback = self.make_parser({
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-fallback.mp4"]
+                    }
+                }
+            }
+        })
+        self.assertEqual(
+            fallback.get_real_video_url(),
+            "https://cdn.example/watermarked-fallback.mp4",
+        )
 
     def test_uifid_extracted_and_header_injected(self):
         """测试从 Cookie、纯 hash 或独立环境变量中自动提取 UIFID 并注入到 uifid 请求头"""
