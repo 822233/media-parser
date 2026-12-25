@@ -315,7 +315,10 @@ class BilibiliParser(BaseParser):
         return play_info
 
     def _get_wbi_key(self):
-        """按 yt-dlp 已验证的 WBI 算法获取并缓存签名密钥。"""
+        """按 yt-dlp 的 WBI 实现获取并缓存签名密钥（上游采用 Unlicense）。
+
+        上游参考：yt-dlp/yt-dlp，yt_dlp/extractor/bilibili.py。
+        """
         if self._wbi_key and time.time() < self._wbi_key_expires_at:
             return self._wbi_key
 
