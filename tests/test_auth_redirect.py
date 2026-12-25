@@ -39,6 +39,34 @@ class SafeLocalRedirectTest(unittest.TestCase):
             self.assertEqual(_safe_local_redirect("http://example.test.evil/path", fallback), fallback)
             self.assertEqual(_safe_local_redirect("ftp://example.test/path", fallback), fallback)
 
+    def test_inactive_or_missing_user_invalidates_login_session(self):
+        from unittest.mock import patch
+        from flask import g, session
+        from src.auth import load_logged_in_user
+
+        class Result:
+            def __init__(self, row):
+                self.row = row
+
+            def fetchone(self):
+                return self.row
+
+        class FakeDB:
+            def __init__(self, row):
+                self.row = row
+
+            def execute(self, sql, params):
+                return Result(self.row)
+
+        for row in ({"active": 0}, None):
+            with self.subTest(row=row):
+                with self.app.test_request_context("/"):
+                    session["user_id"] = 123
+                    with patch("src.auth.get_db", return_value=FakeDB(row)):
+                        load_logged_in_user()
+                    self.assertIsNone(g.user)
+                    self.assertNotIn("user_id", session)
+
 
 if __name__ == "__main__":
     unittest.main()
