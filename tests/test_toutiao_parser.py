@@ -153,5 +153,18 @@ class ToutiaoParserTest(unittest.TestCase):
             ])
 
 
+    def test_fallback_play_url_list_selects_highest_definition(self):
+        parser = ToutiaoParser.__new__(ToutiaoParser)
+        parser.data = {
+            "vod_data": {},
+            "toutiao_article_info": {
+                "playUrlList": [
+                    {"definition": "360p", "mainUrl": "https://cdn.example/360.mp4"},
+                    {"definition": "1080p", "mainUrl": "https://cdn.example/1080.mp4"},
+                ]
+            },
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/1080.mp4")
+
 if __name__ == "__main__":
     unittest.main()
