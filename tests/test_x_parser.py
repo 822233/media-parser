@@ -3,15 +3,106 @@ from unittest.mock import MagicMock, patch
 
 from src.parsers.x_parser import XParser, _is_proxy_transport_error
 from utils.web_fetcher import UrlParser
-from src.utils.x_public_api import fetch_fx_twitter
+from src.utils.x_public_api import fetch_fx_twitter, fetch_x_syndication
 
 
 class XParserTest(unittest.TestCase):
     def setUp(self):
         # 原有 yt-dlp 行为测试不访问外网；公开接口由独立 Mock 测试覆盖。
-        patcher = patch.object(XParser, "_fetch_public_data", return_value=None)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for method in ("_fetch_syndication_data", "_fetch_public_data"):
+            patcher = patch.object(XParser, method, return_value=None)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+
+    def test_syndication_selects_requested_media_and_all_mp4_quality_levels(self):
+        session = MagicMock()
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "id_str": "1234567890",
+            "text": "官方接口正文",
+            "user": {"name": "官方测试作者", "screen_name": "tester", "id_str": "42"},
+            "mediaDetails": [
+                {"type": "photo", "media_url_https": "https://pbs.twimg.com/photo.jpg"},
+                {
+                    "type": "video",
+                    "media_url_https": "https://pbs.twimg.com/video-cover.jpg",
+                    "video_info": {"variants": [
+                        {"content_type": "application/x-mpegURL", "url": "https://video.twimg.com/playlist.m3u8"},
+                        {"content_type": "video/mp4", "url": "https://video.twimg.com/vid/640x360/low.mp4", "bitrate": 500000},
+                        {"content_type": "video/mp4", "url": "https://video.twimg.com/vid/1920x1080/high.mp4", "bitrate": 5000000},
+                        {"content_type": "video/mp4", "url": "https://video.twimg.com/vid/3840x2160/4k.mp4", "bitrate": 25000000},
+                    ]},
+                },
+            ],
+        }
+        session.get.return_value = response
+
+        data = fetch_x_syndication(
+            session, "https://x.com/tester/status/1234567890/video/2?source=share"
+        )
+
+        self.assertEqual(data["title"], "官方接口正文")
+        self.assertEqual(data["uploader"], "官方测试作者")
+        self.assertEqual(data["thumbnail"], "https://pbs.twimg.com/video-cover.jpg")
+        self.assertEqual([item["height"] for item in XParser._formats(data)], [2160, 1080, 360])
+        self.assertEqual(XParser._formats(data)[0]["url"], "https://video.twimg.com/vid/3840x2160/4k.mp4")
+        self.assertEqual(session.get.call_args.args[0], "https://cdn.syndication.twimg.com/tweet-result")
+        self.assertEqual(session.get.call_args.kwargs["params"]["id"], "1234567890")
+        self.assertNotIn("Cookie", session.get.call_args.kwargs["headers"])
+        response.close.assert_called_once()
+
+    def test_syndication_default_skips_photo_and_uses_first_video(self):
+        session = MagicMock()
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "id_str": "1234567890",
+            "mediaDetails": [
+                {"type": "photo"},
+                {"type": "video", "video_info": {"variants": [
+                    {"content_type": "video/mp4", "url": "https://video.twimg.com/vid/720x1280/portrait.mp4", "bitrate": 900000}
+                ]}},
+            ],
+        }
+        session.get.return_value = response
+
+        data = fetch_x_syndication(session, "https://x.com/tester/status/1234567890")
+
+        self.assertEqual(data["formats"][0]["height"], 1280)
+        self.assertEqual(data["formats"][0]["width"], 720)
+
+    def test_syndication_rejects_missing_or_non_video_media_position(self):
+        session = MagicMock()
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {
+            "id_str": "1234567890",
+            "mediaDetails": [{"type": "photo"}],
+        }
+        session.get.return_value = response
+
+        self.assertIsNone(fetch_x_syndication(session, "https://x.com/tester/status/1234567890/video/2"))
+        self.assertIsNone(fetch_x_syndication(session, "https://x.com/tester/status/1234567890/video/1"))
+
+    def test_parser_prefers_syndication_before_fxtwitter_and_ytdlp(self):
+        syndication_data = {
+            "title": "官方接口标题",
+            "formats": [{
+                "url": "https://video.twimg.com/vid/1920x1080/syndication.mp4",
+                "ext": "mp4", "vcodec": "h264", "acodec": "aac",
+                "height": 1080, "width": 1920, "tbr": 5000,
+            }],
+        }
+        with patch.object(XParser, "_fetch_syndication_data", return_value=syndication_data):
+            with patch.object(XParser, "_fetch_public_data") as fx_api:
+                with patch("yt_dlp.YoutubeDL") as youtube_dl:
+                    parser = XParser("https://x.com/tester/status/1234567890")
+        self.assertEqual(parser.get_title_content(), "官方接口标题")
+        self.assertIn("syndication.mp4", parser.get_real_video_url())
+        fx_api.assert_not_called()
+        youtube_dl.assert_not_called()
 
     def test_fx_twitter_selects_requested_media_and_all_quality_levels(self):
         session = MagicMock()
