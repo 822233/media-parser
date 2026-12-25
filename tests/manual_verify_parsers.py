@@ -122,6 +122,8 @@ def collect_quality_report(parser, platform):
             )
     elif platform == "小红书":
         video_info = (getattr(parser, "note_data", {}) or {}).get("video") or {}
+        if not isinstance(video_info, dict):
+            return None
         consumer = video_info.get("consumer") or {}
         origin_key = (
             consumer.get("originVideoKey") or consumer.get("origin_video_key")
@@ -163,6 +165,8 @@ def collect_quality_report(parser, platform):
             candidates.extend(parser._collect_manifest_candidates(photo.get("manifest") or {}))
         elif page_type == "VIDEO":
             client = getattr(parser, "client", {}) or {}
+            if not isinstance(client, dict):
+                client = {}
             for key, representation in client.items():
                 if not str(key).startswith("VisionVideoSetRepresentation:") or not isinstance(representation, dict):
                     continue
@@ -180,7 +184,11 @@ def collect_quality_report(parser, platform):
     elif platform == "微博":
         post_data = getattr(parser, "post_data", {}) or {}
         page_info = post_data.get("page_info") or {}
+        if not isinstance(page_info, dict):
+            page_info = {}
         media_info = page_info.get("media_info") or {}
+        if not isinstance(media_info, dict):
+            media_info = {}
         for field in ("mp4_hd_url", "stream_url_hd"):
             url = media_info.get(field)
             if url:
@@ -197,6 +205,8 @@ def collect_quality_report(parser, platform):
     elif platform == "AcFun":
         post_data = getattr(parser, "post_data", {}) or {}
         current = post_data.get("currentVideoInfo") or {}
+        if not isinstance(current, dict):
+            current = {}
         raw = current.get("ksPlayJson")
         if isinstance(raw, str):
             try:
