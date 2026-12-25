@@ -1061,6 +1061,14 @@ class DouyinParser(BaseParser):
             fallback_candidates = []
             for fallback_key in ('play_addr_h264', 'play_addr', 'play_addr_265'):
                 fallback_play_addr = video.get(fallback_key)
+                if (
+                    fallback_key == 'play_addr'
+                    and isinstance(fallback_play_addr, dict)
+                    and not (fallback_play_addr.get('url_list') or fallback_play_addr.get('download_url_list'))
+                    and fallback_play_addr.get('uri')
+                ):
+                    # 只有 URI 时优先留给后面的 ratio=default 原片端点处理。
+                    continue
                 url = self._extract_best_url_from_play_addr(fallback_play_addr)
                 if not url:
                     continue
