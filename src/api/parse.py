@@ -48,10 +48,11 @@ def parse():
             client_ip = get_client_ip()
             if not consume_rate_limit(f"demo_ip:{client_ip}", 5, window_seconds=60):
                 return make_response(429, '体验解析过于频繁，请 1 分钟后再试', None, False, 'RATE_LIMITED'), 429
-        return _execute_parse(data.get('text') or data.get('url'), None)
+        return _execute_parse(data.get('text') or data.get('url'), None, include_streams=_flag_enabled(data.get('include_streams')))
 
     # API_ONLY 模式：完全无限制，支持 GET/POST (JSON/Form/Query)
     text = None
+    include_streams = _flag_enabled(request.args.get('include_streams'))
     if request.method == 'GET':
         text = request.args.get('url') or request.args.get('text')
     elif request.is_json:
@@ -61,14 +62,16 @@ def parse():
         if data.get('website'):
             return make_response(400, '非法请求', None, False, 'INVALID_REQUEST'), 400
         text = data.get('url') or data.get('text')
+        include_streams = _flag_enabled(data.get('include_streams')) or include_streams
     elif request.form:
         if request.form.get('website'):
             return make_response(400, '非法请求', None, False, 'INVALID_REQUEST'), 400
         text = request.form.get('url') or request.form.get('text')
+        include_streams = _flag_enabled(request.form.get('include_streams')) or include_streams
     else:
         text = request.args.get('url') or request.args.get('text')
 
-    return _execute_parse(text, None)
+    return _execute_parse(text, None, include_streams=include_streams)
 
 
 @bp.route('/v1/parse', methods=['GET', 'POST'])
@@ -85,6 +88,7 @@ def simple_parse():
             return make_response(status, message, None, False, code), status
 
     text = None
+    include_streams = _flag_enabled(request.args.get('include_streams'))
     if request.method == 'GET':
         text = request.args.get('url') or request.args.get('text')
     else:
@@ -92,15 +96,23 @@ def simple_parse():
             data = request.get_json(silent=True)
             if isinstance(data, dict):
                 text = data.get('url') or data.get('text')
+                include_streams = _flag_enabled(data.get('include_streams')) or include_streams
         elif request.form:
             text = request.form.get('url') or request.form.get('text')
+            include_streams = _flag_enabled(request.form.get('include_streams')) or include_streams
         if not text:
             text = request.args.get('url') or request.args.get('text')
 
-    return _execute_parse(text, access)
+    return _execute_parse(text, access, include_streams=include_streams)
 
 
-def _execute_parse(text, access):
+def _flag_enabled(value):
+    if value is True:
+        return True
+    return isinstance(value, str) and value.strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
+def _execute_parse(text, access, include_streams=False):
     started = time.monotonic()
     platform = None
     response = None
@@ -139,7 +151,7 @@ def _execute_parse(text, access):
 
         platform = UrlParser.get_platform(share_url)
         redirect_url, platform, parser, content_data = _resolve_and_fetch(
-            share_url, before_parse, started + 90,
+            share_url, before_parse, started + 90, include_streams=include_streams,
         )
 
         if (
@@ -147,6 +159,8 @@ def _execute_parse(text, access):
             and not content_data['video_list']
             and not content_data['image_list']
             and not content_data.get('audio_url')
+            and not content_data.get('video_streams')
+            and not content_data.get('audio_streams')
         ):
             terminal_detail = _terminal_detail(parser)
             if isinstance(terminal_detail, dict):
@@ -228,6 +242,10 @@ def _execute_parse(text, access):
         }
         if len(processed_video_list) > 1:
             data_dict['video_list'] = processed_video_list
+        if content_data.get('video_streams'):
+            data_dict['video_streams'] = _normalize_streams(content_data['video_streams'])
+        if content_data.get('audio_streams'):
+            data_dict['audio_streams'] = _normalize_streams(content_data['audio_streams'])
         if content_data.get('subtitles'):
             data_dict['subtitles'] = content_data['subtitles']
         if content_data.get('is_preview') is True:
@@ -297,7 +315,7 @@ def _cookie_code(platform):
 
 
 def _result_kind(parser, data, platform):
-    if any(data.get(key) for key in ('video_url', 'video_list', 'image_list', 'audio_url')):
+    if any(data.get(key) for key in ('video_url', 'video_list', 'image_list', 'audio_url', 'video_streams', 'audio_streams')):
         return 'success'
     detail = _terminal_detail(parser)
     if detail:
@@ -315,7 +333,7 @@ def _result_kind(parser, data, platform):
     return 'empty'
 
 
-def _resolve_and_fetch(share_url, before_parse, deadline):
+def _resolve_and_fetch(share_url, before_parse, deadline, include_streams=False):
     """完整重建每次解析；计费与日志由外层请求统一处理。"""
     manager = current_app.extensions['proxy_manager']
     if not current_app.testing:
@@ -380,6 +398,8 @@ def _resolve_and_fetch(share_url, before_parse, deadline):
                         using_proxy = True
                         continue
                     parser = ParserFactory.create_parser(platform, UrlParser.extract_video_address(redirect_url))
+                    if include_streams:
+                        parser.include_streams = True
                     attempt.check()
                     data = _fetch_with_retry(parser, platform)
                     attempt.check()
@@ -431,13 +451,39 @@ def _fetch_with_retry(parser, platform):
             'is_preview': safe_execute(lambda: parser.is_preview, default=False),
             'full_duration': safe_execute(lambda: parser.full_duration),
         }
-        if res['video_url'] or res['video_list'] or res['image_list'] or res['audio_url']:
+        if getattr(parser, 'include_streams', False) is True:
+            res['video_streams'] = safe_execute(getattr(parser, 'get_video_streams', None), default=[])
+            res['audio_streams'] = safe_execute(getattr(parser, 'get_audio_streams', None), default=[])
+        if (res['video_url'] or res['video_list'] or res['image_list'] or res['audio_url']
+                or res.get('video_streams') or res.get('audio_streams')):
             return res
             
         if i < max_attempts - 1:
             logger.debug(f"Attempt {i + 1} failed. Retrying...")
             
     return res
+
+
+def _normalize_streams(streams):
+    """规范 DASH 音视频轨 URL；不合并、不下载，也不改变旧 video_url。"""
+    normalized = []
+    for item in streams or []:
+        if not isinstance(item, dict):
+            continue
+        url = UrlParser.convert_to_https(item.get('url'))
+        if not url:
+            continue
+        stream = dict(item)
+        stream['url'] = url
+        backups = stream.get('backup_urls') or []
+        if isinstance(backups, str):
+            backups = [backups]
+        stream['backup_urls'] = [
+            converted for value in backups
+            if (converted := UrlParser.convert_to_https(value))
+        ]
+        normalized.append(stream)
+    return normalized
 
 
 def safe_execute(func, default=None):
