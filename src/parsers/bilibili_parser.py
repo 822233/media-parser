@@ -1,7 +1,12 @@
 from src.parser_factory import register_parser
+import base64
+import functools
 import hashlib
+import json
+import math
 import random
 import re
+import string
 import time
 from urllib.parse import urlencode
 
@@ -352,6 +357,58 @@ class BilibiliParser(BaseParser):
         self._wbi_key_expires_at = time.time() + 6 * 60 * 60
         return self._wbi_key
 
+    @staticmethod
+    @functools.cache
+    def __screen_dimensions():
+        dimensions, weights = zip(
+            ((1920, 1080), 18),
+            ((1366, 768), 18),
+            ((1536, 864), 17),
+            ((1280, 720), 8),
+            ((2560, 1440), 7),
+            ((1440, 900), 5),
+            ((1600, 900), 5),
+            strict=True,
+        )
+        return random.choices(dimensions, weights=weights)[0]
+
+    @property
+    def _wbi_dm_params(self):
+        """复用 yt-dlp 的 B 站播放请求 dm 参数，降低匿名/登录态请求被降级的概率。"""
+        def get_wh(width, height):
+            rnd = math.floor(114 * random.random())
+            return [
+                2 * width + 2 * height + 3 * rnd,
+                4 * width - height + rnd,
+                rnd,
+            ]
+
+        def get_of(scroll_top, scroll_left=0):
+            rnd = math.floor(514 * random.random())
+            return [
+                3 * scroll_top + 2 * scroll_left + rnd,
+                4 * scroll_top - 4 * scroll_left + 2 * rnd,
+                rnd,
+            ]
+
+        return {
+            "dm_img_list": "[]",
+            "dm_img_str": base64.b64encode(
+                "".join(random.choices(string.printable, k=random.randint(16, 64))).encode()
+            )[:-2].decode(),
+            "dm_cover_img_str": base64.b64encode(
+                "".join(random.choices(string.printable, k=random.randint(32, 128))).encode()
+            )[:-2].decode(),
+            "dm_img_inter": json.dumps(
+                {
+                    "ds": [],
+                    "wh": get_wh(*self.__screen_dimensions()),
+                    "of": get_of(random.randint(0, 100)),
+                },
+                separators=(",", ":"),
+            ),
+        }
+
     def _sign_wbi_params(self, params, headers=None):
         """对 B 站 WBI 请求参数排序、清理并生成 w_rid。"""
         signed = {
@@ -429,6 +486,7 @@ class BilibiliParser(BaseParser):
             "cid": cid,
             "platform": "html5",
             "high_quality": 1,
+            **self._wbi_dm_params,
         }
         play_info = {}
         try:
