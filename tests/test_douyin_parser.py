@@ -1092,7 +1092,7 @@ class DouyinParserTest(unittest.TestCase):
         self.assertEqual(images[1], "https://p3.douyinpic.com/static.jpg")
 
     def test_video_download_addr_original_endpoint_and_multi_metric_selection(self):
-        """测试无 bit_rate 时从 download_addr 提取原画端点，以及多分辨率综合仲裁"""
+        """测试无 bit_rate 时从 play_addr URI 提取原片端点，以及多分辨率综合仲裁"""
         data_orig = {
             "aweme_detail": {
                 "desc": "原画端点测试",
@@ -1137,7 +1137,7 @@ class DouyinParserTest(unittest.TestCase):
         # 应当优选 1080p 分辨率流（像素数 1920*1080 > 1280*720）
         self.assertEqual(parser_stream.get_real_video_url(), "http://cdn.douyin.com/1080p.mp4")
 
-    def test_download_addr_original_endpoint_precedes_lower_bitrate_candidates(self):
+    def test_clean_bitrate_stream_precedes_download_addr_original_endpoint(self):
         data = {
             "aweme_detail": {
                 "video": {
