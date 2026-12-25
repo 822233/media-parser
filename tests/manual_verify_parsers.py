@@ -243,9 +243,18 @@ def main():
     print("📊 验证汇总：" + ", ".join(f"{key}={value}" for key, value in summary.items() if value > 0 or key in ("PASSED", "FAILED")), flush=True)
     
     active_total = summary["PASSED"] + summary["FAILED"] + summary["EXPIRED"] + summary["MISSING"]
+    unverified_total = summary["UNVERIFIED"]
+    assessed_total = active_total + unverified_total
     if active_total > 0:
         pass_rate = (summary["PASSED"] / active_total) * 100
-        print(f"🎯 有效用例通过率：{pass_rate:.1f}% ({summary['PASSED']}/{active_total})", flush=True)
+        print(f"🎯 已验证用例通过率：{pass_rate:.1f}% ({summary['PASSED']}/{active_total})", flush=True)
+    if unverified_total > 0:
+        coverage = (active_total / assessed_total * 100) if assessed_total else 0
+        print(
+            f"⚠️ 验证覆盖率：{coverage:.1f}%（已判定 {active_total}/{assessed_total}，"
+            f"另有 {unverified_total} 条未验证；未验证不计入通过率）",
+            flush=True,
+        )
     if summary.get("SKIPPED", 0) > 0:
         print(f"💡 已跳过失效/下架用例: {summary['SKIPPED']} 条 (传入 --include-expired 可强制测试)", flush=True)
     if summary.get("UNVERIFIED", 0) > 0:
