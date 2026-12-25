@@ -444,10 +444,10 @@ class KuaishouParser(BaseParser):
         best = select_best_video_candidate(candidates)
         return best["url"] if best else self._first_url(values)
 
-    def _select_best_manifest_url(self, manifest):
-        """从快手 Manifest 的所有表示层中选择最高画质流。"""
+    def _collect_manifest_candidates(self, manifest):
+        """收集 Manifest 中全部表示层，不在此处提前丢弃质量元数据。"""
         if not isinstance(manifest, dict):
-            return None
+            return []
         candidates = []
         for adaptation_set in manifest.get("adaptationSet", []):
             if not isinstance(adaptation_set, dict):
@@ -463,20 +463,48 @@ class KuaishouParser(BaseParser):
                 candidate["url"] = self._normalize_url(url)
                 candidate["codec"] = representation.get("videoCodec")
                 candidates.append(candidate)
-        best = select_best_video_candidate(candidates)
+        return candidates
+
+    def _collect_url_candidates(self, values):
+        """把 mainMvUrls/photoUrls 等 URL 字段转换成统一候选。"""
+        if isinstance(values, str):
+            values = [values]
+        elif isinstance(values, dict):
+            values = [values]
+        if not isinstance(values, list):
+            return []
+        candidates = []
+        for item in values:
+            if isinstance(item, str):
+                url = item
+                candidate = {}
+            elif isinstance(item, dict):
+                url = item.get("url") or item.get("mainUrl") or item.get("photoUrl")
+                if not url:
+                    url = self._first_url(item.get("backupUrl") or [])
+                candidate = dict(item)
+            else:
+                continue
+            if not url:
+                continue
+            candidate["url"] = self._normalize_url(url)
+            candidates.append(candidate)
+        return candidates
+
+    def _select_best_manifest_url(self, manifest):
+        best = select_best_video_candidate(self._collect_manifest_candidates(manifest))
         return best.get("url") if best else None
 
     def get_real_video_url(self):
         try:
             if self.page_type == "GRAPHQL":
                 photo = self.structured_data.get("photo", {})
-                video_url = (
-                    self._select_best_url_list(photo.get("mainMvUrls"))
-                    or self._normalize_url(photo.get("photoUrl"))
-                )
-                if video_url:
-                    return video_url
-                return self._select_best_manifest_url(photo.get("manifest", {}))
+                candidates = []
+                candidates.extend(self._collect_url_candidates(photo.get("mainMvUrls")))
+                candidates.extend(self._collect_url_candidates(photo.get("photoUrl")))
+                candidates.extend(self._collect_manifest_candidates(photo.get("manifest", {})))
+                best = select_best_video_candidate(candidates)
+                return best.get("url") if best else None
 
             if self.page_type == "VIDEO":
                 # 先比较 Apollo 客户端缓存中的所有清晰度表示层。
@@ -490,17 +518,13 @@ class KuaishouParser(BaseParser):
 
             payload = self._get_atlas_payload()
             photo = payload.get("photo", {})
-            video_url = (
-                self._first_url(photo.get("mainMvUrls"))
-                or self._first_url(photo.get("photoUrls"))
-            )
-
-            if video_url:
-                return video_url
-
-            manifest_url = self._select_best_manifest_url(photo.get("manifest", {}))
-            if manifest_url:
-                return manifest_url
+            candidates = []
+            candidates.extend(self._collect_url_candidates(photo.get("mainMvUrls")))
+            candidates.extend(self._collect_url_candidates(photo.get("photoUrls")))
+            candidates.extend(self._collect_manifest_candidates(photo.get("manifest", {})))
+            best = select_best_video_candidate(candidates)
+            if best:
+                return best.get("url")
             # 兼容仅返回 m3u8Slice 的旧结构，保留原始顺序作为最后回退。
             for adaptation_set in photo.get("manifest", {}).get("adaptationSet", []):
                 for representation in adaptation_set.get("representation", []):
