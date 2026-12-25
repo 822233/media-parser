@@ -287,6 +287,9 @@ def verify_case(case, include_expired=False):
     try:
         real_url = WebFetcher.fetch_redirect_url(url)
         if not real_url:
+            cookie_key = {"小红书": "xiaohongshu", "视频号": "wechat_channels", "快手": "kuaishou"}.get(platform)
+            if cookie_key and not get_platform_cookie(cookie_key):
+                return "UNVERIFIED", platform, pattern, "短链跳转未成功；当前未配置平台 Cookie，无法区分访问风控与链接失效", url
             return "FAILED", platform, pattern, "无法获取或识别分享链接", url
         detected_platform = UrlParser.get_platform(real_url)
         if detected_platform != platform:
@@ -299,6 +302,11 @@ def verify_case(case, include_expired=False):
             terminal_detail = getattr(parser, "terminal_error", None) or getattr(parser, "_terminal_filter_detail", None)
             if isinstance(terminal_detail, dict):
                 detail_msg = terminal_detail.get("detail_msg") or terminal_detail.get("notice") or "作品已被作者删除或设为私密"
+                cookie_key = {"小红书": "xiaohongshu", "视频号": "wechat_channels", "快手": "kuaishou"}.get(platform)
+                if cookie_key and not get_platform_cookie(cookie_key) and any(
+                    marker in str(detail_msg) for marker in ("安全校验", "Cookie", "登录", "风控")
+                ):
+                    return "UNVERIFIED", platform, pattern, f"平台访问受登录/风控限制，未配置 Cookie：{detail_msg}", url
                 return "EXPIRED", platform, pattern, f"链接已失效: {detail_msg}", url
             api_error = str(getattr(parser, "_last_api_error", "") or "")
             if platform == "抖音" and "403" in api_error and "Uifid Not Found" in api_error:
@@ -308,10 +316,16 @@ def verify_case(case, include_expired=False):
                 ), url
             if getattr(parser, "no_media_in_content", False):
                 return "EXPIRED", platform, pattern, "分享内容仅为纯文本，未包含媒体资源", url
-            if platform == "抖音" and not get_platform_cookie("douyin"):
+            cookie_key = {
+                "抖音": "douyin",
+                "小红书": "xiaohongshu",
+                "视频号": "wechat_channels",
+                "快手": "kuaishou",
+            }.get(platform)
+            if cookie_key and not get_platform_cookie(cookie_key):
                 return (
                     "UNVERIFIED", platform, pattern,
-                    f"缺少字段：{', '.join(missing)}；当前未配置抖音 Cookie，且平台返回设备标识/登录态限制，无法判定链接是否失效",
+                    f"缺少字段：{', '.join(missing)}；当前未配置平台 Cookie，无法判定是登录/设备风控还是链接本身失效",
                     url,
                 )
             return "FAILED", platform, pattern, f"缺少字段：{', '.join(missing)}", url
@@ -325,12 +339,16 @@ def verify_case(case, include_expired=False):
         err_msg = str(exc)
         if "MEDIA_DELETED" in err_msg or "作品权限或已被删除" in err_msg:
             return "EXPIRED", platform, pattern, f"链接已失效: {type(exc).__name__}: {exc}", url
-        if (
-            platform == "抖音"
-            and "Uifid Not Found" in err_msg
-            and not get_platform_cookie("douyin")
+        cookie_key = {
+            "抖音": "douyin",
+            "小红书": "xiaohongshu",
+            "视频号": "wechat_channels",
+            "快手": "kuaishou",
+        }.get(platform)
+        if cookie_key and not get_platform_cookie(cookie_key) and any(
+            marker in err_msg for marker in ("Uifid Not Found", "安全校验", "登录已失效", "403")
         ):
-            return "UNVERIFIED", platform, pattern, "平台要求 UIFID/登录态，当前未配置抖音 Cookie，无法判定链接或选流逻辑是否异常", url
+            return "UNVERIFIED", platform, pattern, "平台返回登录/设备风控限制，当前未配置有效 Cookie，无法判定链接或解析器故障", url
         return "FAILED", platform, pattern, f"{type(exc).__name__}: {exc}", url
 
 
