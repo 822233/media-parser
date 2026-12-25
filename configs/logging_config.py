@@ -28,7 +28,7 @@ def _resolve_log_level(raw_level):
     if name in _VALID_LOG_LEVELS:
         return _VALID_LOG_LEVELS[name]
     if name:
-        sys.stderr.write(f"[Warning] 无效的 LOG_LEVEL={raw_level!r}，已回退为 INFO\\n")
+        sys.stderr.write(f"[Warning] 无效的 LOG_LEVEL={raw_level!r}，已回退为 INFO\n")
     return logging.INFO
 
 
@@ -38,7 +38,7 @@ def _resolve_log_to_file(raw_value):
         return True
     if value in {"0", "false", "no", "off"}:
         return False
-    sys.stderr.write(f"[Warning] 无效的 LOG_TO_FILE={raw_value!r}，已回退为 true\\n")
+    sys.stderr.write(f"[Warning] 无效的 LOG_TO_FILE={raw_value!r}，已回退为 true\n")
     return True
 
 
@@ -55,7 +55,7 @@ if _resolve_log_to_file(os.getenv("LOG_TO_FILE")):
             )
         )
     except (PermissionError, OSError) as error:
-        sys.stderr.write(f"[Warning] 日志文件无写入权限，已降级为仅控制台日志输出: {error}\\n")
+        sys.stderr.write(f"[Warning] 日志文件无写入权限，已降级为仅控制台日志输出: {error}\n")
 
 logging.basicConfig(
     level=_resolve_log_level(os.getenv("LOG_LEVEL")),
