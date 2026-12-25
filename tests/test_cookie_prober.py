@@ -35,6 +35,15 @@ class JudgeMatrixTest(unittest.TestCase):
                 without_result["detail"][key] = 0
                 self.assertEqual(_judge("doubao", with_result, without_result)[0], "healthy")
 
+    def test_bilibili_cookie_gain_via_higher_dash_resolution(self):
+        with_result = _ok_result()
+        without_result = _ok_result()
+        with_result["detail"]["video_height"] = 2160
+        without_result["detail"]["video_height"] = 480
+        status, detail = _judge("bilibili", with_result, without_result)
+        self.assertEqual(status, "healthy")
+        self.assertEqual(detail["signal"], "COOKIE_GAIN")
+
     def test_cookie_gain_via_live_count(self):
         status, detail = _judge("douyin", _ok_result(live_count=2), _ok_result(0))
         self.assertEqual(status, "healthy")
