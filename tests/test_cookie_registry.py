@@ -22,7 +22,7 @@ class CookieRegistryTest(unittest.TestCase):
         """设置页写入的每个 cookie_* 键都必须被注册表覆盖。"""
         settings_keys = {
             "cookie_doubao", "cookie_douyin", "cookie_jimeng", "cookie_kuaishou",
-            "cookie_pinduoduo", "cookie_wechat_channels", "cookie_weibo",
+            "cookie_pinduoduo", "cookie_wechat_channels", "cookie_weibo", "cookie_bilibili",
             "cookie_xiaohongshu", "cookie_yuanbao", "cookie_zhihu",
         }
         covered = {key for entry in COOKIE_REGISTRY.values() for key in entry["db_keys"]}
@@ -58,6 +58,14 @@ class CookieRegistryTest(unittest.TestCase):
     def test_check_fields_empty(self):
         result = check_cookie_fields("douyin", "")
         self.assertEqual(result["status"], "empty")
+
+    def test_bilibili_cookie_registry_exposes_optional_high_quality_capability(self):
+        entry = COOKIE_REGISTRY["bilibili"]
+        self.assertEqual(entry["db_keys"], ["cookie_bilibili"])
+        self.assertEqual(entry["env_keys"], ["BILIBILI_COOKIE", "BILI_COOKIE"])
+        self.assertIn("SESSDATA", entry["optional_fields"])
+        self.assertTrue(any(cap["needs_cookie"] for cap in entry["capabilities"]))
+        self.assertTrue(any(not cap["needs_cookie"] for cap in entry["capabilities"]))
 
     def test_weibo_accepts_sub_field(self):
         result = check_cookie_fields("weibo", "SUB=token123;")
