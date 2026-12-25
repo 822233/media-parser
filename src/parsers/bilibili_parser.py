@@ -314,15 +314,18 @@ class BilibiliParser(BaseParser):
         self._play_info_by_cid[cid] = play_info
         return play_info
 
-    def _get_wbi_key(self):
+    def _get_wbi_key(self, headers=None):
         """按 yt-dlp 的 WBI 实现获取并缓存签名密钥（上游采用 Unlicense）。
 
         上游参考：yt-dlp/yt-dlp，yt_dlp/extractor/bilibili.py。
         """
+
         if self._wbi_key and time.time() < self._wbi_key_expires_at:
             return self._wbi_key
 
-        response = self.session.get(self.API_NAV, headers=self.headers, timeout=10)
+        response = self.session.get(
+            self.API_NAV, headers=headers or self.headers, timeout=10
+        )
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict):
@@ -349,7 +352,7 @@ class BilibiliParser(BaseParser):
         self._wbi_key_expires_at = time.time() + 6 * 60 * 60
         return self._wbi_key
 
-    def _sign_wbi_params(self, params):
+    def _sign_wbi_params(self, params, headers=None):
         """对 B 站 WBI 请求参数排序、清理并生成 w_rid。"""
         signed = {
             key: "".join(
@@ -359,7 +362,7 @@ class BilibiliParser(BaseParser):
         }
         query = urlencode(signed)
         signed["w_rid"] = hashlib.md5(
-            f"{query}{self._get_wbi_key()}".encode("utf-8")
+            f"{query}{self._get_wbi_key(headers=headers)}".encode("utf-8")
         ).hexdigest()
         return signed
 
@@ -431,7 +434,7 @@ class BilibiliParser(BaseParser):
         try:
             response = self.session.get(
                 self.API_WBI_PLAYURL,
-                params=self._sign_wbi_params(params),
+                params=self._sign_wbi_params(params, headers=dash_headers),
                 headers=dash_headers,
                 timeout=10,
             )
