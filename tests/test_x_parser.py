@@ -2,9 +2,15 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from src.parsers.x_parser import XParser
+from utils.web_fetcher import UrlParser
 
 
 class XParserTest(unittest.TestCase):
+    def test_recognizes_x_and_twitter_domains(self):
+        self.assertEqual(UrlParser.get_platform("https://x.com/user/status/1234567890"), "X")
+        self.assertEqual(UrlParser.get_platform("https://www.twitter.com/user/status/1234567890"), "X")
+        self.assertEqual(UrlParser.extract_video_address("https://x.com/user/status/1234567890?s=20"), "https://x.com/user/status/1234567890")
+
     @patch("yt_dlp.YoutubeDL")
     def test_extracts_highest_quality_progressive_mp4(self, youtube_dl):
         downloader = MagicMock()
