@@ -178,7 +178,7 @@ def csrf_protected(view):
     def wrapped(*args, **kwargs):
         if not validate_csrf():
             flash("页面已过期，请重试", "error")
-            return redirect(request.referrer or url_for("web.index"))
+            return redirect(_safe_local_redirect(request.referrer, url_for("web.index")))
         return view(*args, **kwargs)
     return wrapped
 
@@ -501,10 +501,8 @@ def change_password():
         db.commit()
         flash("密码修改成功", "success")
 
-    target = request.referrer
-    if not target:
-        target = url_for("admin.dashboard") if g.user["role"] == "admin" else url_for("portal.dashboard")
-    return redirect(target)
+    fallback = url_for("admin.dashboard") if g.user["role"] == "admin" else url_for("portal.dashboard")
+    return redirect(_safe_local_redirect(request.referrer, fallback))
 
 
 
