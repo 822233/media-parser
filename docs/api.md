@@ -101,6 +101,8 @@ curl -X POST "http://localhost:5000/api/v1/parse" \
 
 DASH 视频轨和音频轨是独立文件，不能单独当作带声音的 MP4 使用；调用方需要自行选择兼容的视频/音频轨并进行封装。服务端不下载、不合并、不转码，也不要求安装 FFmpeg。未传入该参数时不会额外请求 DASH 接口，原有响应和 `video_url` 行为保持不变。
 
+若需要登录态可访问的 DASH 清晰度，可在后台配置 `cookie_bilibili`，或设置环境变量 `BILIBILI_COOKIE`（兼容 `BILI_COOKIE`）。该 Cookie 仅用于请求 B 站官方播放 API，不会发送给其他平台。
+
 请求示例：
 
 ```json
