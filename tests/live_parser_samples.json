@@ -4720,7 +4720,8 @@
         "author"
       ],
       "note": "公开 4K HDR 60FPS 样本，用于验证 DASH 分轨与最高画质候选",
-      "pattern": "公开 4K HDR 60FPS"
+      "pattern": "公开 4K HDR 60FPS",
+      "expected_min_height": 2160
     }
   ]
 }
