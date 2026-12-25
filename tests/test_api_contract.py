@@ -31,6 +31,20 @@ class ApiContractTest(unittest.TestCase):
         self.assertEqual(data["video_streams"][0]["url"], "https://cdn.example/video.m4s")
         self.assertEqual(data["audio_streams"][0]["url"], "https://cdn.example/audio.m4s")
 
+    def test_include_streams_is_ignored_for_other_platforms(self):
+        parser = self.parser()
+        response = self.post_with_parser(
+            parser,
+            redirect_url="https://www.douyin.com/video/123",
+            include_streams=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()["data"]
+        self.assertNotIn("video_streams", data)
+        self.assertNotIn("audio_streams", data)
+        parser.get_video_streams.assert_not_called()
+        parser.get_audio_streams.assert_not_called()
+
     def test_bilibili_dash_streams_are_not_requested_by_default(self):
         parser = self.parser()
         response = self.post_with_parser(
