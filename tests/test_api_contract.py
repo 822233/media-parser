@@ -10,6 +10,40 @@ class ApiContractTest(unittest.TestCase):
         app.testing = True
         self.client = app.test_client()
 
+    def test_bilibili_dash_streams_are_opt_in_and_additive(self):
+        parser = self.parser()
+        parser.get_video_streams.return_value = [
+            {"url": "http://cdn.example/video.m4s", "width": 3840, "height": 2160}
+        ]
+        parser.get_audio_streams.return_value = [
+            {"url": "http://cdn.example/audio.m4s", "audio_type": "standard"}
+        ]
+
+        response = self.post_with_parser(
+            parser,
+            redirect_url="https://www.bilibili.com/video/BV1asTR6FEWu",
+            include_streams=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()["data"]
+        self.assertEqual(data["video_url"], "https://example.com/video.mp4")
+        self.assertEqual(data["video_streams"][0]["url"], "https://cdn.example/video.m4s")
+        self.assertEqual(data["audio_streams"][0]["url"], "https://cdn.example/audio.m4s")
+
+    def test_bilibili_dash_streams_are_not_requested_by_default(self):
+        parser = self.parser()
+        response = self.post_with_parser(
+            parser,
+            redirect_url="https://www.bilibili.com/video/BV1asTR6FEWu",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()["data"]
+        self.assertNotIn("video_streams", data)
+        self.assertNotIn("audio_streams", data)
+        parser.get_video_streams.assert_not_called()
+        parser.get_audio_streams.assert_not_called()
+
     def test_health_check(self):
         response = self.client.get("/api/health")
         self.assertEqual(response.status_code, 200)
@@ -65,10 +99,13 @@ class ApiContractTest(unittest.TestCase):
         parser.get_subtitles.return_value = values["subtitles"]
         return parser
 
-    def post_with_parser(self, parser, redirect_url="https://www.douyin.com/video/123"):
+    def post_with_parser(self, parser, redirect_url="https://www.douyin.com/video/123", include_streams=False):
+        payload = {"text": "https://example.com/share"}
+        if include_streams:
+            payload["include_streams"] = True
         with patch("src.api.parse.WebFetcher.fetch_redirect_url", return_value=redirect_url):
             with patch("src.api.parse.ParserFactory.create_parser", return_value=parser):
-                return self.client.post("/api/parse", json={"text": "https://example.com/share"})
+                return self.client.post("/api/parse", json=payload)
 
     def assert_bad_request(self, response, message, error_code):
         self.assertEqual(response.status_code, 400)
