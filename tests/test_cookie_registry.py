@@ -175,5 +175,26 @@ class _SilentDB:
         pass
 
 
+    def test_auto_inspector_runs_inside_flask_app_context(self):
+        from flask import Flask, has_app_context
+
+        class StopLoop(BaseException):
+            pass
+
+        app = Flask(__name__)
+        observed = []
+
+        def check_context():
+            observed.append(has_app_context())
+            return []
+
+        with patch("src.utils.cookie_registry.time.sleep", side_effect=[None, StopLoop]):
+            with patch("src.utils.cookie_registry.run_auto_check", side_effect=check_context):
+                with self.assertRaises(StopLoop):
+                    cookie_registry._auto_loop(1, app)
+
+        self.assertEqual(observed, [True])
+
+
 if __name__ == "__main__":
     unittest.main()
