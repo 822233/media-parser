@@ -409,6 +409,44 @@ class KuaishouParser(BaseParser):
 
         return "UNKNOWN", {}
 
+    def _select_best_video_representation(self):
+        """比较快手 Apollo 客户端缓存中的全部视频表示层。"""
+        client = getattr(self, "client", {}) or {}
+        if not isinstance(client, dict):
+            return None
+        candidates = []
+        for key, representation in client.items():
+            if not str(key).startswith("VisionVideoSetRepresentation:"):
+                continue
+            if not isinstance(representation, dict):
+                continue
+            url = representation.get("url")
+            if not url:
+                continue
+            candidate = dict(representation)
+            candidate["url"] = self._normalize_url(url)
+            # 某些 Apollo 页面仅把清晰度编码放在缓存键中。
+            if not candidate.get("rank"):
+                suffix = str(key).rsplit(":", 1)[-1]
+                if suffix.isdigit():
+                    candidate["rank"] = int(suffix)
+            candidates.append(candidate)
+        best = select_best_video_candidate(candidates)
+        return best.get("url") if best else None
+
+    def _select_best_url_list(self, values):
+        """列表项含清晰度元数据时排序；没有元数据时保持平台原始顺序。"""
+        if not isinstance(values, list):
+            return self._first_url(values)
+        candidates = []
+        for item in values:
+            if isinstance(item, dict) and item.get("url"):
+                candidate = dict(item)
+                candidate["url"] = self._normalize_url(item["url"])
+                candidates.append(candidate)
+        best = select_best_video_candidate(candidates)
+        return best["url"] if best else self._first_url(values)
+
     def _select_best_manifest_url(self, manifest):
         """从快手 Manifest 的所有表示层中选择最高画质流。"""
         if not isinstance(manifest, dict):
@@ -436,7 +474,7 @@ class KuaishouParser(BaseParser):
             if self.page_type == "GRAPHQL":
                 photo = self.structured_data.get("photo", {})
                 video_url = (
-                    self._first_url(photo.get("mainMvUrls"))
+                    self._select_best_url_list(photo.get("mainMvUrls"))
                     or self._normalize_url(photo.get("photoUrl"))
                 )
                 if video_url:
@@ -444,14 +482,14 @@ class KuaishouParser(BaseParser):
                 return self._select_best_manifest_url(photo.get("manifest", {}))
 
             if self.page_type == "VIDEO":
-                # 优先从标准表示层获取
-                video_url = self.client.get('VisionVideoSetRepresentation:1', {}).get('url')
-                # 兜底：直接从 Photo 对象获取
+                # 先比较 Apollo 客户端缓存中的所有清晰度表示层。
+                video_url = self._select_best_video_representation()
+                # 兜底：直接从 Photo 对象获取。
                 if not video_url:
                     photo_key = f"VisionVideoDetailPhoto:{self.video_id}"
-                    video_url = self.client.get(photo_key, {}).get('photoUrl')
-
-                return video_url.replace("\u002F", "/") if video_url else None
+                    photo = self.client.get(photo_key, {})
+                    video_url = self._normalize_url(photo.get('photoUrl')) if isinstance(photo, dict) else None
+                return video_url
 
             payload = self._get_atlas_payload()
             photo = payload.get("photo", {})
