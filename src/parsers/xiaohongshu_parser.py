@@ -5,6 +5,7 @@ from src.parsers.base_parser import BaseParser
 from configs.logging_config import get_logger
 from configs.general_constants import USER_AGENT_PC, USER_AGENT_M
 from src.utils.cookie_manager import get_platform_cookie
+from src.utils.video_quality import select_best_video_candidate
 import requests
 
 logger = get_logger(__name__)
@@ -228,7 +229,7 @@ class XiaohongshuParser(BaseParser):
                 except Exception as e:
                     logger.debug(f"解析 mediaV2 失败: {e}")
 
-            # 3. 检查 h264/h265/av1 中的 stream，优先使用无水印流（如 streamType 258 或 301，或 streamDesc X264_MP4）
+            # 3. 汇总 H.264 / H.265 / AV1 的无水印流，按真实画质排序。
             stream = video_info.get('media', {}).get('stream', {}) or video_info.get('stream', {})
             unwatermarked_candidates = []
             fallback_candidates = []
@@ -246,18 +247,29 @@ class XiaohongshuParser(BaseParser):
                     clean_url = self._ensure_https(master_url)
                     stream_type = item.get('streamType')
                     stream_desc = item.get('streamDesc', '')
+                    candidate = {
+                        'url': clean_url,
+                        'width': item.get('width'),
+                        'height': item.get('height'),
+                        'fps': item.get('fps'),
+                        'bitrate': item.get('videoBitrate') or item.get('avgBitrate'),
+                        'filesize': item.get('size'),
+                        'codec': codec,
+                    }
 
                     if stream_type in (258, 301) or "X264_MP4" in stream_desc:
-                        unwatermarked_candidates.append(clean_url)
+                        unwatermarked_candidates.append(candidate)
                     elif stream_type not in (259, 309):
-                        unwatermarked_candidates.append(clean_url)
+                        unwatermarked_candidates.append(candidate)
                     else:
-                        fallback_candidates.append(clean_url)
+                        fallback_candidates.append(candidate)
 
-            if unwatermarked_candidates:
-                return unwatermarked_candidates[0]
-            if fallback_candidates:
-                return fallback_candidates[0]
+            best_candidate = select_best_video_candidate(unwatermarked_candidates)
+            if best_candidate:
+                return best_candidate['url']
+            fallback_candidate = select_best_video_candidate(fallback_candidates)
+            if fallback_candidate:
+                return fallback_candidate['url']
             return None
         except Exception as e:
             logger.error(f"获取小红书视频真实地址异常: {e}")
