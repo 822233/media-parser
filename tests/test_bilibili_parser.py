@@ -303,6 +303,22 @@ class BilibiliParserTest(unittest.TestCase):
         self.assertEqual([item["audio_type"] for item in audios], ["standard", "dolby", "flac"])
         self.assertIsNone(parser.get_audio_url())
 
+    def test_dash_info_uses_optional_bilibili_cookie(self):
+        parser = self.make_parser()
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "code": 0,
+            "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/video.m4s"}]}},
+        }
+        parser.session.get = Mock(return_value=response)
+
+        with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value="SESSDATA=test"):
+            parser._fetch_dash_info(1001)
+
+        self.assertEqual(parser.session.get.call_args.kwargs["headers"]["Cookie"], "SESSDATA=test")
+        self.assertEqual(parser.session.get.call_args.kwargs["headers"]["Referer"], "https://www.bilibili.com/")
+
     def test_dash_info_uses_separate_cached_request(self):
         parser = self.make_parser()
         response = Mock()
