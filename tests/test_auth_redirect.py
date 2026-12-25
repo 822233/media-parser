@@ -68,5 +68,32 @@ class SafeLocalRedirectTest(unittest.TestCase):
                     self.assertNotIn("user_id", session)
 
 
+    def test_api_base_url_ignores_forwarded_headers_without_trust(self):
+        from src.auth import api_base_url
+
+        self.app.config["TRUST_PROXY_HEADERS"] = False
+        with self.app.test_request_context(
+            "/", base_url="http://internal.example:8051",
+            headers={
+                "X-Forwarded-Proto": "https",
+                "X-Forwarded-Host": "attacker.example",
+            },
+        ):
+            self.assertEqual(api_base_url(), "http://internal.example:8051/")
+
+    def test_api_base_url_uses_forwarded_headers_only_when_trusted(self):
+        from src.auth import api_base_url
+
+        self.app.config["TRUST_PROXY_HEADERS"] = True
+        with self.app.test_request_context(
+            "/", base_url="http://internal.example:8051",
+            headers={
+                "X-Forwarded-Proto": "https, http",
+                "X-Forwarded-Host": "public.example, internal.example",
+            },
+        ):
+            self.assertEqual(api_base_url(), "https://public.example/")
+
+
 if __name__ == "__main__":
     unittest.main()
