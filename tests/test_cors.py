@@ -6,7 +6,8 @@ from app import create_app
 
 class CorsTest(unittest.TestCase):
     def setUp(self):
-        self.app = create_app({'TESTING': True})
+        with patch.dict(os.environ, {'SESSION_COOKIE_SECURE': ''}):
+            self.app = create_app({'TESTING': True})
         self.client = self.app.test_client()
 
     def test_api_cors_headers_present(self):
