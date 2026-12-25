@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 from configs.logging_config import get_logger
 from src.parsers.base_parser import BaseParser
+from src.utils.video_quality import select_best_video_candidate
 from src.utils.cookie_manager import get_platform_cookie
 
 
@@ -151,11 +152,29 @@ class WeChatChannelsParser(BaseParser):
         data = result.get("data") or {}
         feed = data.get("feedInfo") or {}
         author = data.get("authorInfo") or {}
-        video_url = (
-            feed.get("videoUrl")
-            or (feed.get("h264VideoInfo") or {}).get("videoUrl")
-            or (feed.get("h265VideoInfo") or {}).get("videoUrl")
-        )
+        # 将通用地址、H.264、H.265 候选统一比较，避免固定 H.264 优先导致 4K HEVC 被忽略。
+        candidates = []
+        generic_url = feed.get("videoUrl")
+        if generic_url:
+            candidates.append({"url": generic_url, "quality": "hd", "codec": "unknown"})
+        for codec, field in (("h264", "h264VideoInfo"), ("h265", "h265VideoInfo")):
+            info = feed.get(field) or {}
+            if not isinstance(info, dict) or not info.get("videoUrl"):
+                continue
+            candidate = dict(info)
+            candidate["url"] = info["videoUrl"]
+            candidate["codec"] = codec
+            candidate["bitrate"] = (
+                info.get("bitrate") or info.get("bitRate")
+                or info.get("videoBitrate") or info.get("bandwidth")
+            )
+            candidate["quality"] = (
+                info.get("definition") or info.get("quality")
+                or info.get("qualityLabel")
+            )
+            candidates.append(candidate)
+        best = select_best_video_candidate(candidates)
+        video_url = best.get("url") if best else None
         pic_info = feed.get("picInfo") or []
         image_list = [
             item["url"]
