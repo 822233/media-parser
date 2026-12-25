@@ -34,7 +34,8 @@ class XParserTest(unittest.TestCase):
                     {"type": "video", "thumbnail_url": "https://pbs.twimg.com/second.jpg",
                      "formats": [
                          {"container": "mp4", "url": "https://video.twimg.com/vid/640x360/low.mp4", "bitrate": 500000},
-                         {"container": "mp4", "url": "https://video.twimg.com/vid/1920x1080/high.mp4", "bitrate": 5000000},
+                         {"container": "mp4", "url": "https://video.twimg.com/vid/1920x1080/medium.mp4", "bitrate": 5000000},
+                         {"container": "mp4", "url": "https://video.twimg.com/vid/3840x2160/4k.mp4", "bitrate": 25000000},
                          {"container": "m3u8", "url": "https://video.twimg.com/playlist.m3u8"},
                      ]},
                 ]},
@@ -50,8 +51,8 @@ class XParserTest(unittest.TestCase):
         self.assertEqual(data["uploader"], "测试作者")
         self.assertEqual(data["thumbnail"], "https://pbs.twimg.com/second.jpg")
         formats = XParser._formats(data)
-        self.assertEqual([item["height"] for item in formats], [1080, 360])
-        self.assertEqual(formats[0]["url"], "https://video.twimg.com/vid/1920x1080/high.mp4")
+        self.assertEqual([item["height"] for item in formats], [2160, 1080, 360])
+        self.assertEqual(formats[0]["url"], "https://video.twimg.com/vid/3840x2160/4k.mp4")
         self.assertEqual(session.get.call_args.args[0], "https://api.fxtwitter.com/i/status/1234567890")
         self.assertNotIn("Cookie", session.get.call_args.kwargs["headers"])
         response.close.assert_called_once()
@@ -87,7 +88,8 @@ class XParserTest(unittest.TestCase):
                 "id": "1234567890",
                 "media": {"all": [
                     {"type": "video", "formats": [
-                        {"container": "mp4", "url": "https://evil.example/video.mp4"}
+                        {"container": "mp4", "url": "https://evil.example/video.mp4"},
+                        {"container": "mp4", "url": "https://video.twimg.com:444/video.mp4"}
                     ]}
                 ]},
             }
