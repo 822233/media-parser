@@ -165,16 +165,6 @@ class CookieRegistryTest(unittest.TestCase):
         self.assertTrue(any("SUB" in f for f in findings))
 
 
-class _SilentDB:
-    """吞掉 record_probe 写入的假 DB。"""
-
-    def execute(self, sql, params=None):
-        return self
-
-    def commit(self):
-        pass
-
-
     def test_auto_inspector_runs_inside_flask_app_context(self):
         from flask import Flask, has_app_context
 
@@ -194,6 +184,15 @@ class _SilentDB:
                     cookie_registry._auto_loop(1, app)
 
         self.assertEqual(observed, [True])
+
+class _SilentDB:
+    """吞掉 record_probe 写入的假 DB。"""
+
+    def execute(self, sql, params=None):
+        return self
+
+    def commit(self):
+        pass
 
 
 if __name__ == "__main__":
