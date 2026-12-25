@@ -997,19 +997,7 @@ class DouyinParser(BaseParser):
             if (images or media_type == 2) and not bit_rate_list:
                 return None
 
-            # 优先请求平台提供的 download_addr 原画端点，避免普通 bit_rate 流先返回而错过更高画质。
-            download_addr = video.get('download_addr')
-            if isinstance(download_addr, dict):
-                dl_uri = download_addr.get('uri')
-                if dl_uri and isinstance(dl_uri, str) and not dl_uri.startswith('http') and 'mp3' not in dl_uri.lower():
-                    original_url = self._build_play_endpoint_url(dl_uri, ratio='default')
-                    if original_url:
-                        return original_url
-                dl_urls = download_addr.get('url_list') or []
-                if isinstance(dl_urls, list):
-                    for d_u in dl_urls:
-                        if isinstance(d_u, str) and d_u.strip():
-                            return d_u.strip()
+            # download_addr 可能包含烧录水印的低清下载流，不能抢在无水印播放流之前返回。
 
             # 2. 尝试从 bit_rate 列表中选择最佳流（优先 H.264，按 分辨率 > 码率 > 大小 > 质量类型 综合仲裁）
             valid_streams = []
@@ -1090,6 +1078,29 @@ class DouyinParser(BaseParser):
             best_fallback = select_best_video_candidate(fallback_candidates)
             if best_fallback:
                 return best_fallback['url']
+
+            # 无转码直链时，才尝试 play_addr.uri 的上传原片端点。
+            # 原片节点可能返回 MOV 或因 CDN Referer 限制而 403，因此不覆盖已知可用的清晰度流。
+            play_addr = video.get('play_addr')
+            play_uri = play_addr.get('uri') if isinstance(play_addr, dict) else None
+            if (
+                isinstance(play_uri, str)
+                and play_uri.strip()
+                and not play_uri.strip().lower().startswith('http')
+                and 'mp3' not in play_uri.lower()
+            ):
+                original_url = self._build_play_endpoint_url(play_uri.strip(), ratio='default')
+                if original_url:
+                    return original_url
+
+            # 最后才保留 download_addr 兼容回退；该地址可能带水印，正常情况下不应优先选中。
+            download_addr = video.get('download_addr')
+            if isinstance(download_addr, dict):
+                download_urls = download_addr.get('url_list') or download_addr.get('download_url_list') or []
+                if isinstance(download_urls, list):
+                    for item in download_urls:
+                        if isinstance(item, str) and item.strip():
+                            return item.strip()
 
             return None
         except Exception as e:
