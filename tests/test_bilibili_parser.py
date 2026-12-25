@@ -326,7 +326,9 @@ class BilibiliParserTest(unittest.TestCase):
         with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value="SESSDATA=test"):
             parser._fetch_dash_info(1001)
 
-        play_call = parser.session.get.call_args_list[-1]
+        nav_call, play_call = parser.session.get.call_args_list
+        self.assertEqual(nav_call.args[0], parser.API_NAV)
+        self.assertEqual(nav_call.kwargs["headers"]["Cookie"], "SESSDATA=test")
         self.assertEqual(play_call.kwargs["headers"]["Cookie"], "SESSDATA=test")
         self.assertEqual(play_call.kwargs["headers"]["Referer"], "https://www.bilibili.com/")
 
