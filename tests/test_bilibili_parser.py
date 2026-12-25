@@ -319,37 +319,56 @@ class BilibiliParserTest(unittest.TestCase):
         self.assertEqual(parser.session.get.call_args.kwargs["headers"]["Cookie"], "SESSDATA=test")
         self.assertEqual(parser.session.get.call_args.kwargs["headers"]["Referer"], "https://www.bilibili.com/")
 
-    def test_dash_info_uses_separate_cached_request(self):
+    def test_dash_info_uses_wbi_signed_request_and_cache(self):
         parser = self.make_parser()
-        response = Mock()
-        response.raise_for_status = Mock()
-        response.json.return_value = {
+        nav_response = Mock()
+        nav_response.raise_for_status = Mock()
+        filename = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"
+        nav_response.json.return_value = {
+            "code": 0,
+            "data": {
+                "wbi_img": {
+                    "img_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+                    "sub_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
+                }
+            },
+        }
+        play_response = Mock()
+        play_response.raise_for_status = Mock()
+        play_response.json.return_value = {
             "code": 0,
             "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/video.m4s"}]}},
         }
-        parser.session.get = Mock(return_value=response)
+        parser.session.get = Mock(side_effect=[nav_response, play_response])
 
-        first = parser._fetch_dash_info(1001)
-        second = parser._fetch_dash_info(1001)
+        with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value=""):
+            first = parser._fetch_dash_info(1001)
+            second = parser._fetch_dash_info(1001)
 
         self.assertEqual(first, second)
-        parser.session.get.assert_called_once_with(
-            parser.API_PLAYURL,
-            params={
-                "otype": "json",
-                "fnver": 0,
-                "fnval": 4048,
-                "player": 3,
-                "qn": 80,
-                "bvid": "BV1asTR6FEWu",
-                "cid": 1001,
-                "platform": "html5",
-                "high_quality": 1,
-                "fourk": 1,
-            },
-            headers=parser.headers,
-            timeout=10,
-        )
+        self.assertEqual(parser.session.get.call_count, 2)
+        nav_call, play_call = parser.session.get.call_args_list
+        self.assertEqual(nav_call.args[0], parser.API_NAV)
+        self.assertEqual(play_call.args[0], parser.API_WBI_PLAYURL)
+        params = play_call.kwargs["params"]
+        self.assertEqual(params["bvid"], "BV1asTR6FEWu")
+        self.assertEqual(params["cid"], 1001)
+        self.assertEqual(params["fnval"], 4048)
+        self.assertEqual(params["fourk"], 1)
+        self.assertRegex(params["w_rid"], r"^[0-9a-f]{32}$")
+        self.assertIn("wts", params)
+        self.assertEqual(play_call.kwargs["timeout"], 10)
+
+    def test_wbi_signing_uses_sorted_cleaned_parameters(self):
+        parser = self.make_parser()
+        parser._wbi_key = "test-mixin-key"
+        parser._wbi_key_expires_at = 9999999999
+        with patch("src.parsers.bilibili_parser.time.time", return_value=1700000000):
+            signed = parser._sign_wbi_params({"z": "a!b", "a": "value(1)"})
+        self.assertEqual(signed["wts"], 1700000000)
+        self.assertEqual(signed["a"], "value1")
+        self.assertEqual(signed["z"], "ab")
+        self.assertRegex(signed["w_rid"], r"^[0-9a-f]{32}$")
 
 
 if __name__ == "__main__":
