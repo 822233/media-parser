@@ -1,6 +1,9 @@
 from src.parser_factory import register_parser
+import hashlib
 import random
 import re
+import time
+from urllib.parse import urlencode
 
 import requests
 
@@ -19,6 +22,14 @@ class BilibiliParser(BaseParser):
 
     API_VIEW = "https://api.bilibili.com/x/web-interface/view"
     API_PLAYURL = "https://api.bilibili.com/x/player/playurl"
+    API_WBI_PLAYURL = "https://api.bilibili.com/x/player/wbi/playurl"
+    API_NAV = "https://api.bilibili.com/x/web-interface/nav"
+    WBI_MIXIN_KEY_ENC_TAB = (
+        46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43,
+        5, 49, 33, 9, 42, 19, 29, 28, 14, 39, 12, 38, 41, 13, 37, 48, 7, 16,
+        24, 55, 40, 61, 26, 17, 0, 1, 60, 51, 30, 4, 22, 25, 54, 21, 56, 59,
+        6, 63, 57, 62, 11, 36, 20, 34, 44, 52,
+    )
     API_PGC_PLAYURL = "https://api.bilibili.com/pgc/player/web/playurl"
     API_DYNAMIC_DETAIL = "https://api.bilibili.com/x/polymer/web-dynamic/v1/detail"
     API_SEASON_VIEW = "https://api.bilibili.com/pgc/view/web/season"
@@ -65,6 +76,8 @@ class BilibiliParser(BaseParser):
         self.video_info = self._fetch_video_info() if (self.bvid or self.aid) else {}
         self._play_info_by_cid = {}
         self._dash_info_by_cid = {}
+        self._wbi_key = None
+        self._wbi_key_expires_at = 0
 
     @staticmethod
     def _extract_bvid(url):
@@ -301,6 +314,46 @@ class BilibiliParser(BaseParser):
         self._play_info_by_cid[cid] = play_info
         return play_info
 
+    def _get_wbi_key(self):
+        """按 yt-dlp 已验证的 WBI 算法获取并缓存签名密钥。"""
+        if self._wbi_key and time.time() < self._wbi_key_expires_at:
+            return self._wbi_key
+
+        response = self.session.get(self.API_NAV, headers=self.headers, timeout=10)
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict) or payload.get("code") != 0:
+            raise ValueError("B站 WBI 导航接口返回无效数据")
+        wbi_img = (payload.get("data") or {}).get("wbi_img") or {}
+        filenames = []
+        for key in ("img_url", "sub_url"):
+            value = wbi_img.get(key)
+            if not isinstance(value, str) or not value:
+                raise ValueError("B站 WBI 密钥字段缺失")
+            filenames.append(value.rsplit("/", 1)[-1].split(".", 1)[0])
+        source = "".join(filenames)
+        if len(source) < 64:
+            raise ValueError("B站 WBI 密钥长度无效")
+        self._wbi_key = "".join(
+            source[index] for index in self.WBI_MIXIN_KEY_ENC_TAB
+        )[:32]
+        self._wbi_key_expires_at = time.time() + 6 * 60 * 60
+        return self._wbi_key
+
+    def _sign_wbi_params(self, params):
+        """对 B 站 WBI 请求参数排序、清理并生成 w_rid。"""
+        signed = {
+            key: "".join(
+                char for char in str(value) if char not in "!'()*"
+            )
+            for key, value in sorted({**params, "wts": int(time.time())}.items())
+        }
+        query = urlencode(signed)
+        signed["w_rid"] = hashlib.md5(
+            f"{query}{self._get_wbi_key()}".encode("utf-8")
+        ).hexdigest()
+        return signed
+
     def _fetch_dash_info(self, cid):
         """按需获取 B 站 DASH 分轨信息；不改变现有 durl MP4 请求与缓存。"""
         if not cid:
@@ -360,37 +413,40 @@ class BilibiliParser(BaseParser):
             self._dash_info_by_cid[cid] = {}
             return {}
 
+        params = {
+            "fnver": 0,
+            "fnval": 4048,
+            "fourk": 1,
+            "bvid": self.bvid,
+            "cid": cid,
+            "platform": "html5",
+            "high_quality": 1,
+        }
+        cookie = get_platform_cookie("bilibili")
+        headers = dict(self.headers)
+        if cookie:
+            headers["Cookie"] = cookie
+
         try:
             response = self.session.get(
-                self.API_PLAYURL,
-                params={
-                    "otype": "json",
-                    "fnver": 0,
-                    "fnval": 4048,
-                    "player": 3,
-                    "qn": 80,
-                    "bvid": self.bvid,
-                    "cid": cid,
-                    "platform": "html5",
-                    "high_quality": 1,
-                    "fourk": 1,
-                },
-                headers=dash_headers,
+                self.API_WBI_PLAYURL,
+                params=self._sign_wbi_params(params),
+                headers=headers,
                 timeout=10,
             )
             response.raise_for_status()
             result = response.json()
         except Exception as error:
-            logger.warning("B站 DASH 播放地址请求失败: %s", error)
+            logger.warning("B站 WBI DASH 播放地址请求失败: %s", error)
             self._dash_info_by_cid[cid] = {}
             return {}
 
         if not isinstance(result, dict):
-            logger.warning("B站 DASH API 响应格式无效")
+            logger.warning("B站 WBI DASH API 响应格式无效")
             play_info = {}
         elif result.get("code") != 0:
             logger.warning(
-                "B站 DASH API 返回错误: code=%s, message=%s",
+                "B站 WBI DASH API 返回错误: code=%s, message=%s",
                 result.get("code"), result.get("message"),
             )
             play_info = {}
@@ -398,7 +454,7 @@ class BilibiliParser(BaseParser):
             play_info = result.get("data") or {}
             if isinstance(play_info, dict) and not play_info.get("dash"):
                 logger.warning(
-                    "B站 DASH API 未返回分轨数据: data_keys=%s",
+                    "B站 WBI DASH API 未返回分轨数据: data_keys=%s",
                     sorted(play_info),
                 )
         self._dash_info_by_cid[cid] = play_info if isinstance(play_info, dict) else {}
