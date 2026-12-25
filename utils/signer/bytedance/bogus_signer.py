@@ -1,3 +1,4 @@
+import atexit
 import os
 import urllib.parse
 import random
@@ -50,6 +51,20 @@ class BogusSigner:
             self.a_bogus_ctx.eval(a_bogus_js_code)
 
             self._initialized = True
+            atexit.register(self.close)
+
+    def close(self):
+        """显式释放共享 V8 上下文，避免解释器退出时依赖析构顺序。"""
+        with self._call_lock:
+            contexts = (self.x_bogus_ctx, self.a_bogus_ctx)
+            self.x_bogus_ctx = None
+            self.a_bogus_ctx = None
+            for context in contexts:
+                if context is not None:
+                    try:
+                        context.close()
+                    except Exception:
+                        pass
 
     def get_xbogus(self, req_url, user_agent):
         """生成 x_bogus 签名。"""
