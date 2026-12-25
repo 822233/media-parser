@@ -26,9 +26,20 @@ def _quality_resolution(value):
     if value is None:
         return 0
     text = str(value).lower().replace(",", "")
-    match = re.search(r"(?<!\d)(\d{3,4})\s*p?", text)
+
+    # 常见尺寸字符串（如 1920x1080、1080×1920、3840*2160）按短边识别，
+    # 避免把宽度误判为“1920p”。
+    dimensions = re.search(r"(?<!\\d)(\\d{3,5})\\s*[x×*]\\s*(\\d{3,5})(?!\\d)", text)
+    if dimensions:
+        return min(_positive_int(dimensions.group(1)), _positive_int(dimensions.group(2)))
+
+    # 清晰度标签必须带 p，不能把尺寸字符串中的宽度当作纵向分辨率。
+    match = re.search(r"(?<!\\d)(\\d{3,4})\\s*p(?:\\b|$)", text)
     if match:
         return _positive_int(match.group(1))
+    if text.strip().isdigit() and 3 <= len(text.strip()) <= 4:
+        return _positive_int(text.strip())
+
     for marker, resolution in (
         ("8k", 4320),
         ("4k", 2160),
