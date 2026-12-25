@@ -64,5 +64,27 @@ class DemoAntiSpamTest(unittest.TestCase):
         self.assertIn("体验解析过于频繁", data6["retdesc"])
 
 
+    def test_rejected_ip_does_not_exhaust_global_rate_limit(self):
+        """单 IP 超限被拒后不应继续扣减全局或其他共享维度的配额。"""
+        with self.app.app_context():
+            for _ in range(2):
+                self.assertIsNone(rate_limiter.consume_many([
+                    ("demo_ip:1.1.1.1", 2, 60), ("demo_global", 4, 60)
+                ]))
+            for _ in range(10):
+                exceeded = rate_limiter.consume_many([
+                    ("demo_ip:1.1.1.1", 2, 60), ("demo_global", 4, 60)
+                ])
+                self.assertEqual(exceeded, ("demo_ip:1.1.1.1", 2))
+            for _ in range(2):
+                self.assertIsNone(rate_limiter.consume_many([
+                    ("demo_ip:2.2.2.2", 2, 60), ("demo_global", 4, 60)
+                ]))
+            exceeded = rate_limiter.consume_many([
+                ("demo_ip:3.3.3.3", 2, 60), ("demo_global", 4, 60)
+            ])
+            self.assertEqual(exceeded, ("demo_global", 4))
+
+
 if __name__ == "__main__":
     unittest.main()
