@@ -330,6 +330,24 @@ class BilibiliParserTest(unittest.TestCase):
         self.assertEqual(play_call.kwargs["headers"]["Cookie"], "SESSDATA=test")
         self.assertEqual(play_call.kwargs["headers"]["Referer"], "https://www.bilibili.com/")
 
+    def test_bangumi_dash_keeps_pgc_api_path(self):
+        parser = self.make_parser()
+        parser.bangumi_ep_info = {"id": 778899, "cid": 1001}
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "code": 0,
+            "result": {"dash": {"video": [{"baseUrl": "https://cdn.example/pgc.m4s"}]}},
+        }
+        parser.session.get = Mock(return_value=response)
+
+        with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value=""):
+            result = parser._fetch_dash_info(1001)
+
+        self.assertIn("dash", result)
+        self.assertEqual(parser.session.get.call_args.args[0], parser.API_PGC_PLAYURL)
+        self.assertEqual(parser.session.get.call_args.kwargs["params"]["ep_id"], 778899)
+
     def test_dash_info_uses_wbi_signed_request_and_cache(self):
         parser = self.make_parser()
         nav_response = Mock()
