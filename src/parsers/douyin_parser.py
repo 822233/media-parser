@@ -106,6 +106,8 @@ class DouyinParser(BaseParser):
         # 注意：不在此处预取网页 HTML。抖音 PC 端 /video/{id} 页面现已是纯客户端渲染的空壳
         # （固定 72KB，不含 __UNIVERSAL_DATA_FOR_REHYDRATION__ / aweme_detail / 标题），
         # 预取既拿不到数据，又多消耗一次请求配额并增加整体延迟。改为仅在 API 全部失败时惰性拉取。
+        # 记录最后一次 Web API 拦截原因，供真实样本诊断区分风控与解析故障。
+        self._last_api_error = None
         self.data = self.fetch_html_data()
 
     def fetch_html_content(self):
@@ -383,6 +385,9 @@ class DouyinParser(BaseParser):
             try:
                 response = self.session.get(api_url, headers=headers, verify=False, timeout=8)
                 last_status = response.status_code
+                if last_status != 200:
+                    # 只保存状态码与短错误摘要，不保存 Cookie、签名或完整请求 URL。
+                    self._last_api_error = f"HTTP {last_status}: {response.text[:200]}"
                 if last_status == 200 and response.text:
                     data = response.json()
                     if validate(data):
