@@ -5,6 +5,7 @@ import secrets
 import string
 from datetime import datetime, timezone
 from functools import wraps
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from flask import Blueprint, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
@@ -14,6 +15,28 @@ from src.db import get_db, setting, utcnow
 
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
+
+
+def _safe_local_redirect(target, fallback):
+    """仅允许跳转至本站同源路径，防止登录开放重定向。"""
+    if not target or not isinstance(target, str):
+        return fallback
+    target = target.strip()
+    if not target or "\\" in target:
+        return fallback
+    parsed = urlparse(target)
+    if parsed.scheme or parsed.netloc:
+        if parsed.scheme not in {"http", "https"}:
+            return fallback
+        if parsed.netloc.lower() != (request.host or "").lower():
+            return fallback
+        local_path = parsed.path or "/"
+        if parsed.query:
+            local_path = f"{local_path}?{parsed.query}"
+        return local_path
+    if not target.startswith("/") or target.startswith("//"):
+        return fallback
+    return target
 
 
 from datetime import datetime, timedelta, timezone
@@ -435,14 +458,10 @@ def login():
                 session.clear()
                 session["user_id"] = user["id"]
                 session.permanent = request.form.get("remember_me") in {"1", "on", "true"}
-                target = request.args.get("next", "")
-                if (
-                    not target.startswith("/")
-                    or target.startswith("//")
-                    or target.startswith("/auth/")
-                    or (user["role"] != "admin" and target.startswith("/admin"))
-                ):
-                    target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.online_parse")
+                default_target = url_for("admin.dashboard") if user["role"] == "admin" else url_for("portal.online_parse")
+                target = _safe_local_redirect(request.args.get("next", ""), default_target)
+                if target.startswith("/auth/") or (user["role"] != "admin" and target.startswith("/admin")):
+                    target = default_target
                 return redirect(target)
     return render_template(
         "auth/login.html",
