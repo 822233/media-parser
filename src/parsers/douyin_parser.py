@@ -1015,6 +1015,7 @@ class DouyinParser(BaseParser):
                         'pixels': width * height,
                         'data_size': data_size,
                         'quality_type': quality_type,
+                        'rank': quality_type,
                         'is_direct': 0 if '/aweme/v1/play/' in url else 1,
                         'url': url
                     })
