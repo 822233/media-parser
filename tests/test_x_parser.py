@@ -43,6 +43,22 @@ class XParserTest(unittest.TestCase):
         )
 
     @patch("yt_dlp.YoutubeDL")
+    @patch("src.parsers.x_parser.get_platform_cookie", return_value="auth_token=test-token; ct0=test-csrf;")
+    def test_passes_optional_cookie_to_ytdlp(self, get_cookie, youtube_dl):
+        downloader = MagicMock()
+        youtube_dl.return_value.__enter__.return_value = downloader
+        downloader.extract_info.return_value = {"title": "登录可见帖子"}
+
+        XParser("https://x.com/tester/status/1234567890")
+
+        options = youtube_dl.call_args.args[0]
+        self.assertEqual(
+            options["http_headers"]["Cookie"],
+            "auth_token=test-token; ct0=test-csrf;",
+        )
+        get_cookie.assert_called_once_with("x")
+
+    @patch("yt_dlp.YoutubeDL")
     def test_supports_twitter_domain_and_direct_video_fallback(self, youtube_dl):
         downloader = MagicMock()
         youtube_dl.return_value.__enter__.return_value = downloader
