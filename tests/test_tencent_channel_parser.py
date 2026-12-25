@@ -55,6 +55,7 @@ class TencentChannelParserTest(unittest.TestCase):
         self.assertEqual(context.eval.call_args_list[0].kwargs["timeout"], 2000)
         self.assertEqual(context.eval.call_args_list[1], unittest.mock.call("r.token", timeout=1000))
         self.assertEqual(context.eval.call_args_list[2], unittest.mock.call("c", timeout=1000))
+        context.close.assert_called_once_with()
 
 
 if __name__ == "__main__":
