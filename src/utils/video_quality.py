@@ -20,7 +20,7 @@ def _quality_resolution(value):
     if value is None:
         return 0
     text = str(value).lower().replace(",", "")
-    match = re.search(r"(?<!\\d)(\\d{3,4})\\s*p?", text)
+    match = re.search(r"(?<!\d)(\d{3,4})\s*p?", text)
     if match:
         return _positive_int(match.group(1))
     for marker, resolution in (
@@ -41,7 +41,7 @@ def _quality_resolution(value):
 def video_quality_key(candidate):
     """返回跨平台候选流排序键；竖屏视频按短边识别清晰度。"""
     if not isinstance(candidate, dict):
-        return (0, 0, 0, 0, 0, 0)
+        return (0, 0, 0, 0, 0, 0, 0)
 
     width = _positive_int(candidate.get("width"))
     height = _positive_int(candidate.get("height"))
@@ -78,7 +78,7 @@ def video_quality_key(candidate):
         or ""
     ).lower()
     is_h265 = candidate.get("is_h265") or candidate.get("is_bytevc1")
-    h264_preference = any(marker in codec for marker in ("h264", "avc", "avc1"))
+    h264_preference = not bool(is_h265) and any(marker in codec for marker in ("h264", "avc", "avc1"))
     return (resolution, pixels, rank, bitrate, size, fps, int(h264_preference))
 
 
