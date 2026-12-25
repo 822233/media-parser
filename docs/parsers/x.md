@@ -11,7 +11,7 @@
 
 ## 实现来源
 
-解析能力复用上游项目 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 的 Twitter/X Extractor，不复制其内部实现。项目通过 Python API 仅提取元数据和媒体 URL，不在服务器下载视频文件。
+公开接口适配参考 [vid2context](https://github.com/nirholas/vid2context) 的 X provider（Apache-2.0）公开接口策略和 FxTwitter 响应结构，按本项目的 ParserSession、代理与超时上下文独立适配；yt-dlp 作为第二层兜底，复用其上游维护的 Twitter/X Extractor。项目仅提取元数据和媒体 URL，不在服务器下载视频文件。
 
 ## 依赖
 
