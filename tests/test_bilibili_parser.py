@@ -324,7 +324,7 @@ class BilibiliParserTest(unittest.TestCase):
                 "fnver": 0,
                 "fnval": 4048,
                 "player": 3,
-                "qn": 127,
+                "qn": 80,
                 "bvid": "BV1asTR6FEWu",
                 "cid": 1001,
                 "platform": "html5",
