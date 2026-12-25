@@ -97,6 +97,22 @@ class XParserTest(unittest.TestCase):
         self.assertIsNone(fetch_fx_twitter(session, "https://x.com/tester/status/1234567890"))
         self.assertIsNone(fetch_fx_twitter(session, "https://x.com/tester/status/1234567890/video/2"))
 
+    def test_parser_prefers_public_api_and_keeps_ytdlp_as_fallback(self):
+        public_data = {
+            "title": "公开接口标题",
+            "formats": [{
+                "url": "https://video.twimg.com/vid/1920x1080/public.mp4",
+                "ext": "mp4", "vcodec": "h264", "acodec": "aac",
+                "height": 1080, "width": 1920, "tbr": 5000,
+            }],
+        }
+        with patch.object(XParser, "_fetch_public_data", return_value=public_data):
+            with patch("yt_dlp.YoutubeDL") as youtube_dl:
+                parser = XParser("https://x.com/tester/status/1234567890")
+        self.assertEqual(parser.get_real_video_url(), "https://video.twimg.com/vid/1920x1080/public.mp4")
+        self.assertEqual(parser.get_title_content(), "公开接口标题")
+        youtube_dl.assert_not_called()
+
     def test_recognizes_x_and_twitter_domains(self):
         self.assertEqual(UrlParser.get_platform("https://x.com/user/status/1234567890"), "X")
         self.assertEqual(UrlParser.get_platform("https://www.twitter.com/user/status/1234567890"), "X")
