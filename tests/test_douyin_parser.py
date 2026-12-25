@@ -1097,7 +1097,7 @@ class DouyinParserTest(unittest.TestCase):
             "aweme_detail": {
                 "desc": "原画端点测试",
                 "video": {
-                    "download_addr": {
+                    "play_addr": {
                         "uri": "v0300fg10000xyz7890"
                     }
                 }
@@ -1158,8 +1158,45 @@ class DouyinParserTest(unittest.TestCase):
         }
         parser = self.make_parser(data)
         url = parser.get_real_video_url()
-        self.assertIn("v0300original4k", url)
-        self.assertIn("ratio=default", url)
+        self.assertEqual(url, "https://cdn.example/h264-1080.mp4")
+
+    def test_download_addr_url_is_only_a_last_resort(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-download.mp4"]
+                    },
+                    "bit_rate": [
+                        {
+                            "bit_rate": 4000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/clean-1080.mp4"],
+                            },
+                        }
+                    ],
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/clean-1080.mp4")
+
+        fallback = self.make_parser({
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-fallback.mp4"]
+                    }
+                }
+            }
+        })
+        self.assertEqual(
+            fallback.get_real_video_url(),
+            "https://cdn.example/watermarked-fallback.mp4",
+        )
 
     def test_uifid_extracted_and_header_injected(self):
         """测试从 Cookie、纯 hash 或独立环境变量中自动提取 UIFID 并注入到 uifid 请求头"""
