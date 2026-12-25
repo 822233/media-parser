@@ -52,5 +52,4 @@ jobs:
           --platform 快手
           --platform 西瓜视频
           --platform AcFun
-          --limit 1
           --workers 0
