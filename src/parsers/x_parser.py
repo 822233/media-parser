@@ -50,7 +50,9 @@ class XParser(BaseParser):
             extract_url = self.real_url
             if cookie:
                 parsed_url = urlparse(self.real_url)
-                if parsed_url.hostname and parsed_url.hostname.lower().endswith("twitter.com"):
+                if parsed_url.hostname and parsed_url.hostname.lower() in {
+                    "twitter.com", "www.twitter.com", "mobile.twitter.com"
+                }:
                     # yt-dlp 按输入域名隔离 Cookie；旧 twitter.com 链接改用等价 x.com 地址，
                     # 使登录 Cookie 能覆盖当前上游使用的 api.x.com / x.com 接口。
                     extract_url = parsed_url._replace(netloc="x.com").geturl()
