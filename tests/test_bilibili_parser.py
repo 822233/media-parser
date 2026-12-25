@@ -387,6 +387,8 @@ class BilibiliParserTest(unittest.TestCase):
         self.assertEqual(params["cid"], "1001")
         self.assertEqual(params["fnval"], "4048")
         self.assertEqual(params["fourk"], "1")
+        self.assertNotIn("platform", params)
+        self.assertNotIn("high_quality", params)
         self.assertEqual(params["dm_img_list"], "[]")
         self.assertIn("dm_img_str", params)
         self.assertIn("dm_cover_img_str", params)
