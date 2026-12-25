@@ -22,7 +22,7 @@ def load_cases():
     return json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))["cases"]
 
 
-def collect_media(parser):
+def collect_media(parser, include_streams=False):
     def call(method_name, default):
         try:
             return getattr(parser, method_name)()
@@ -34,7 +34,7 @@ def collect_media(parser):
     video_url = call("get_real_video_url", None)
     video_list = call("get_video_list", [])
     image_list = call("get_image_list", [])
-    return {
+    result = {
         "video": bool(video_url or video_list),
         "audio": bool(call("get_audio_url", None)),
         "cover": bool(call("get_cover_photo_url", None)),
@@ -45,9 +45,30 @@ def collect_media(parser):
             isinstance(item, dict) and item.get("live_photo_url") for item in image_list
         ),
     }
+    if include_streams:
+        video_streams = call("get_video_streams", []) or []
+        audio_streams = call("get_audio_streams", []) or []
+        result["dash_video_tracks"] = len(video_streams)
+        result["dash_audio_tracks"] = len(audio_streams)
+        if video_streams:
+            best = max(
+                (item for item in video_streams if isinstance(item, dict)),
+                key=lambda item: (
+                    int(item.get("height") or 0),
+                    int(item.get("width") or 0),
+                    int(item.get("bandwidth") or 0),
+                ),
+                default={},
+            )
+            result["dash_video_best"] = (
+                f'{best.get("width", "?")}x{best.get("height", "?")} '
+                f'{best.get("codecs", "codec unknown")} '
+                f'{int(best.get("bandwidth") or 0)}bps'
+            )
+    return result
 
 
-def verify_case(case, include_expired=False):
+def verify_case(case, include_expired=False, include_streams=False):
     platform = case["platform"]
     pattern = case.get("pattern", "标准链接")
     url = case.get("url", "")
@@ -66,7 +87,10 @@ def verify_case(case, include_expired=False):
         if detected_platform != platform:
             return "FAILED", platform, pattern, f"识别为 {detected_platform or '未知平台'}", url
         parser = ParserFactory.create_parser(platform, real_url)
-        found = collect_media(parser)
+        check_dash = include_streams and platform == "哔哩哔哩"
+        if check_dash:
+            parser.include_streams = True
+        found = collect_media(parser, include_streams=check_dash)
         expected = case.get("expected_fields", ["title"])
         missing = [field for field in expected if not found.get(field)]
         if missing:
@@ -77,8 +101,21 @@ def verify_case(case, include_expired=False):
             if getattr(parser, "no_media_in_content", False):
                 return "EXPIRED", platform, pattern, "分享内容仅为纯文本，未包含媒体资源", url
             return "FAILED", platform, pattern, f"缺少字段：{', '.join(missing)}", url
-        present = ", ".join(name for name, value in found.items() if value)
-        return "PASSED", platform, pattern, f"已取得：{present}", url
+        present = ", ".join(
+            name for name, value in found.items()
+            if value and not name.startswith("dash_")
+        )
+        detail = f"已取得：{present}"
+        if check_dash:
+            detail += (
+                f'；DASH 视频轨={found["dash_video_tracks"]}，'
+                f'音频轨={found["dash_audio_tracks"]}'
+            )
+            if found.get("dash_video_best"):
+                detail += f'；最高候选={found["dash_video_best"]}'
+            if not found["dash_video_tracks"] or not found["dash_audio_tracks"]:
+                return "FAILED", platform, pattern, detail + "（分轨候选不完整）", url
+        return "PASSED", platform, pattern, detail, url
     except Exception as exc:
         err_msg = str(exc)
         if "MEDIA_DELETED" in err_msg or "作品权限或已被删除" in err_msg:
@@ -100,6 +137,7 @@ def main():
     parser.add_argument("--platform", action="append", help="仅验证指定平台；可重复传入")
     parser.add_argument("--list-missing", action="store_true", help="仅列出缺少链接的平台")
     parser.add_argument("--include-expired", action="store_true", help="强制包含标记为失效的用例一起运行")
+    parser.add_argument("--include-streams", action="store_true", help="额外验证哔哩哔哩 DASH 音视频分轨；其他平台不受影响")
     parser.add_argument("--auto-mark-expired", action="store_true", help="自动将检测到已失效的用例标记为 status=expired")
     parser.add_argument("--limit", type=int, default=0, help="限制每个平台运行的最大用例数 (默认全部)")
     parser.add_argument("--workers", type=int, default=20, help="并发线程数 (默认 20，0 表示单线程顺序执行)")
@@ -146,7 +184,7 @@ def main():
 
     if args.workers > 1:
         with ThreadPoolExecutor(max_workers=args.workers) as executor:
-            future_to_case = {executor.submit(verify_case, case, args.include_expired): case for case in cases}
+            future_to_case = {executor.submit(verify_case, case, args.include_expired, args.include_streams): case for case in cases}
             for future in as_completed(future_to_case):
                 try:
                     res = future.result()
@@ -160,7 +198,7 @@ def main():
                     print(f"{status_tag} [{platform:<6}] ({pattern[:25]}): {detail}", flush=True)
     else:
         for case in cases:
-            res = verify_case(case, args.include_expired)
+            res = verify_case(case, args.include_expired, args.include_streams)
             results.append(res)
             status, platform, pattern, detail, url = res
             status_tag = status_icons.get(status, f"[{status}]")
