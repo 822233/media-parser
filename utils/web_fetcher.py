@@ -342,15 +342,6 @@ class UrlParser:
                     preserved_params.append((key, value))
             if preserved_params:
                 address = f"{address}?{urlencode(preserved_params)}"
-        elif platform == "酷狗音乐":
-            query_params = parse_qs(parsed_url.query)
-            preserved_params = []
-            for key in ("hash", "chain", "sruserid", "kgsscty1", "chl"):
-                value = query_params.get(key, [None])[0]
-                if value is not None:
-                    preserved_params.append((key, value))
-            if preserved_params:
-                address = f"{address}?{urlencode(preserved_params)}"
         elif platform == "松果时刻":
             query_params = parse_qs(parsed_url.query)
             preserved_params = []
