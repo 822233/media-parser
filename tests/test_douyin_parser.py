@@ -26,7 +26,7 @@ class DouyinParserTest(unittest.TestCase):
                     parser.data = data or {}
                     return parser
 
-    def test_highest_bitrate_h264_selected(self):
+    def test_highest_quality_stream_selected_across_codecs(self):
         data = {
             "aweme_detail": {
                 "desc": "测试视频",
@@ -35,6 +35,8 @@ class DouyinParserTest(unittest.TestCase):
                         {
                             "bit_rate": 800000,
                             "is_h265": 0,
+                            "width": 1280,
+                            "height": 720,
                             "play_addr": {
                                 "url_list": [
                                     "http://cdn1.douyin.com/720p_1.mp4",
@@ -45,7 +47,9 @@ class DouyinParserTest(unittest.TestCase):
                         },
                         {
                             "bit_rate": 3000000,
-                            "is_h265": 1,  # H.265 超清
+                            "is_h265": 1,  # H.265 更高画质
+                            "width": 3840,
+                            "height": 2160,
                             "play_addr": {
                                 "url_list": [
                                     "http://origin.douyin.com/hevc_origin.mp4"
@@ -54,7 +58,9 @@ class DouyinParserTest(unittest.TestCase):
                         },
                         {
                             "bit_rate": 2000000,
-                            "is_h265": 0,  # H.264 最高画质
+                            "is_h265": 0,  # H.264 1080p
+                            "width": 1920,
+                            "height": 1080,
                             "play_addr": {
                                 "url_list": [
                                     "http://cdn1.douyin.com/1080p_1.mp4",
@@ -68,9 +74,64 @@ class DouyinParserTest(unittest.TestCase):
             }
         }
         parser = self.make_parser(data)
-        # 应当优先选 H.264 中的最高码率 (2000000)，且优先取 url_list[2] 官方源站 CDN
-        self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/1080p_origin.mp4")
-        self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/1080p_origin.mp4"])
+        # 4K H.265 的像素数高于 1080p H.264，应优先选择更高清流。
+        self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/hevc_origin.mp4")
+        self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/hevc_origin.mp4"])
+
+    def test_h264_preferred_when_quality_metrics_are_equal(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [
+                        {
+                            "bit_rate": 2500000,
+                            "is_h265": 1,
+                            "width": 1920,
+                            "height": 1080,
+                            "play_addr": {"url_list": ["http://origin.douyin.com/hevc_1080.mp4"]}
+                        },
+                        {
+                            "bit_rate": 2500000,
+                            "is_h265": 0,
+                            "width": 1920,
+                            "height": 1080,
+                            "play_addr": {"url_list": ["http://origin.douyin.com/h264_1080.mp4"]}
+                        }
+                    ]
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/h264_1080.mp4")
+
+    def test_collection_uses_best_resolution_across_codecs(self):
+        data = {
+            "aweme_list": [
+                {
+                    "video": {
+                        "bit_rate": [
+                            {
+                                "bit_rate": 1800000,
+                                "is_h265": 0,
+                                "width": 1920,
+                                "height": 1080,
+                                "play_addr": {"url_list": ["http://origin.douyin.com/collection_h264.mp4"]}
+                            },
+                            {
+                                "bit_rate": 2800000,
+                                "is_h265": 1,
+                                "width": 3840,
+                                "height": 2160,
+                                "play_addr": {"url_list": ["http://origin.douyin.com/collection_h265_4k.mp4"]}
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        parser = self.make_parser(data)
+        parser.is_collection = True
+        self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/collection_h265_4k.mp4"])
 
     def test_h265_fallback_when_no_h264(self):
         data = {
