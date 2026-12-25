@@ -202,7 +202,7 @@ class UrlParser:
         elif platform == "闲鱼":
             query_params = parse_qs(parsed_url.query)
             preserved_params = []
-            for key in ('id', 'itemId', 'item_id', 'price', 'tk'):
+            for key in ('id', 'itemId', 'item_id', 'price', 'tk', 'shareurl', 'short_name', 'sp_tk'):
                 value = query_params.get(key, [None])[0]
                 if value is not None:
                     preserved_params.append((key, value))
@@ -211,7 +211,7 @@ class UrlParser:
         elif platform == "酷狗音乐":
             query_params = parse_qs(parsed_url.query)
             preserved_params = []
-            for key in ('hash', 'sruserid', 'kgsscty1', 'chain'):
+            for key in ('hash', 'sruserid', 'kgsscty1', 'chain', 'chl'):
                 value = query_params.get(key, [None])[0]
                 if value is not None:
                     preserved_params.append((key, value))
@@ -418,15 +418,6 @@ class UrlParser:
             user_id = query_params.get("userId", [None])[0]
             if user_id:
                 address = f"{address}?{urlencode({'userId': user_id})}"
-        elif platform == "闲鱼":
-            query_params = parse_qs(parsed_url.query)
-            preserved_params = []
-            for key in ("tk", "id", "price", "shareurl", "short_name", "sp_tk"):
-                value = query_params.get(key, [None])[0]
-                if value is not None:
-                    preserved_params.append((key, value))
-            if preserved_params:
-                address = f"{address}?{urlencode(preserved_params)}"
         elif platform == "拼多多":
             query_params = parse_qs(parsed_url.query)
             preserved_params = []
