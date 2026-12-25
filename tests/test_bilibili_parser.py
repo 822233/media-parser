@@ -242,6 +242,100 @@ class BilibiliParserTest(unittest.TestCase):
                 self.assertEqual(BilibiliParser._extract_aid(f"https://{domain}/av170001"), "170001")
 
 
+    def test_extracts_dash_video_and_audio_streams_without_merging(self):
+        parser = self.make_parser()
+        dash_info = {
+            "dash": {
+                "video": [
+                    {
+                        "id": 120,
+                        "baseUrl": "https://cdn.example/video-4k.m4s",
+                        "backupUrl": ["https://backup.example/video-4k.m4s"],
+                        "width": 3840,
+                        "height": 2160,
+                        "bandwidth": 12000000,
+                        "codecs": "hev1.1.6.L150",
+                        "mimeType": "video/mp4",
+                        "frameRate": "60",
+                    },
+                    {
+                        "id": 80,
+                        "baseUrl": "https://cdn.example/video-1080.m4s",
+                        "width": 1920,
+                        "height": 1080,
+                        "bandwidth": 5000000,
+                        "codecs": "avc1.640028",
+                    },
+                ],
+                "audio": {
+                    "id": 30280,
+                    "baseUrl": "https://cdn.example/audio.m4s",
+                    "bandwidth": 192000,
+                    "codecs": "mp4a.40.2",
+                },
+                "dolby": {
+                    "audio": {
+                        "id": 30250,
+                        "baseUrl": "https://cdn.example/dolby.m4s",
+                        "codecs": "ec-3",
+                    }
+                },
+                "flac": {
+                    "audio": {
+                        "id": 30251,
+                        "baseUrl": "https://cdn.example/flac.m4s",
+                        "codecs": "fLaC",
+                    }
+                },
+            }
+        }
+        parser._dash_info_by_cid[1001] = dash_info
+
+        videos = parser.get_video_streams()
+        audios = parser.get_audio_streams()
+
+        self.assertEqual([item["url"] for item in videos], [
+            "https://cdn.example/video-4k.m4s",
+            "https://cdn.example/video-1080.m4s",
+        ])
+        self.assertEqual(videos[0]["width"], 3840)
+        self.assertEqual(videos[0]["backup_urls"], ["https://backup.example/video-4k.m4s"])
+        self.assertEqual([item["audio_type"] for item in audios], ["standard", "dolby", "flac"])
+        self.assertIsNone(parser.get_audio_url())
+
+    def test_dash_info_uses_separate_cached_request(self):
+        parser = self.make_parser()
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "code": 0,
+            "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/video.m4s"}]}},
+        }
+        parser.session.get = Mock(return_value=response)
+
+        first = parser._fetch_dash_info(1001)
+        second = parser._fetch_dash_info(1001)
+
+        self.assertEqual(first, second)
+        parser.session.get.assert_called_once_with(
+            parser.API_PLAYURL,
+            params={
+                "otype": "json",
+                "fnver": 0,
+                "fnval": 4048,
+                "player": 3,
+                "qn": 127,
+                "bvid": "BV1asTR6FEWu",
+                "cid": 1001,
+                "platform": "html5",
+                "high_quality": 1,
+                "fourk": 1,
+            },
+            headers=parser.headers,
+            timeout=10,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
 
