@@ -120,6 +120,105 @@ def collect_quality_report(parser, platform):
                 f"video_keys={sorted(video)}；download_addr_keys={sorted(download_addr) if isinstance(download_addr, dict) else []}；"
                 f"当前地址={'已取得' if selected_url else '缺失'}"
             )
+    elif platform == "小红书":
+        video_info = (getattr(parser, "note_data", {}) or {}).get("video") or {}
+        consumer = video_info.get("consumer") or {}
+        origin_key = (
+            consumer.get("originVideoKey") or consumer.get("origin_video_key")
+            or video_info.get("originVideoKey") or video_info.get("origin_video_key")
+        ) if isinstance(consumer, dict) else None
+        if origin_key:
+            return "已选 originVideoKey 原画源（平台未提供该地址的分辨率元数据）"
+        media_v2_str = video_info.get("mediaV2")
+        if isinstance(media_v2_str, str):
+            try:
+                mv2 = json.loads(media_v2_str)
+                opaque1 = (mv2.get("video") or {}).get("opaque1") or {}
+                for key in ("hd_screencast_stream", "default_screencast_stream"):
+                    url = opaque1.get(key)
+                    if url:
+                        candidates.append({"url": parser._ensure_https(url)})
+            except (TypeError, ValueError):
+                pass
+        stream = (video_info.get("media") or {}).get("stream") or video_info.get("stream") or {}
+        for codec_name in ("h264", "h265", "av1"):
+            for item in stream.get(codec_name) or []:
+                if not isinstance(item, dict) or not item.get("masterUrl"):
+                    continue
+                candidates.append({
+                    "url": parser._ensure_https(item["masterUrl"]),
+                    "width": item.get("width"),
+                    "height": item.get("height"),
+                    "fps": item.get("fps"),
+                    "bitrate": item.get("videoBitrate") or item.get("avgBitrate"),
+                    "filesize": item.get("size"),
+                    "codec": codec_name,
+                })
+    elif platform == "快手":
+        page_type = getattr(parser, "page_type", "")
+        if page_type == "GRAPHQL":
+            photo = (getattr(parser, "structured_data", {}) or {}).get("photo") or {}
+            candidates.extend(parser._collect_url_candidates(photo.get("mainMvUrls")))
+            candidates.extend(parser._collect_url_candidates(photo.get("photoUrl")))
+            candidates.extend(parser._collect_manifest_candidates(photo.get("manifest") or {}))
+        elif page_type == "VIDEO":
+            client = getattr(parser, "client", {}) or {}
+            for key, representation in client.items():
+                if not str(key).startswith("VisionVideoSetRepresentation:") or not isinstance(representation, dict):
+                    continue
+                url = representation.get("url")
+                if url:
+                    candidate = dict(representation)
+                    candidate["url"] = parser._normalize_url(url)
+                    candidates.append(candidate)
+        else:
+            payload = parser._get_atlas_payload()
+            photo = payload.get("photo") or {}
+            candidates.extend(parser._collect_url_candidates(photo.get("mainMvUrls")))
+            candidates.extend(parser._collect_url_candidates(photo.get("photoUrls")))
+            candidates.extend(parser._collect_manifest_candidates(photo.get("manifest") or {}))
+    elif platform == "微博":
+        post_data = getattr(parser, "post_data", {}) or {}
+        page_info = post_data.get("page_info") or {}
+        media_info = page_info.get("media_info") or {}
+        for field in ("mp4_hd_url", "stream_url_hd"):
+            url = media_info.get(field)
+            if url:
+                candidates.append({"url": url, "quality": "hd"})
+        urls = post_data.get("urls") or {}
+        if isinstance(urls, dict):
+            candidates.extend({"url": url, "quality": quality} for quality, url in urls.items() if isinstance(url, str) and url)
+        for item in media_info.get("playback_list") or []:
+            play_info = item.get("play_info") if isinstance(item, dict) else None
+            if isinstance(play_info, dict) and play_info.get("url"):
+                candidate = dict(play_info)
+                candidate["url"] = play_info["url"]
+                candidates.append(candidate)
+    elif platform == "AcFun":
+        post_data = getattr(parser, "post_data", {}) or {}
+        current = post_data.get("currentVideoInfo") or {}
+        raw = current.get("ksPlayJson")
+        if isinstance(raw, str):
+            try:
+                play_data = json.loads(raw)
+            except (TypeError, ValueError):
+                play_data = {}
+            for adaptation in play_data.get("adaptationSet") or []:
+                if not isinstance(adaptation, dict):
+                    continue
+                for representation in adaptation.get("representation") or []:
+                    if not isinstance(representation, dict):
+                        continue
+                    url = representation.get("url")
+                    if not url:
+                        backups = representation.get("backupUrl") or []
+                        url = next((item for item in backups if isinstance(item, str) and item), None)
+                    if url:
+                        candidate = dict(representation)
+                        candidate["url"] = url
+                        candidate["bitrate"] = representation.get("bitrate") or representation.get("avgBitrate") or representation.get("bandwidth")
+                        candidate["quality"] = representation.get("quality") or representation.get("qualityLabel") or representation.get("definition")
+                        candidates.append(candidate)
     elif platform == "西瓜视频":
         data = getattr(parser, "data", {}) or {}
         vod_data = data.get("vod_data") or {}
