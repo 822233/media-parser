@@ -23,13 +23,14 @@ def load_cases():
     return json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))["cases"]
 
 
-def collect_media(parser, include_streams=False):
-    def as_int(value):
-        try:
-            return int(float(value or 0))
-        except (TypeError, ValueError, OverflowError):
-            return 0
+def as_int(value):
+    try:
+        return int(float(value or 0))
+    except (TypeError, ValueError, OverflowError):
+        return 0
 
+
+def collect_media(parser, include_streams=False):
     def call(method_name, default):
         try:
             return getattr(parser, method_name)()
