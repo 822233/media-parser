@@ -63,5 +63,18 @@ class XiguaParserTest(unittest.TestCase):
             self.assertEqual(parser.get_video_list(), ["https://v26.ixiguavod.com/video_1080p.mp4"])
 
 
+    def test_fallback_play_url_list_selects_highest_definition(self):
+        parser = XiguaParser.__new__(XiguaParser)
+        parser.data = {
+            "vod_data": {},
+            "xigua_article_info": {
+                "playUrlList": [
+                    {"definition": "360p", "mainUrl": "https://cdn.example/360.mp4"},
+                    {"definition": "1080p", "mainUrl": "https://cdn.example/1080.mp4"},
+                ]
+            },
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/1080.mp4")
+
 if __name__ == "__main__":
     unittest.main()
