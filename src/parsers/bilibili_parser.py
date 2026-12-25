@@ -7,6 +7,7 @@ import requests
 from configs.general_constants import USER_AGENT_PC
 from configs.logging_config import get_logger
 from src.parsers.base_parser import BaseParser
+from src.utils.cookie_manager import get_platform_cookie
 from utils.web_fetcher import UrlParser
 
 logger = get_logger(__name__)
@@ -307,6 +308,12 @@ class BilibiliParser(BaseParser):
         if cid in self._dash_info_by_cid:
             return self._dash_info_by_cid[cid]
 
+        # DASH 高画质接口在部分作品/网络环境下需要登录态；仅显式请求分轨时读取凭据。
+        dash_headers = dict(self.headers)
+        bilibili_cookie = get_platform_cookie("bilibili")
+        if bilibili_cookie:
+            dash_headers["Cookie"] = bilibili_cookie
+
         if self.bangumi_ep_info or self.season_info:
             try:
                 ep_id = self.bangumi_ep_info.get("id") or self.ep_id
@@ -325,7 +332,7 @@ class BilibiliParser(BaseParser):
                 response = self.session.get(
                     self.API_PGC_PLAYURL,
                     params=params,
-                    headers=self.headers,
+                    headers=dash_headers,
                     timeout=10,
                 )
                 response.raise_for_status()
@@ -368,7 +375,7 @@ class BilibiliParser(BaseParser):
                     "high_quality": 1,
                     "fourk": 1,
                 },
-                headers=self.headers,
+                headers=dash_headers,
                 timeout=10,
             )
             response.raise_for_status()
