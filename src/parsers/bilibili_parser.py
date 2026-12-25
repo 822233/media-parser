@@ -422,16 +422,11 @@ class BilibiliParser(BaseParser):
             "platform": "html5",
             "high_quality": 1,
         }
-        cookie = get_platform_cookie("bilibili")
-        headers = dict(self.headers)
-        if cookie:
-            headers["Cookie"] = cookie
-
         try:
             response = self.session.get(
                 self.API_WBI_PLAYURL,
                 params=self._sign_wbi_params(params),
-                headers=headers,
+                headers=dash_headers,
                 timeout=10,
             )
             response.raise_for_status()
