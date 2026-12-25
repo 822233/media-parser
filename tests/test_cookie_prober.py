@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from src.utils import cookie_registry
-from src.utils.cookie_prober import _canary_url, _judge, _run_parse, probe_platform
+from src.utils.cookie_prober import _canary_url, _judge, _parse_media, _run_parse, probe_platform
 from src.utils.cookie_samples import default_probe_sample
 
 
@@ -145,6 +145,43 @@ class ProbePlatformTest(unittest.TestCase):
             self.assertEqual(parser._get_uifid(), "configured-uifid")
             with _no_cookie():
                 self.assertEqual(parser._get_uifid(), "")
+
+    def test_parser_session_is_closed_after_probe_parse(self):
+        from unittest.mock import Mock
+
+        parser = Mock()
+        parser.get_title_content.return_value = "测试"
+        parser.get_real_video_url.return_value = "https://cdn.example/video.mp4"
+        parser.get_video_list.return_value = []
+        parser.get_cover_photo_url.return_value = ""
+        parser.get_image_list.return_value = []
+        parser.get_audio_url.return_value = None
+        parser.session.close = Mock()
+
+        with patch("src.utils.cookie_prober.WebFetcher.fetch_redirect_url", return_value="https://www.douyin.com/video/123"), \
+             patch("src.utils.cookie_prober.UrlParser.get_platform", return_value="抖音"), \
+             patch("src.utils.cookie_prober.UrlParser.extract_video_address", return_value="https://www.douyin.com/video/123"), \
+             patch("src.utils.cookie_prober.ParserFactory.create_parser", return_value=parser):
+            result = _parse_media("https://v.douyin.com/x/", {"抖音"})
+
+        self.assertTrue(result["ok"])
+        parser.session.close.assert_called_once_with()
+
+    def test_parser_session_is_closed_when_parse_raises(self):
+        from unittest.mock import Mock
+
+        parser = Mock()
+        parser.get_real_video_url.side_effect = RuntimeError("解析失败")
+        parser.session.close = Mock()
+
+        with patch("src.utils.cookie_prober.WebFetcher.fetch_redirect_url", return_value="https://www.douyin.com/video/123"), \
+             patch("src.utils.cookie_prober.UrlParser.get_platform", return_value="抖音"), \
+             patch("src.utils.cookie_prober.UrlParser.extract_video_address", return_value="https://www.douyin.com/video/123"), \
+             patch("src.utils.cookie_prober.ParserFactory.create_parser", return_value=parser):
+            with self.assertRaises(RuntimeError):
+                _parse_media("https://v.douyin.com/x/", {"抖音"})
+
+        parser.session.close.assert_called_once_with()
 
     def test_parse_exception_is_a_single_route_failure(self):
         with patch("src.utils.cookie_prober.WebFetcher.fetch_redirect_url", side_effect=RuntimeError("test")):
