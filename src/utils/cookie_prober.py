@@ -59,14 +59,24 @@ def _parse_media(share_url, expected_platforms):
     real_url = UrlParser.extract_video_address(redirect_url)
     parser = ParserFactory.create_parser(platform, real_url)
 
-    result = {
-        "title": parser.get_title_content(),
-        "video_url": parser.get_real_video_url(),
-        "video_list": _safe(parser.get_video_list) or [],
-        "cover_url": parser.get_cover_photo_url(),
-        "image_list": _safe(parser.get_image_list) or [],
-        "audio_url": _safe(parser.get_audio_url),
-    }
+    try:
+        result = {
+            "title": parser.get_title_content(),
+            "video_url": parser.get_real_video_url(),
+            "video_list": _safe(parser.get_video_list) or [],
+            "cover_url": parser.get_cover_photo_url(),
+            "image_list": _safe(parser.get_image_list) or [],
+            "audio_url": _safe(parser.get_audio_url),
+        }
+    finally:
+        # 探针每次都会创建独立 ParserSession；无论解析成功或失败都及时释放连接池。
+        parser_session = getattr(parser, "session", None)
+        close = getattr(parser_session, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                logger.debug("关闭 Cookie 探针解析会话失败", exc_info=True)
     live_urls = [
         img.get("live_photo_url") for img in result["image_list"]
         if isinstance(img, dict) and img.get("live_photo_url")
