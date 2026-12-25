@@ -63,6 +63,33 @@ class XiguaParserTest(unittest.TestCase):
             self.assertEqual(parser.get_video_list(), ["https://v26.ixiguavod.com/video_1080p.mp4"])
 
 
+    def test_article_fallback_4k_beats_lower_quality_vod_main_list(self):
+        parser = XiguaParser.__new__(XiguaParser)
+        parser.data = {
+            "vod_data": {
+                "PlayInfoList": [
+                    {
+                        "Definition": "1080p",
+                        "Bitrate": 8000000,
+                        "MainPlayUrl": "https://cdn.example/vod-1080.mp4",
+                    }
+                ]
+            },
+            "xigua_article_info": {
+                "playUrlList": [
+                    {
+                        "definition": "4k",
+                        "bitrate": 5000000,
+                        "mainUrl": "https://cdn.example/article-4k.mp4",
+                    }
+                ]
+            },
+        }
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/article-4k.mp4",
+        )
+
     def test_fallback_play_url_list_selects_highest_definition(self):
         parser = XiguaParser.__new__(XiguaParser)
         parser.data = {
