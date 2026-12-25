@@ -18,7 +18,17 @@ def _media_url(value):
     if not isinstance(value, str):
         return None
     parsed = urlparse(value)
-    if parsed.scheme != "https" or parsed.hostname != _MEDIA_HOST:
+    try:
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname != _MEDIA_HOST
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.port not in (None, 443)
+            or not parsed.path.lower().endswith(".mp4")
+        ):
+            return None
+    except ValueError:
         return None
     return value
 
