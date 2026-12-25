@@ -75,7 +75,7 @@ def collect_quality_report(parser, platform):
                 "data_size": play_addr.get("data_size") or item.get("data_size"),
                 "rank": item.get("quality_type") or play_addr.get("quality_type"),
                 "is_h265": item.get("is_h265"),
-                "codec": "H.265" if str(item.get("is_h265", "0")).lower() in ("1", "true") else "H.264",
+                "codec": "h265" if str(item.get("is_h265", "0")).lower() in ("1", "true") else "h264",
             })
     elif platform == "西瓜视频":
         data = getattr(parser, "data", {}) or {}
@@ -97,7 +97,7 @@ def collect_quality_report(parser, platform):
     width, height = best.get("width"), best.get("height")
     codec = best.get("codec") or ("H.265" if str(best.get("is_h265", "0")).lower() in ("1", "true") else "H.264")
     bitrate = best.get("bit_rate") or best.get("bitrate") or best.get("Bitrate") or 0
-    return f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} {codec}，码率 {bitrate}"
+    return f"候选 {len(candidates)} 条，最高 {width or '?'}x{height or '?'} {str(codec).upper()}，码率 {bitrate}"
 
 
 def verify_case(case, include_expired=False):
