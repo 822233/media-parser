@@ -48,6 +48,11 @@ class CookieManagerTest(unittest.TestCase):
                 cookie = get_platform_cookie("yuanbao")
                 self.assertEqual(cookie, "hybrid_sess=from_db;")
 
+    def test_x_cookie_alias_is_supported(self):
+        self.assertIn("x", PLATFORM_COOKIE_ALIASES)
+        with patch.dict(os.environ, {"X_COOKIE": "auth_token=x-session; ct0=x-csrf;"}, clear=True):
+            self.assertEqual(get_platform_cookie("x"), "auth_token=x-session; ct0=x-csrf;")
+
     def test_supported_platform_aliases(self):
         self.assertIn("xhs", PLATFORM_COOKIE_ALIASES)
         self.assertIn("douyin", PLATFORM_COOKIE_ALIASES)

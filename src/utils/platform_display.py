@@ -8,6 +8,7 @@ _BRANDS = {
     "小红书": ("xiaohongshu.svg", "FF2442"),
     "抖音": ("douyin.svg", "161823"),
     "TikTok": ("tiktok.svg", "111111"),
+    "X": ("x.svg", "000000"),
     "快手": ("kuaishou.svg", "FF4906"),
     "哔哩哔哩": ("bilibili.svg", "00A1D6"),
     "B站": ("bilibili.svg", "00A1D6"),

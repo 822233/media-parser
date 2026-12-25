@@ -1,5 +1,11 @@
 {
   "DOMAIN_TO_NAME": {
+    "x.com": "X",
+    "www.x.com": "X",
+    "mobile.x.com": "X",
+    "twitter.com": "X",
+    "www.twitter.com": "X",
+    "mobile.twitter.com": "X",
     "novelquickapp.com": "红果短剧",
     "qznovel.com": "红果短剧",
     "fqnovel.com": "番茄小说",

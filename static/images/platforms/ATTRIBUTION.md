@@ -28,7 +28,11 @@
 | 新片场 | [Google Play 官方应用图标](https://play-lh.googleusercontent.com/udQZA7C5CWqe57shGZdjL34Q3QKir4-gvie9pXR1sLC1e5uO9d_9gXTvzipN1KzlP3Ty43GggbKohXnePyCy=w512)，[应用页面](https://play.google.com/store/apps/details?id=com.xinpianchang.newstudios) |
 | 央视频 | [App Store](https://apps.apple.com/cn/app/id1479814602) |
 
-官方平台图标直接引用其官方网站或官方应用商店提供的图像资源；商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。所有原先缺失的 17 个平台现均已配置真实品牌或官方应用图标来源。## SVGLOGO 图标
+官方平台图标直接引用其官方网站或官方应用商店提供的图像资源；商标及图像权利仍归各应用开发者所有，仅用于识别对应支持平台。所有原先缺失的 17 个平台现均已配置真实品牌或官方应用图标来源。## X 平台图标
+
+- `x.svg` 为项目新增的简化 X 字母标识，仅用于平台识别；不代表与 X Corp. 存在官方关联或获得其背书。商标权归其权利人所有。
+
+## SVGLOGO 图标
 
 以下图标来自 [HeyHuazi/SVGLOGO](https://github.com/HeyHuazi/SVGLOGO)，上游仓库采用 MIT License：
 
