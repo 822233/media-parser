@@ -953,6 +953,62 @@ class DouyinParser(BaseParser):
                 return DouyinParser._build_play_endpoint_url(clean_uri, ratio="1080p")
         return None
 
+    def _select_best_video_stream(self, video):
+        """从同一视频的多档码率中选择画质最佳的可用流。
+
+        分辨率、码率、文件大小和质量类型优先；画质指标相同时优先 H.264，
+        以兼顾清晰度与常见浏览器/播放器兼容性。
+        """
+        if not isinstance(video, dict):
+            return None
+
+        valid_streams = []
+        bit_rate_list = video.get('bit_rate') or []
+        for item in bit_rate_list:
+            if not isinstance(item, dict):
+                continue
+            play_addr = item.get('play_addr')
+            url = self._extract_best_url_from_play_addr(play_addr)
+            if not url:
+                continue
+
+            p_addr = play_addr if isinstance(play_addr, dict) else {}
+            width = int(p_addr.get('width') or item.get('width') or 0)
+            height = int(p_addr.get('height') or item.get('height') or 0)
+            try:
+                bit_rate = int(item.get('bit_rate') or 0)
+                data_size = int(p_addr.get('data_size') or item.get('data_size') or 0)
+                quality_type = int(item.get('quality_type') or p_addr.get('quality_type') or 0)
+            except (TypeError, ValueError):
+                continue
+
+            valid_streams.append({
+                'pixels': width * height,
+                'bit_rate': bit_rate,
+                'data_size': data_size,
+                'quality_type': quality_type,
+                'is_direct': 0 if '/aweme/v1/play/' in url else 1,
+                'is_h265': bool(item.get('is_h265')),
+                'url': url,
+            })
+
+        if not valid_streams:
+            return None
+
+        # 先按实际画质排序；仅在画质指标相同时以 H.264 作为兼容性优先项。
+        valid_streams.sort(
+            key=lambda stream: (
+                stream['pixels'],
+                stream['bit_rate'],
+                stream['data_size'],
+                stream['quality_type'],
+                stream['is_direct'],
+                not stream['is_h265'],
+            ),
+            reverse=True,
+        )
+        return valid_streams[0]['url']
+
     def get_real_video_url(self):
         """
         获取最高清晰度视频播放地址。
@@ -991,43 +1047,10 @@ class DouyinParser(BaseParser):
             if (images or media_type == 2) and not bit_rate_list:
                 return None
 
-            # 2. 尝试从 bit_rate 列表中选择最佳流（优先 H.264，按 分辨率 > 码率 > 大小 > 质量类型 综合仲裁）
-            valid_streams = []
-            for item in bit_rate_list:
-                if not isinstance(item, dict):
-                    continue
-                play_addr = item.get('play_addr')
-                url = self._extract_best_url_from_play_addr(play_addr)
-                if url:
-                    rate = item.get('bit_rate') or 0
-                    is_h265 = item.get('is_h265', 0)
-                    p_addr = play_addr if isinstance(play_addr, dict) else {}
-                    width = int(p_addr.get('width') or item.get('width') or 0)
-                    height = int(p_addr.get('height') or item.get('height') or 0)
-                    data_size = int(p_addr.get('data_size') or item.get('data_size') or 0)
-                    quality_type = int(item.get('quality_type') or p_addr.get('quality_type') or 0)
-                    valid_streams.append({
-                        'bit_rate': rate,
-                        'is_h265': is_h265,
-                        'width': width,
-                        'height': height,
-                        'pixels': width * height,
-                        'data_size': data_size,
-                        'quality_type': quality_type,
-                        'is_direct': 0 if '/aweme/v1/play/' in url else 1,
-                        'url': url
-                    })
-
-            if valid_streams:
-                # 优先筛选 H.264 流 (兼容性最好)
-                h264_streams = [s for s in valid_streams if not s.get('is_h265')]
-                target_pool = h264_streams if h264_streams else valid_streams
-                # 多维度仲裁排序：像素数 -> 码率 -> 文件大小 -> 质量类型 -> 直链优先级
-                target_pool.sort(
-                    key=lambda s: (s['pixels'], s['bit_rate'], s['data_size'], s['quality_type'], s['is_direct']),
-                    reverse=True
-                )
-                return target_pool[0]['url']
+            # 2. 统一选择画质最佳的码率流，不再无条件排除更高清的 H.265。
+            best_stream_url = self._select_best_video_stream(video)
+            if best_stream_url:
+                return best_stream_url
 
             # 2.5 检查 videoModel.dynamicVideo / playApi (长视频 / 放映厅流)
             dynamic_video = (video.get('videoModel') or {}).get('dynamicVideo') or (video.get('video_model') or {}).get('dynamic_video') or {}
@@ -1082,16 +1105,7 @@ class DouyinParser(BaseParser):
             video_urls = []
             for item in self.data['aweme_list']:
                 video_item = item.get('video') or {}
-                bit_rate_list = video_item.get('bit_rate') or []
-                url = None
-                if bit_rate_list:
-                    for b in bit_rate_list:
-                        if not b.get('is_h265'):
-                            url = self._extract_best_url_from_play_addr(b.get('play_addr'))
-                            if url:
-                                break
-                    if not url and bit_rate_list:
-                        url = self._extract_best_url_from_play_addr(bit_rate_list[0].get('play_addr'))
+                url = self._select_best_video_stream(video_item)
                 if not url:
                     url = self._extract_best_url_from_play_addr(video_item.get('play_addr'))
                 if url:
@@ -1105,16 +1119,7 @@ class DouyinParser(BaseParser):
                 video_urls = []
                 for item in ep_list:
                     video_item = item.get('video') or (item if 'play_addr' in item or 'bit_rate' in item else {})
-                    bit_rate_list = video_item.get('bit_rate') or []
-                    url = None
-                    if bit_rate_list:
-                        for b in bit_rate_list:
-                            if not b.get('is_h265'):
-                                url = self._extract_best_url_from_play_addr(b.get('play_addr'))
-                                if url:
-                                    break
-                        if not url and bit_rate_list:
-                            url = self._extract_best_url_from_play_addr(bit_rate_list[0].get('play_addr'))
+                    url = self._select_best_video_stream(video_item)
                     if not url:
                         dynamic_video = (video_item.get('videoModel') or {}).get('dynamicVideo') or (video_item.get('video_model') or {}).get('dynamic_video') or {}
                         if isinstance(dynamic_video, dict):
