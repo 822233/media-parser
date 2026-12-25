@@ -35,3 +35,8 @@ jobs:
 
       - name: 执行完整回归测试
         run: python -m unittest discover -s tests -v
+
+      - name: 非阻断式验证抖音真实视频样本
+        if: always()
+        continue-on-error: true
+        run: python tests/manual_verify_parsers.py --platform 抖音 --workers 0
