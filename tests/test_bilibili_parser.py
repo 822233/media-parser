@@ -309,7 +309,7 @@ class BilibiliParserTest(unittest.TestCase):
         nav_response = Mock()
         nav_response.raise_for_status = Mock()
         nav_response.json.return_value = {
-            "code": 0,
+            "code": -101,
             "data": {"wbi_img": {
                 "img_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
                 "sub_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
@@ -336,7 +336,7 @@ class BilibiliParserTest(unittest.TestCase):
         nav_response.raise_for_status = Mock()
         filename = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"
         nav_response.json.return_value = {
-            "code": 0,
+            "code": -101,
             "data": {
                 "wbi_img": {
                     "img_url": f"https://i0.hdslb.com/bfs/wbi/{filename}.png",
@@ -369,6 +369,24 @@ class BilibiliParserTest(unittest.TestCase):
         self.assertRegex(params["w_rid"], r"^[0-9a-f]{32}$")
         self.assertIn("wts", params)
         self.assertEqual(play_call.kwargs["timeout"], 10)
+
+    def test_dash_info_falls_back_to_legacy_endpoint_when_wbi_unavailable(self):
+        parser = self.make_parser()
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "code": 0,
+            "data": {"dash": {"video": [{"baseUrl": "https://cdn.example/fallback.m4s"}]}},
+        }
+        parser.session.get = Mock(return_value=response)
+
+        with patch.object(parser, "_sign_wbi_params", side_effect=ValueError("WBI unavailable")):
+            with patch("src.parsers.bilibili_parser.get_platform_cookie", return_value=""):
+                result = parser._fetch_dash_info(1001)
+
+        self.assertEqual(result["dash"]["video"][0]["baseUrl"], "https://cdn.example/fallback.m4s")
+        self.assertEqual(parser.session.get.call_args.args[0], parser.API_PLAYURL)
+        self.assertEqual(parser.session.get.call_args.kwargs["params"]["fnval"], 4048)
 
     def test_wbi_signing_uses_sorted_cleaned_parameters(self):
         parser = self.make_parser()
