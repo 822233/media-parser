@@ -63,6 +63,7 @@ class BilibiliParser(BaseParser):
 
         self.video_info = self._fetch_video_info() if (self.bvid or self.aid) else {}
         self._play_info_by_cid = {}
+        self._dash_info_by_cid = {}
 
     @staticmethod
     def _extract_bvid(url):
@@ -298,6 +299,157 @@ class BilibiliParser(BaseParser):
         play_info = result.get("data") or {}
         self._play_info_by_cid[cid] = play_info
         return play_info
+
+    def _fetch_dash_info(self, cid):
+        """按需获取 B 站 DASH 分轨信息；不改变现有 durl MP4 请求与缓存。"""
+        if not cid:
+            return {}
+        if cid in self._dash_info_by_cid:
+            return self._dash_info_by_cid[cid]
+
+        if self.bangumi_ep_info or self.season_info:
+            try:
+                ep_id = self.bangumi_ep_info.get("id") or self.ep_id
+                params = {
+                    "otype": "json",
+                    "qn": 127,
+                    "fnver": 0,
+                    "fnval": 4048,
+                    "fourk": 1,
+                    "cid": cid,
+                }
+                if ep_id:
+                    params["ep_id"] = ep_id
+                if self.bvid:
+                    params["bvid"] = self.bvid
+                response = self.session.get(
+                    self.API_PGC_PLAYURL,
+                    params=params,
+                    headers=self.headers,
+                    timeout=10,
+                )
+                response.raise_for_status()
+                result = response.json()
+                if result.get("code") == 0:
+                    play_info = result.get("result") or result.get("data") or {}
+                    if play_info.get("dash"):
+                        self._dash_info_by_cid[cid] = play_info
+                        return play_info
+            except (requests.RequestException, ValueError, TypeError) as error:
+                logger.warning("B站 PGC DASH 接口请求失败: %s", error)
+
+        if not self.bvid:
+            self._dash_info_by_cid[cid] = {}
+            return {}
+
+        try:
+            response = self.session.get(
+                self.API_PLAYURL,
+                params={
+                    "otype": "json",
+                    "fnver": 0,
+                    "fnval": 4048,
+                    "player": 3,
+                    "qn": 127,
+                    "bvid": self.bvid,
+                    "cid": cid,
+                    "platform": "html5",
+                    "high_quality": 1,
+                    "fourk": 1,
+                },
+                headers=self.headers,
+                timeout=10,
+            )
+            response.raise_for_status()
+            result = response.json()
+        except (requests.RequestException, ValueError, TypeError) as error:
+            logger.warning("B站 DASH 播放地址请求失败: %s", error)
+            self._dash_info_by_cid[cid] = {}
+            return {}
+
+        play_info = result.get("data") or {} if result.get("code") == 0 else {}
+        self._dash_info_by_cid[cid] = play_info if isinstance(play_info, dict) else {}
+        return self._dash_info_by_cid[cid]
+
+    @staticmethod
+    def _stream_url(stream):
+        if not isinstance(stream, dict):
+            return None
+        return stream.get("baseUrl") or stream.get("base_url") or stream.get("url")
+
+    @staticmethod
+    def _stream_backup_urls(stream):
+        if not isinstance(stream, dict):
+            return []
+        backups = stream.get("backupUrl") or stream.get("backup_url") or stream.get("backup_urls") or []
+        if isinstance(backups, str):
+            backups = [backups]
+        if not isinstance(backups, list):
+            return []
+        return [url for url in backups if isinstance(url, str) and url.strip()]
+
+    def get_video_streams(self):
+        """按需返回首个分 P 的 DASH 视频轨候选；不下载、不合并、不替换 video_url。"""
+        pages = self._get_pages()
+        if not pages:
+            return []
+        play_info = self._fetch_dash_info(pages[0].get("cid"))
+        dash = play_info.get("dash") or {}
+        streams = dash.get("video") or []
+        result, seen = [], set()
+        for item in streams:
+            url = self._stream_url(item)
+            if not isinstance(url, str) or not url.strip() or url in seen:
+                continue
+            seen.add(url)
+            stream = {
+                "url": url,
+                "backup_urls": self._stream_backup_urls(item),
+                "quality_id": item.get("id"),
+                "codecs": item.get("codecs"),
+                "mime_type": item.get("mimeType") or item.get("mime_type"),
+                "width": item.get("width"),
+                "height": item.get("height"),
+                "fps": item.get("frameRate") or item.get("frame_rate"),
+                "bandwidth": item.get("bandwidth"),
+            }
+            result.append({key: value for key, value in stream.items() if value is not None})
+        return result
+
+    def get_audio_streams(self):
+        """按需返回 DASH 普通音频、杜比音频与 FLAC 音频轨候选。"""
+        pages = self._get_pages()
+        if not pages:
+            return []
+        play_info = self._fetch_dash_info(pages[0].get("cid"))
+        dash = play_info.get("dash") or {}
+        groups = [
+            ("standard", dash.get("audio")),
+            ("dolby", (dash.get("dolby") or {}).get("audio") if isinstance(dash.get("dolby"), dict) else None),
+            ("flac", (dash.get("flac") or {}).get("audio") if isinstance(dash.get("flac"), dict) else None),
+        ]
+        result, seen = [], set()
+        for audio_type, items in groups:
+            if isinstance(items, dict):
+                items = [items]
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                url = self._stream_url(item)
+                if not isinstance(url, str) or not url.strip() or url in seen:
+                    continue
+                seen.add(url)
+                stream = {
+                    "url": url,
+                    "backup_urls": self._stream_backup_urls(item),
+                    "audio_type": audio_type,
+                    "quality_id": item.get("id"),
+                    "codecs": item.get("codecs"),
+                    "mime_type": item.get("mimeType") or item.get("mime_type"),
+                    "bandwidth": item.get("bandwidth"),
+                }
+                result.append({key: value for key, value in stream.items() if value is not None})
+        return result
 
     @staticmethod
     def _get_durl(play_info):
