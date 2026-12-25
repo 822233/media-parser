@@ -50,8 +50,8 @@ class XParser(BaseParser):
             return data if isinstance(data, dict) else {}
         except Exception as exc:
             attempt = current_attempt()
-            if attempt and attempt.proxy:
-                attempt.fail_proxy(f"X 平台代理解析失败：{type(exc).__name__}")
+            if attempt and attempt.proxy and _is_proxy_transport_error(exc):
+                attempt.fail_proxy(f"X 平台代理连接失败：{type(exc).__name__}")
             logger.warning("X video extraction failed: %s", exc)
             return {}
 
@@ -91,6 +91,7 @@ class XParser(BaseParser):
             isinstance(direct_url, str)
             and direct_url.startswith(("https://", "http://"))
             and self.data.get("vcodec") != "none"
+            and self.data.get("acodec") != "none"
             and self.data.get("ext") in ("mp4", "webm", "m4v")
         ):
             return direct_url
@@ -130,3 +131,23 @@ class _QuietYtDlpLogger:
 
     def error(self, message):
         logger.warning("yt-dlp: %s", message)
+
+
+def _is_proxy_transport_error(exc):
+    """仅将明确的代理/网络传输故障交给代理池处理，避免误伤有效代理。"""
+    pending = [exc]
+    seen = set()
+    while pending:
+        error = pending.pop()
+        if error is None or id(error) in seen:
+            continue
+        seen.add(id(error))
+        if type(error).__name__ in {"ProxyError", "TransportError"}:
+            return True
+        status = getattr(error, "status", None)
+        if status in (401, 403, 407, 429) or (
+            isinstance(status, int) and status >= 500
+        ):
+            return True
+        pending.extend((getattr(error, "__cause__", None), getattr(error, "__context__", None)))
+    return False
