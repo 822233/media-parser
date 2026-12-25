@@ -80,30 +80,43 @@ def collect_quality_report(parser, platform):
                 "codec": "h265" if str(is_h265 or "0").lower() in ("1", "true", "yes") else "h264",
             })
 
-        dynamic = (video.get("videoModel") or {}).get("dynamicVideo") or (video.get("video_model") or {}).get("dynamic_video") or {}
-        for item in (dynamic.get("dynamic_video_list") or dynamic.get("dynamicVideoList") or []) if isinstance(dynamic, dict) else []:
-            if not isinstance(item, dict):
-                continue
-            meta = item.get("video_meta") or {}
-            url = item.get("main_url") or item.get("backup_url")
-            if url:
-                candidate = dict(meta) if isinstance(meta, dict) else {}
-                candidate.update({
-                    "url": url,
-                    "codec": (meta.get("codec_type") or "unknown").lower() if isinstance(meta, dict) else "unknown",
-                    "bitrate": (meta.get("bitrate") or 0) if isinstance(meta, dict) else 0,
-                })
+        if not candidates:
+            dynamic = (video.get("videoModel") or {}).get("dynamicVideo") or (video.get("video_model") or {}).get("dynamic_video") or {}
+            dynamic_items = (
+                dynamic.get("dynamic_video_list") or dynamic.get("dynamicVideoList") or []
+            ) if isinstance(dynamic, dict) else []
+            for item in dynamic_items:
+                if not isinstance(item, dict):
+                    continue
+                meta = item.get("video_meta") or {}
+                url = item.get("main_url") or item.get("backup_url")
+                if url:
+                    candidate = dict(meta) if isinstance(meta, dict) else {}
+                    candidate.update({
+                        "url": url,
+                        "codec": (meta.get("codec_type") or "unknown").lower() if isinstance(meta, dict) else "unknown",
+                        "bitrate": (meta.get("bitrate") or 0) if isinstance(meta, dict) else 0,
+                    })
+                    candidates.append(candidate)
+
+        if not candidates:
+            for fallback_key in ("play_addr_h264", "play_addr", "play_addr_265"):
+                play_addr = video.get(fallback_key)
+                if not isinstance(play_addr, dict):
+                    continue
+                url = parser._extract_best_url_from_play_addr(play_addr)
+                if not url:
+                    continue
+                candidate = dict(play_addr)
+                candidate["url"] = url
+                candidate["codec"] = "h265" if fallback_key == "play_addr_265" else "h264"
                 candidates.append(candidate)
 
         if not candidates:
             selected_url = parser.get_real_video_url()
             download_addr = video.get("download_addr") or {}
-            play_addr_keys = [
-                key for key in ("play_addr", "play_addr_h264", "play_addr_265")
-                if isinstance(video.get(key), dict)
-            ]
             return (
-                f"未暴露可排序 bit_rate/dynamicVideo 候选；"
+                f"未暴露可排序 bit_rate/dynamicVideo/play_addr 候选；"
                 f"video_keys={sorted(video)}；download_addr_keys={sorted(download_addr) if isinstance(download_addr, dict) else []}；"
                 f"当前地址={'已取得' if selected_url else '缺失'}"
             )
