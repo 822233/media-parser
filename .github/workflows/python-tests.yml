@@ -36,6 +36,21 @@ jobs:
       - name: 执行完整回归测试
         run: python -m unittest discover -s tests -v
 
-      - name: 执行 X 公开视频真实解析验证
-        if: github.event_name == 'workflow_dispatch'
-        run: python tests/manual_verify_parsers.py --platform X --workers 0
+      - name: 验证用户提供的 X 公开视频
+        if: github.event_name == 'pull_request' && github.head_ref == 'feature/x-twitter-parser'
+        timeout-minutes: 3
+        run: |
+          python - <<'PY'
+          import runpy
+
+          verifier = runpy.run_path("tests/manual_verify_parsers.py")
+          case = next(
+              item for item in verifier["load_cases"]()
+              if item.get("platform") == "X"
+              and item.get("url", "").startswith("https://x.com/mshey18/status/1860997281849499797/")
+          )
+          result = verifier["verify_case"](case)
+          print(f"{result[0]} [{result[1]}] {result[2]}: {result[3]}")
+          if result[0] != "PASSED":
+              raise SystemExit(1)
+          PY
