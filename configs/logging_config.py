@@ -1,33 +1,68 @@
 import logging
+import os
 import sys
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 
-# 使用 pathlib 创建目录
-log_path = Path('logs/media_parser.log')
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
-# 配置日志格式
-LOG_FORMAT = '%(asctime)s - %(levelname)s - %(name)s:%(lineno)d - %(message)s'
+log_path = Path("logs/media_parser.log")
+LOG_FORMAT = "%(asctime)s - %(levelname)s - %(name)s:%(lineno)d - %(message)s"
+
+_VALID_LOG_LEVELS = {
+    "DEBUG": logging.DEBUG,
+    "INFO": logging.INFO,
+    "WARNING": logging.WARNING,
+    "WARN": logging.WARNING,
+    "ERROR": logging.ERROR,
+    "CRITICAL": logging.CRITICAL,
+}
+
+
+def _resolve_log_level(raw_level):
+    name = (raw_level or "").strip().upper()
+    if name in _VALID_LOG_LEVELS:
+        return _VALID_LOG_LEVELS[name]
+    if name:
+        sys.stderr.write(f"[Warning] 无效的 LOG_LEVEL={raw_level!r}，已回退为 INFO\\n")
+    return logging.INFO
+
+
+def _resolve_log_to_file(raw_value):
+    value = (raw_value or "").strip().lower()
+    if not value or value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    sys.stderr.write(f"[Warning] 无效的 LOG_TO_FILE={raw_value!r}，已回退为 true\\n")
+    return True
+
 
 handlers = [logging.StreamHandler(sys.stdout)]
-
-try:
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    file_handler = RotatingFileHandler(
-        str(log_path),
-        maxBytes=10 * 1024 * 1024,  # 每个日志文件最大 10MB
-        backupCount=5,              # 保留 5 个备份文件
-        encoding='utf-8'
-    )
-    handlers.append(file_handler)
-except (PermissionError, OSError) as e:
-    sys.stderr.write(f"[Warning] 日志文件无写入权限，已降级为仅控制台日志输出: {e}\n")
+if _resolve_log_to_file(os.getenv("LOG_TO_FILE")):
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        handlers.append(
+            RotatingFileHandler(
+                str(log_path),
+                maxBytes=10 * 1024 * 1024,
+                backupCount=5,
+                encoding="utf-8",
+            )
+        )
+    except (PermissionError, OSError) as error:
+        sys.stderr.write(f"[Warning] 日志文件无写入权限，已降级为仅控制台日志输出: {error}\\n")
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=_resolve_log_level(os.getenv("LOG_LEVEL")),
     format=LOG_FORMAT,
-    handlers=handlers
+    handlers=handlers,
 )
+
 
 def get_logger(name: str) -> logging.Logger:
     """
@@ -36,4 +71,4 @@ def get_logger(name: str) -> logging.Logger:
     from configs.logging_config import get_logger
     logger = get_logger(__name__)
     """
-    return logging.getLogger(f'media_parser.{name}')
+    return logging.getLogger(f"media_parser.{name}")
