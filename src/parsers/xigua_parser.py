@@ -102,13 +102,9 @@ class XiguaParser(DouyinParser):
                 candidate["bitrate"] = item.get("Bitrate") or item.get("bitrate")
                 candidate["quality"] = item.get("Definition") or item.get("definition")
                 candidates.append(candidate)
-            best = select_best_video_candidate(candidates)
-            if best:
-                return best["url"]
-
+            # 合并 VOD 主列表与文章备用列表，避免主列表先返回较低画质而跳过更高清候选。
             article_info = self.data.get("xigua_article_info") or {}
             play_url_list = article_info.get("playUrlList") or []
-            fallback_candidates = []
             for item in play_url_list:
                 if not isinstance(item, dict):
                     continue
@@ -119,8 +115,9 @@ class XiguaParser(DouyinParser):
                 candidate["url"] = url
                 candidate["bitrate"] = item.get("bitrate") or item.get("Bitrate")
                 candidate["quality"] = item.get("definition") or item.get("Definition") or item.get("quality")
-                fallback_candidates.append(candidate)
-            best = select_best_video_candidate(fallback_candidates)
+                candidates.append(candidate)
+
+            best = select_best_video_candidate(candidates)
             if best:
                 return best["url"]
 
