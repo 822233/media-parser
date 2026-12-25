@@ -1,3 +1,4 @@
+import atexit
 import os
 import threading
 from configs.logging_config import get_logger
@@ -109,10 +110,22 @@ class AntiSigner:
             }
             """)
             self._initialized = True
+            atexit.register(self.close)
         except Exception as e:
             logger.error(f"Failed to initialize AntiSigner: {e}")
             self.ctx = None
             self._initialized = False
+
+    def close(self) -> None:
+        """在进程退出前显式释放 V8 上下文。"""
+        with self._lock:
+            context = self.ctx
+            self.ctx = None
+            if context is not None:
+                try:
+                    context.close()
+                except Exception as e:
+                    logger.warning("Failed to close AntiSigner context: %s", e)
 
     def get_anti_content(self) -> str:
         """获取拼多多请求所需的 anti-content 签名 Token。"""
