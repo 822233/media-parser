@@ -127,6 +127,22 @@ COOKIE_REGISTRY = {
         "passive_error_codes": ["KUAISHOU_COOKIE_REQUIRED"],
         "config_hint": "兜底凭据：仅当常规路由触发反爬校验时启用，平时无需配置。",
     },
+    "bilibili": {
+        "platform_name": "哔哩哔哩",
+        "db_keys": ["cookie_bilibili"],
+        "env_keys": ["BILIBILI_COOKIE", "BILI_COOKIE"],
+        "required_fields": [],
+        "optional_fields": ["SESSDATA", "bili_jct"],
+        "severity": "enhanced",
+        "capabilities": [
+            {"name": "常规 MP4 视频", "needs_cookie": False},
+            {"name": "DASH 高清/4K/高帧率分轨", "needs_cookie": True},
+        ],
+        "canary_setting": "canary_bilibili",
+        "log_names": ["哔哩哔哩"],
+        "passive_error_codes": [],
+        "config_hint": "高规格 DASH 视频轨通常需要登录态；推荐配置 SESSDATA，可通过后台或 BILIBILI_COOKIE / BILI_COOKIE 设置。Cookie 仅发送至 B 站官方 API。",
+    },
     "weibo": {
         "platform_name": "微博",
         "db_keys": ["cookie_weibo"],
