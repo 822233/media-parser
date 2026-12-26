@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch, Mock
 
-from tests.verify_media_quality import (
+from verify_media_quality import (
     VerificationError,
     probe_media,
     validate_public_https_url,
@@ -25,13 +25,13 @@ class MediaQualityVerifierTests(unittest.TestCase):
         with self.assertRaisesRegex(VerificationError, "非公网 IP"):
             validate_public_https_url("https://192.168.1.10/video.mp4")
 
-    @patch("tests.verify_media_quality.socket.getaddrinfo")
+    @patch("verify_media_quality.socket.getaddrinfo")
     def test_rejects_hostname_resolving_to_private_ip(self, resolver):
         resolver.return_value = [(None, None, None, None, ("10.0.0.8", 443))]
         with self.assertRaisesRegex(VerificationError, "非公网 IP"):
             validate_public_https_url("https://media.example.test/video.mp4")
 
-    @patch("tests.verify_media_quality.subprocess.run")
+    @patch("verify_media_quality.subprocess.run")
     def test_probe_reports_actual_video_dimensions_and_codec(self, run):
         run.return_value = Mock(
             returncode=0,
