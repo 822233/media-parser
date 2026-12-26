@@ -46,11 +46,19 @@ class MediaQualityVerifierTests(unittest.TestCase):
             returncode=0,
             stdout=json.dumps({
                 "format": {"format_name": "mov,mp4", "duration": "12.5"},
-                "streams": [{
-                    "codec_type": "video", "codec_name": "h264",
-                    "width": 1920, "height": 1080, "pix_fmt": "yuv420p",
-                    "avg_frame_rate": "30/1",
-                }],
+                "streams": [
+                    {
+                        "codec_type": "video", "codec_name": "mjpeg",
+                        "width": 600, "height": 600,
+                        "disposition": {"attached_pic": 1},
+                    },
+                    {
+                        "codec_type": "video", "codec_name": "h264",
+                        "width": 1920, "height": 1080, "pix_fmt": "yuv420p",
+                        "avg_frame_rate": "30/1",
+                        "disposition": {"attached_pic": 0},
+                    },
+                ],
             }),
             stderr="",
         )
@@ -69,6 +77,27 @@ class MediaQualityVerifierTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             media = Path(directory) / "sample.bin"
             media.write_bytes(b"not video")
+            with self.assertRaisesRegex(VerificationError, "没有有效视频流"):
+                probe_media(media)
+
+    @patch("verify_media_quality.subprocess.run")
+    def test_probe_does_not_mistake_attached_cover_for_video(self, run):
+        run.return_value = Mock(
+            returncode=0,
+            stdout=json.dumps({
+                "streams": [
+                    {
+                        "codec_type": "video", "codec_name": "mjpeg",
+                        "width": 600, "height": 600,
+                        "disposition": {"attached_pic": 1},
+                    }
+                ]
+            }),
+            stderr="",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            media = Path(directory) / "cover-only.mp4"
+            media.write_bytes(b"cover")
             with self.assertRaisesRegex(VerificationError, "没有有效视频流"):
                 probe_media(media)
 
