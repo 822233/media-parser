@@ -56,23 +56,26 @@ def _quality_resolution(value):
 
 
 def video_quality_key(candidate):
-    """返回跨平台候选流排序键；竖屏视频按短边识别清晰度。"""
+    """返回跨平台候选流排序键；真实宽高优先于平台清晰度标签。"""
     if not isinstance(candidate, dict):
         return (0, 0, 0, 0, 0, 0, 0)
 
     width = _positive_int(candidate.get("width"))
     height = _positive_int(candidate.get("height"))
-    resolution = min(width, height) if width and height else 0
-    resolution = max(
-        resolution,
-        _quality_resolution(
+    has_actual_dimensions = width > 0 and height > 0
+    pixels = width * height
+
+    # API 的 definition/quality 标签可能陈旧或错误。
+    # 一旦取得完整宽高，就只以实际宽高计算分辨率；标签仅用于缺少宽高时兜底。
+    if has_actual_dimensions:
+        resolution = min(width, height)
+    else:
+        resolution = _quality_resolution(
             candidate.get("quality")
             or candidate.get("definition")
             or candidate.get("qualityLabel")
             or candidate.get("resolution")
-        ),
-    )
-    pixels = width * height
+        )
     rank = _positive_int(candidate.get("rank") or candidate.get("quality_rank"))
     bitrate = _positive_int(
         candidate.get("bit_rate")
