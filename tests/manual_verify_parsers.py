@@ -88,6 +88,13 @@ def collect_quality_report(parser, platform):
         if not detail and getattr(parser, "is_lvdetail", False):
             detail = data.get("episode_info") or {}
         video = detail.get("video") or {}
+        # 图文笔记可能带封面/预览地址，但没有视频码率流；解析器会按图文规则返回 None。
+        # 不应把预览地址当成最终视频候选并报告“选流不一致”。
+        if (
+            (detail.get("images") or detail.get("image_list") or detail.get("media_type") == 2)
+            and not (video.get("bit_rate") or [])
+        ):
+            return "图文作品（无视频码率流）；解析器按图文规则不返回视频地址"
         for item in video.get("bit_rate") or []:
             if not isinstance(item, dict):
                 continue
