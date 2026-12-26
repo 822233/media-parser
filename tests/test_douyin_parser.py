@@ -206,6 +206,44 @@ class DouyinParserTest(unittest.TestCase):
             ["https://cdn.example/episode-hevc-4k.mp4"],
         )
 
+    def test_collection_uri_only_play_addr_uses_default_original_endpoint(self):
+        parser = self.make_parser({
+            "aweme_list": [
+                {"video": {"play_addr": {"uri": "v0300collectionoriginal"}}}
+            ]
+        })
+        parser.is_collection = True
+        parser._build_play_endpoint_url = Mock(
+            return_value="https://cdn.example/collection-original.mp4"
+        )
+
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/collection-original.mp4"],
+        )
+        parser._build_play_endpoint_url.assert_called_once_with(
+            "v0300collectionoriginal", ratio="default"
+        )
+
+    def test_collection_download_addr_is_last_resort(self):
+        parser = self.make_parser({
+            "aweme_list": [
+                {
+                    "video": {
+                        "download_addr": {
+                            "url_list": ["https://cdn.example/collection-fallback.mp4"]
+                        }
+                    }
+                }
+            ]
+        })
+        parser.is_collection = True
+
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/collection-fallback.mp4"],
+        )
+
     def test_h265_fallback_when_no_h264(self):
         data = {
             "aweme_detail": {
