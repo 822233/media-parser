@@ -34,7 +34,7 @@ def _quality_resolution(value):
         return min(_positive_int(dimensions.group(1)), _positive_int(dimensions.group(2)))
 
     # 清晰度标签必须带 p，不能把尺寸字符串中的宽度当作纵向分辨率。
-    match = re.search(r"(?<!\d)(\d{3,4})\s*p(?:\\b|$)", text)
+    match = re.search(r"(?<!\d)(\d{3,4})\s*p(?:\b|$)", text)
     if match:
         return _positive_int(match.group(1))
     if text.strip().isdigit() and 3 <= len(text.strip()) <= 4:
