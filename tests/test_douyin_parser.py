@@ -314,6 +314,42 @@ class DouyinParserTest(unittest.TestCase):
         self.assertEqual(parser.get_video_list(), [])
         self.assertEqual(len(parser.get_image_list()), 1)
 
+    def test_download_addr_audio_is_skipped_before_video_fallback(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [],
+                    "play_addr": {},
+                    "download_addr": {
+                        "url_list": [
+                            "https://cdn.example/ies-music/audio.mp3",
+                            "https://cdn.example/video-fallback.mp4",
+                        ]
+                    },
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/video-fallback.mp4",
+        )
+
+    def test_download_addr_audio_only_does_not_return_audio_as_video(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [],
+                    "play_addr": {},
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/ies-music/audio.mp3"]
+                    },
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertIsNone(parser.get_real_video_url())
+
     def test_audio_fallback_filtered_out(self):
         data = {
             "aweme_detail": {
