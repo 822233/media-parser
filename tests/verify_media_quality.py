@@ -255,14 +255,7 @@ def main():
             selected.append(case)
             counts[platform] += 1
 
-    session = requests.Session()
-    session.trust_env = False
-    results = []
-    try:
-        for case in selected:
-            results.append(verify_case(case, args))
-    finally:
-        session.close()
+    results = [verify_case(case, args) for case in selected]
 
     summary = {}
     for result in results:
