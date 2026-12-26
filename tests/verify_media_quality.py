@@ -73,8 +73,10 @@ def download_bounded(url, session, headers, output_path, max_bytes, timeout, max
     total = 0
     digest = hashlib.sha256()
     safe_headers = dict(headers or {})
+    # 媒体 CDN 与分享页通常不同域；绝不把解析页 Cookie 手工转发给媒体主机。
     safe_headers.pop("Cookie", None)
     safe_headers.pop("cookie", None)
+    session.trust_env = False
 
     for redirect_index in range(max_redirects + 1):
         parsed = validate_public_https_url(current_url)
@@ -82,10 +84,6 @@ def download_bounded(url, session, headers, output_path, max_bytes, timeout, max
         if original_origin is None:
             original_origin = origin
         request_headers = dict(safe_headers)
-        if origin == original_origin and headers:
-            cookie = headers.get("Cookie") or headers.get("cookie")
-            if cookie:
-                request_headers["Cookie"] = cookie
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise VerificationError("下载超过总时间限制")
