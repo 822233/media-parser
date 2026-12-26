@@ -74,9 +74,14 @@ def download_bounded(url, session, headers, output_path, max_bytes, timeout, max
     source_headers = headers or {}
     safe_headers = {
         key: value for key, value in source_headers.items()
-        if key.lower() in {"user-agent", "referer", "accept", "accept-language"}
+        if key.lower() in {"user-agent", "accept", "accept-language"}
     }
-    # 不转发 Cookie、Authorization 或其他会话凭据到媒体 CDN。
+    # 不转发 Cookie、Authorization 或含分享令牌的完整 Referer 到媒体 CDN。
+    referer = next((value for key, value in source_headers.items() if key.lower() == "referer"), None)
+    if referer:
+        referer_url = urlparse(referer)
+        if referer_url.scheme == "https" and referer_url.hostname:
+            safe_headers["Referer"] = f"https://{referer_url.hostname}/"
     session.trust_env = False
 
     for redirect_index in range(max_redirects + 1):
