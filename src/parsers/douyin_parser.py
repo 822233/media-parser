@@ -1115,8 +1115,73 @@ class DouyinParser(BaseParser):
             logger.warning(f"Failed to parse video URL: {e}")
             return None
 
+    def _select_best_video_url_from_item(self, video):
+        """为合集/分集中的单个视频复用统一画质排序规则。"""
+        if not isinstance(video, dict):
+            return None
+
+        candidates = []
+        for item in video.get('bit_rate') or []:
+            if not isinstance(item, dict):
+                continue
+            play_addr = item.get('play_addr')
+            url = self._extract_best_url_from_play_addr(play_addr)
+            if not url:
+                continue
+            candidate = dict(play_addr) if isinstance(play_addr, dict) else {}
+            candidate.update(item)
+            candidate['url'] = url
+            is_h265 = str(item.get('is_h265', 0)).strip().lower() in ('1', 'true', 'yes', 'on')
+            candidate['is_h265'] = is_h265
+            candidate['codec'] = 'h265' if is_h265 else 'h264'
+            candidates.append(candidate)
+
+        best = select_best_video_candidate(candidates)
+        if best:
+            return best['url']
+
+        dynamic_video = (
+            (video.get('videoModel') or {}).get('dynamicVideo')
+            or (video.get('video_model') or {}).get('dynamic_video')
+            or {}
+        )
+        if isinstance(dynamic_video, dict):
+            dynamic_candidates = []
+            for item in dynamic_video.get('dynamic_video_list') or dynamic_video.get('dynamicVideoList') or []:
+                if not isinstance(item, dict):
+                    continue
+                meta = item.get('video_meta') or {}
+                if not isinstance(meta, dict):
+                    meta = {}
+                url = item.get('main_url') or item.get('backup_url')
+                if not url:
+                    continue
+                candidate = dict(meta)
+                candidate['url'] = url
+                candidate['codec'] = meta.get('codec_type') or meta.get('codec')
+                dynamic_candidates.append(candidate)
+            best = select_best_video_candidate(dynamic_candidates)
+            if best:
+                return best['url']
+
+        fallback_candidates = []
+        for key in ('play_addr_h264', 'play_addr', 'play_addr_265'):
+            address = video.get(key)
+            url = self._extract_best_url_from_play_addr(address)
+            if not url:
+                continue
+            candidate = dict(address) if isinstance(address, dict) else {}
+            candidate['url'] = url
+            if key == 'play_addr_h264':
+                candidate['codec'] = 'h264'
+            elif key == 'play_addr_265':
+                candidate['codec'] = 'h265'
+            fallback_candidates.append(candidate)
+        best = select_best_video_candidate(fallback_candidates)
+        return best['url'] if best else None
+
     def get_video_list(self):
-        """获取视频列表（单视频作品返回包含主视频的列表；合集或放映厅返回所有分集视频列表）"""
+        """获取视频列表；合集和分集均按真实画质选择每一集的最佳视频流。"""
         if self.is_music:
             return []
 
@@ -1124,18 +1189,7 @@ class DouyinParser(BaseParser):
             video_urls = []
             for item in self.data['aweme_list']:
                 video_item = item.get('video') or {}
-                bit_rate_list = video_item.get('bit_rate') or []
-                url = None
-                if bit_rate_list:
-                    for b in bit_rate_list:
-                        if not b.get('is_h265'):
-                            url = self._extract_best_url_from_play_addr(b.get('play_addr'))
-                            if url:
-                                break
-                    if not url and bit_rate_list:
-                        url = self._extract_best_url_from_play_addr(bit_rate_list[0].get('play_addr'))
-                if not url:
-                    url = self._extract_best_url_from_play_addr(video_item.get('play_addr'))
+                url = self._select_best_video_url_from_item(video_item)
                 if url:
                     video_urls.append(url)
             if video_urls:
@@ -1147,24 +1201,7 @@ class DouyinParser(BaseParser):
                 video_urls = []
                 for item in ep_list:
                     video_item = item.get('video') or (item if 'play_addr' in item or 'bit_rate' in item else {})
-                    bit_rate_list = video_item.get('bit_rate') or []
-                    url = None
-                    if bit_rate_list:
-                        for b in bit_rate_list:
-                            if not b.get('is_h265'):
-                                url = self._extract_best_url_from_play_addr(b.get('play_addr'))
-                                if url:
-                                    break
-                        if not url and bit_rate_list:
-                            url = self._extract_best_url_from_play_addr(bit_rate_list[0].get('play_addr'))
-                    if not url:
-                        dynamic_video = (video_item.get('videoModel') or {}).get('dynamicVideo') or (video_item.get('video_model') or {}).get('dynamic_video') or {}
-                        if isinstance(dynamic_video, dict):
-                            dyn_list = dynamic_video.get('dynamic_video_list') or dynamic_video.get('dynamicVideoList') or []
-                            if dyn_list:
-                                url = dyn_list[0].get('main_url') or dyn_list[0].get('backup_url')
-                    if not url:
-                        url = self._extract_best_url_from_play_addr(video_item.get('play_addr'))
+                    url = self._select_best_video_url_from_item(video_item)
                     if url:
                         video_urls.append(url)
                 if video_urls:
