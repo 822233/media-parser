@@ -154,6 +154,8 @@ class UrlParserTest(unittest.TestCase):
             ("https://m.baidu.com/sf/v_search?pd=video", "好看视频"),
             ("https://mbd.baidu.com/newspage/data/videolanding?nid=123", "好看视频"),
             ("https://m.douyin.com/share/video/7685345542323834441", "抖音"),
+            ("https://www.rednote.com/explore/123?xsec_token=token", "小红书"),
+            ("https://rednote.com/explore/123", "小红书"),
             ("https://m.toutiao.com/is/669xD9UIQfI/", "今日头条"),
             ("https://www.toutiao.com/video/123/", "今日头条"),
             ("https://qianwen.my.cn/share/chat/e16bbf94a34d4b88acd7ed1214f", "通义千问"),
@@ -321,6 +323,21 @@ class WebFetcherTest(unittest.TestCase):
         with patch("utils.web_fetcher.requests.get", side_effect=responses):
             result = WebFetcher.fetch_redirect_url("https://v.douyin.com/a")
         self.assertEqual(result, "https://www.douyin.com/share/123")
+
+    def test_follows_xiaohongshu_redirect_to_rednote(self):
+        target = (
+            "https://www.rednote.com/explore/123"
+            "?xsec_token=sample-token&xsec_source=pc_share"
+        )
+        with patch(
+            "utils.web_fetcher.requests.get",
+            return_value=self.response(target),
+        ) as get:
+            result = WebFetcher.fetch_redirect_url(
+                "https://www.xiaohongshu.com/discovery/item/123?xsec_token=sample-token"
+            )
+        get.assert_called_once()
+        self.assertEqual(result, target)
 
     def test_rejects_unsupported_target_before_request(self):
         with patch("utils.web_fetcher.requests.get") as get:
