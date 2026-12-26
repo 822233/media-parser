@@ -1,3 +1,4 @@
+import json
 import unittest
 from src.parsers.xiaohongshu_parser import XiaohongshuParser
 
@@ -174,6 +175,73 @@ class XiaohongshuParserTest(unittest.TestCase):
         parser = self._parser_for_final_url("https://www.xiaohongshu.com/404?source=note")
         self.assertNotIn("error_code", parser.terminal_error)
         self.assertIn("删除", parser.terminal_error["detail_msg"])
+
+    def test_prefers_higher_resolution_across_codecs(self):
+        parser = XiaohongshuParser.__new__(XiaohongshuParser)
+        parser.note_data = {
+            "video": {
+                "media": {
+                    "stream": {
+                        "h264": [{
+                            "masterUrl": "https://cdn.example/h264-1080.mp4",
+                            "width": 1920,
+                            "height": 1080,
+                            "videoBitrate": 8000000,
+                        }],
+                        "h265": [{
+                            "masterUrl": "https://cdn.example/hevc-4k.mp4",
+                            "width": 3840,
+                            "height": 2160,
+                            "videoBitrate": 5000000,
+                        }],
+                    }
+                }
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/hevc-4k.mp4")
+
+    def test_media_v2_hd_screencast_does_not_hide_higher_resolution_stream(self):
+        parser = XiaohongshuParser.__new__(XiaohongshuParser)
+        parser.note_data = {
+            "video": {
+                "mediaV2": json.dumps({
+                    "video": {
+                        "opaque1": {
+                            "hd_screencast_stream": "https://cdn.example/screencast-720.mp4",
+                        }
+                    }
+                }),
+                "media": {
+                    "stream": {
+                        "h265": [{
+                            "masterUrl": "https://cdn.example/hevc-4k.mp4",
+                            "width": 3840,
+                            "height": 2160,
+                            "videoBitrate": 5000000,
+                        }]
+                    }
+                }
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/hevc-4k.mp4")
+
+    def test_media_v2_screencast_remains_fallback_without_quality_metadata(self):
+        parser = XiaohongshuParser.__new__(XiaohongshuParser)
+        parser.note_data = {
+            "video": {
+                "mediaV2": json.dumps({
+                    "video": {
+                        "opaque1": {
+                            "hd_screencast_stream": "https://cdn.example/screencast-hd.mp4",
+                        }
+                    }
+                })
+            }
+        }
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/screencast-hd.mp4",
+        )
 
 if __name__ == "__main__":
     unittest.main()
