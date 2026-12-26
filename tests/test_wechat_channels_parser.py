@@ -99,6 +99,46 @@ class WeChatChannelsParserTest(unittest.TestCase):
 
         self.assertEqual(data["video_url"], "https://finder.video.qq.com/video-h265.mp4")
 
+    def test_prefers_higher_resolution_h265_over_h264(self):
+        result = self.feed_response()
+        feed = result["data"]["feedInfo"]
+        feed["h264VideoInfo"] = {
+            "videoUrl": "https://finder.video.qq.com/h264-1080.mp4",
+            "width": 1920,
+            "height": 1080,
+            "bitrate": 8000000,
+        }
+        feed["h265VideoInfo"] = {
+            "videoUrl": "https://finder.video.qq.com/h265-4k.mp4",
+            "width": 3840,
+            "height": 2160,
+            "bitrate": 5000000,
+        }
+
+        data = WeChatChannelsParser._normalize_feed(result)
+
+        self.assertEqual(data["video_url"], "https://finder.video.qq.com/h265-4k.mp4")
+
+    def test_prefers_h264_when_codec_quality_is_equal(self):
+        result = self.feed_response()
+        feed = result["data"]["feedInfo"]
+        feed["h264VideoInfo"] = {
+            "videoUrl": "https://finder.video.qq.com/h264-1080.mp4",
+            "width": 1920,
+            "height": 1080,
+            "bitrate": 5000000,
+        }
+        feed["h265VideoInfo"] = {
+            "videoUrl": "https://finder.video.qq.com/h265-1080.mp4",
+            "width": 1920,
+            "height": 1080,
+            "bitrate": 5000000,
+        }
+
+        data = WeChatChannelsParser._normalize_feed(result)
+
+        self.assertEqual(data["video_url"], "https://finder.video.qq.com/h264-1080.mp4")
+
     def test_normalizes_image_album_and_bgm(self):
         result = {
             "errCode": 0,

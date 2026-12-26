@@ -88,6 +88,97 @@ class KuaishouParserHeadersTest(unittest.TestCase):
             "https://tx-atlas.kuaishou.com/image2.webp"
         ])
 
+    def test_graphql_manifest_selects_highest_resolution_representation(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "GRAPHQL"
+        parser.video_id = "manifest_test"
+        parser.structured_data = {
+            "photo": {
+                "caption": "多档清晰度",
+                "manifest": {
+                    "adaptationSet": [{
+                        "representation": [
+                            {
+                                "id": "h264-1080",
+                                "url": "https://cdn.example/h264-1080.mp4",
+                                "width": 1920,
+                                "height": 1080,
+                                "avgBitrate": 8000,
+                                "videoCodec": "avc",
+                            },
+                            {
+                                "id": "hevc-4k",
+                                "url": "https://cdn.example/hevc-4k.mp4",
+                                "width": 3840,
+                                "height": 2160,
+                                "avgBitrate": 5000,
+                                "videoCodec": "hevc",
+                            },
+                        ]
+                    }]
+                },
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/hevc-4k.mp4")
+
+    def test_graphql_manifest_beats_lower_quality_main_mv_url(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "GRAPHQL"
+        parser.structured_data = {
+            "photo": {
+                "mainMvUrls": [
+                    {"url": "https://cdn.example/main-1080.mp4", "width": 1920, "height": 1080, "bitrate": 9000}
+                ],
+                "manifest": {
+                    "adaptationSet": [{
+                        "representation": [
+                            {
+                                "url": "https://cdn.example/manifest-4k.mp4",
+                                "width": 3840,
+                                "height": 2160,
+                                "avgBitrate": 7000,
+                                "videoCodec": "hevc",
+                            }
+                        ]
+                    }]
+                },
+            }
+        }
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/manifest-4k.mp4",
+        )
+
+    def test_atlas_manifest_beats_lower_quality_main_mv_url(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "ATLAS"
+        parser.video_id = "atlas_quality_test"
+        payload = {
+            "photo": {
+                "mainMvUrls": [
+                    {"url": "https://cdn.example/main-1080.mp4", "width": 1920, "height": 1080}
+                ],
+                "manifest": {
+                    "adaptationSet": [{
+                        "representation": [
+                            {
+                                "url": "https://cdn.example/manifest-4k.mp4",
+                                "width": 3840,
+                                "height": 2160,
+                                "avgBitrate": 7000,
+                                "videoCodec": "hevc",
+                            }
+                        ]
+                    }]
+                },
+            }
+        }
+        with patch.object(parser, "_get_atlas_payload", return_value=payload):
+            self.assertEqual(
+                parser.get_real_video_url(),
+                "https://cdn.example/manifest-4k.mp4",
+            )
+
     def test_blocked_payload_detection(self):
         self.assertTrue(KuaishouParser._is_blocked_payload('{"result": 2}'))
         self.assertTrue(KuaishouParser._is_blocked_payload('{"data": {"result": 400002, "bizName": "ANTICRAWL_DEFAULT"}}'))
@@ -203,6 +294,57 @@ class KuaishouSessionCompatibilityTest(unittest.TestCase):
             parser = KuaishouParser(self.URL)
         self.assertEqual(get.call_count, 2)
         self.assertEqual(parser.get_real_video_url(), 'https://cdn.example/video.mp4')
+
+    def test_video_page_selects_best_apollo_representation(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "VIDEO"
+        parser.video_id = "quality_test"
+        parser.client = {
+            "VisionVideoSetRepresentation:1": {
+                "url": "https://cdn.example/540p.mp4",
+                "width": 960,
+                "height": 540,
+                "bitrate": 1200000,
+            },
+            "VisionVideoSetRepresentation:2": {
+                "url": "https://cdn.example/1080p.mp4",
+                "width": 1920,
+                "height": 1080,
+                "bitrate": 3500000,
+            },
+            "VisionVideoDetailPhoto:quality_test": {
+                "photoUrl": "https://cdn.example/fallback.mp4"
+            },
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/1080p.mp4")
+
+    def test_video_page_preserves_first_representation_without_quality_metadata(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "VIDEO"
+        parser.video_id = "quality_fallback"
+        parser.client = {
+            "VisionVideoSetRepresentation:9": {
+                "url": "https://cdn.example/original-first.mp4",
+            },
+            "VisionVideoSetRepresentation:1": {
+                "url": "https://cdn.example/other.mp4",
+            },
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/original-first.mp4")
+
+    def test_graphql_main_mv_urls_selects_best_metadata_candidate(self):
+        parser = KuaishouParser.__new__(KuaishouParser)
+        parser.page_type = "GRAPHQL"
+        parser.video_id = "quality_test"
+        parser.structured_data = {
+            "photo": {
+                "mainMvUrls": [
+                    {"url": "https://cdn.example/720p.mp4", "width": 1280, "height": 720},
+                    {"url": "https://cdn.example/4k.mp4", "width": 3840, "height": 2160},
+                ],
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/4k.mp4")
 
     def test_get_audio_url_sound_track_and_music(self):
         # 1. 测试 ATLAS / VIDEO 模式下的创作者原声 (soundTrack)

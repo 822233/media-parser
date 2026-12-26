@@ -5,6 +5,7 @@ from src.parsers.base_parser import BaseParser
 from configs.logging_config import get_logger
 from configs.general_constants import USER_AGENT_PC, USER_AGENT_M
 from src.utils.cookie_manager import get_platform_cookie
+from src.utils.video_quality import select_best_video_candidate
 import requests
 
 logger = get_logger(__name__)
@@ -204,7 +205,8 @@ class XiaohongshuParser(BaseParser):
                 else:
                     return f"https://sns-video-bd.xhscdn.com/{origin_key.lstrip('/')}"
 
-            # 2. 优先提取 mediaV2 中的 screencast 原画/高清无水印流
+            # 2. 收集 mediaV2 的 screencast 候选，不提前返回低于 media.stream 的档位。
+            screencast_candidates = []
             media_v2_str = video_info.get('mediaV2')
             if media_v2_str and isinstance(media_v2_str, str):
                 try:
@@ -212,10 +214,10 @@ class XiaohongshuParser(BaseParser):
                     opaque1 = mv2.get('video', {}).get('opaque1', {})
                     hd_screencast = opaque1.get('hd_screencast_stream')
                     if hd_screencast:
-                        return self._ensure_https(hd_screencast)
+                        screencast_candidates.append({"url": self._ensure_https(hd_screencast)})
                     default_screencast = opaque1.get('default_screencast_stream')
                     if default_screencast:
-                        return self._ensure_https(default_screencast)
+                        screencast_candidates.append({"url": self._ensure_https(default_screencast)})
 
                     mv2_consumer = mv2.get('video', {}).get('consumer', {}) or mv2.get('consumer', {})
                     if isinstance(mv2_consumer, dict):
@@ -223,14 +225,13 @@ class XiaohongshuParser(BaseParser):
                         if mv2_origin_key:
                             if mv2_origin_key.startswith(('http://', 'https://')):
                                 return self._ensure_https(mv2_origin_key)
-                            else:
-                                return f"https://sns-video-bd.xhscdn.com/{mv2_origin_key.lstrip('/')}"
+                            return f"https://sns-video-bd.xhscdn.com/{mv2_origin_key.lstrip('/')}"
                 except Exception as e:
                     logger.debug(f"解析 mediaV2 失败: {e}")
 
-            # 3. 检查 h264/h265/av1 中的 stream，优先使用无水印流（如 streamType 258 或 301，或 streamDesc X264_MP4）
+            # 3. 合并 screencast 与 H.264 / H.265 / AV1 候选后统一比较真实画质。
             stream = video_info.get('media', {}).get('stream', {}) or video_info.get('stream', {})
-            unwatermarked_candidates = []
+            unwatermarked_candidates = list(screencast_candidates)
             fallback_candidates = []
 
             for codec in ('h264', 'h265', 'av1'):
@@ -246,18 +247,29 @@ class XiaohongshuParser(BaseParser):
                     clean_url = self._ensure_https(master_url)
                     stream_type = item.get('streamType')
                     stream_desc = item.get('streamDesc', '')
+                    candidate = {
+                        'url': clean_url,
+                        'width': item.get('width'),
+                        'height': item.get('height'),
+                        'fps': item.get('fps'),
+                        'bitrate': item.get('videoBitrate') or item.get('avgBitrate'),
+                        'filesize': item.get('size'),
+                        'codec': codec,
+                    }
 
                     if stream_type in (258, 301) or "X264_MP4" in stream_desc:
-                        unwatermarked_candidates.append(clean_url)
+                        unwatermarked_candidates.append(candidate)
                     elif stream_type not in (259, 309):
-                        unwatermarked_candidates.append(clean_url)
+                        unwatermarked_candidates.append(candidate)
                     else:
-                        fallback_candidates.append(clean_url)
+                        fallback_candidates.append(candidate)
 
-            if unwatermarked_candidates:
-                return unwatermarked_candidates[0]
-            if fallback_candidates:
-                return fallback_candidates[0]
+            best_candidate = select_best_video_candidate(unwatermarked_candidates)
+            if best_candidate:
+                return best_candidate['url']
+            fallback_candidate = select_best_video_candidate(fallback_candidates)
+            if fallback_candidate:
+                return fallback_candidate['url']
             return None
         except Exception as e:
             logger.error(f"获取小红书视频真实地址异常: {e}")

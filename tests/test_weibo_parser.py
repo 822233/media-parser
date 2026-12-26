@@ -141,5 +141,30 @@ class WeiboParserTest(unittest.TestCase):
         self.assertEqual(parser.get_author_info()["avatar"], "https://tvax1.sinaimg.cn/avatar.jpg")
 
 
+    def test_selects_hd_url_from_quality_keyed_url_map(self):
+        parser = WeiboParser.__new__(WeiboParser)
+        parser.post_data = {
+            "urls": {
+                "mp4_360p": "https://cdn.example/video_360p.mp4",
+                "mp4_1080p": "https://cdn.example/video_1080p.mp4",
+            }
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/video_1080p.mp4")
+
+    def test_compares_explicit_hd_field_with_higher_quality_url_map(self):
+        parser = WeiboParser.__new__(WeiboParser)
+        parser.post_data = {
+            "page_info": {
+                "media_info": {
+                    "mp4_hd_url": "https://cdn.example/hd-default.mp4",
+                }
+            },
+            "urls": {
+                "mp4_720p": "https://cdn.example/720p.mp4",
+                "mp4_1080p": "https://cdn.example/1080p.mp4",
+            },
+        }
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/1080p.mp4")
+
 if __name__ == "__main__":
     unittest.main()

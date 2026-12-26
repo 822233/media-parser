@@ -4,6 +4,7 @@ import json
 import random
 from urllib.parse import parse_qs, urlparse
 from src.parsers.base_parser import BaseParser
+from src.utils.video_quality import select_best_video_candidate
 from configs.general_constants import USER_AGENT_PC, USER_AGENT_M
 from configs.logging_config import get_logger
 from src.utils.cookie_manager import get_platform_cookie
@@ -266,28 +267,49 @@ class WeiboParser(BaseParser):
             if live_url:
                 return f"https:{live_url}" if live_url.startswith("//") else live_url
 
-            urls = self.post_data.get("urls", {})
-            if urls:
-                url = next((value for value in urls.values() if value), None)
-                if url:
-                    return f"https:{url}" if url.startswith("//") else url
-
-            # First try m.weibo.cn format
             page_info = self.post_data.get('page_info', {})
-            media_info = page_info.get('media_info', {})
-            
-            url = media_info.get('mp4_hd_url') or media_info.get('mp4_sd_url') or media_info.get('stream_url_hd') or media_info.get('stream_url')
-            if url:
-                return url
-                
+            media_info = page_info.get('media_info', {}) if isinstance(page_info, dict) else {}
+
+            # 合并显式 HD 字段、质量字典和 playback_list，避免某个来源先返回较低档。
+            candidates = []
+            for field in ("mp4_hd_url", "stream_url_hd"):
+                value = media_info.get(field)
+                if isinstance(value, str) and value:
+                    candidates.append({"url": value, "quality": "hd"})
+
+            urls = self.post_data.get("urls", {})
+            if isinstance(urls, dict):
+                candidates.extend(
+                    {"url": value, "quality": key}
+                    for key, value in urls.items()
+                    if isinstance(value, str) and value
+                )
+
             playback_list = media_info.get('playback_list', [])
-            for pb in playback_list:
-                if 'play_info' in pb and pb['play_info'].get('url'):
-                    return pb['play_info']['url']
-                    
-        except Exception:
-            pass
-            
+            if isinstance(playback_list, list):
+                for item in playback_list:
+                    if not isinstance(item, dict):
+                        continue
+                    play_info = item.get('play_info')
+                    if not isinstance(play_info, dict) or not play_info.get('url'):
+                        continue
+                    candidate = dict(play_info)
+                    candidate["url"] = play_info["url"]
+                    candidates.append(candidate)
+
+            best = select_best_video_candidate(candidates)
+            if best:
+                url = best["url"]
+                return f"https:{url}" if url.startswith("//") else url
+
+            # 仅在没有可排序的高清候选时，回退到标清/普通播放地址。
+            url = media_info.get('mp4_sd_url') or media_info.get('stream_url')
+            if url:
+                return f"https:{url}" if url.startswith("//") else url
+
+        except Exception as e:
+            logger.warning("微博视频地址选择失败: %s", e)
+
         return None
 
     def get_title_content(self):

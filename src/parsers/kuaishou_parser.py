@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from utils.web_fetcher import UrlParser
 from src.parsers.base_parser import BaseParser
 from src.utils.cookie_manager import get_platform_cookie
+from src.utils.video_quality import select_best_video_candidate
 from src.utils.parser_transport import report_cookie_required
 from configs.general_constants import USER_AGENT_M, USER_AGENT_PC
 from configs.logging_config import get_logger
@@ -408,58 +409,130 @@ class KuaishouParser(BaseParser):
 
         return "UNKNOWN", {}
 
+    def _select_best_video_representation(self):
+        """比较快手 Apollo 客户端缓存中的全部视频表示层。"""
+        client = getattr(self, "client", {}) or {}
+        if not isinstance(client, dict):
+            return None
+        candidates = []
+        for key, representation in client.items():
+            if not str(key).startswith("VisionVideoSetRepresentation:"):
+                continue
+            if not isinstance(representation, dict):
+                continue
+            url = representation.get("url")
+            if not url:
+                continue
+            candidate = dict(representation)
+            candidate["url"] = self._normalize_url(url)
+            # 缓存键后缀不是公开清晰度字段，不把它猜成画质等级；
+            # 缺少元数据时由 max() 稳定保留原始首项。
+            candidates.append(candidate)
+        best = select_best_video_candidate(candidates)
+        return best.get("url") if best else None
+
+    def _select_best_url_list(self, values):
+        """列表项含清晰度元数据时排序；没有元数据时保持平台原始顺序。"""
+        if not isinstance(values, list):
+            return self._first_url(values)
+        candidates = []
+        for item in values:
+            if isinstance(item, dict) and item.get("url"):
+                candidate = dict(item)
+                candidate["url"] = self._normalize_url(item["url"])
+                candidates.append(candidate)
+        best = select_best_video_candidate(candidates)
+        return best["url"] if best else self._first_url(values)
+
+    def _collect_manifest_candidates(self, manifest):
+        """收集 Manifest 中全部表示层，不在此处提前丢弃质量元数据。"""
+        if not isinstance(manifest, dict):
+            return []
+        candidates = []
+        for adaptation_set in manifest.get("adaptationSet", []):
+            if not isinstance(adaptation_set, dict):
+                continue
+            for representation in adaptation_set.get("representation", []):
+                if not isinstance(representation, dict):
+                    continue
+                backup_urls = representation.get("backupUrl") or []
+                url = representation.get("url") or self._first_url(backup_urls)
+                if not url:
+                    continue
+                candidate = dict(representation)
+                candidate["url"] = self._normalize_url(url)
+                candidate["codec"] = representation.get("videoCodec")
+                candidates.append(candidate)
+        return candidates
+
+    def _collect_url_candidates(self, values):
+        """把 mainMvUrls/photoUrls 等 URL 字段转换成统一候选。"""
+        if isinstance(values, str):
+            values = [values]
+        elif isinstance(values, dict):
+            values = [values]
+        if not isinstance(values, list):
+            return []
+        candidates = []
+        for item in values:
+            if isinstance(item, str):
+                url = item
+                candidate = {}
+            elif isinstance(item, dict):
+                url = item.get("url") or item.get("mainUrl") or item.get("photoUrl")
+                if not url:
+                    url = self._first_url(item.get("backupUrl") or [])
+                candidate = dict(item)
+            else:
+                continue
+            if not url:
+                continue
+            candidate["url"] = self._normalize_url(url)
+            candidates.append(candidate)
+        return candidates
+
+    def _select_best_manifest_url(self, manifest):
+        best = select_best_video_candidate(self._collect_manifest_candidates(manifest))
+        return best.get("url") if best else None
+
     def get_real_video_url(self):
         try:
             if self.page_type == "GRAPHQL":
                 photo = self.structured_data.get("photo", {})
-                video_url = (
-                    self._first_url(photo.get("mainMvUrls"))
-                    or self._normalize_url(photo.get("photoUrl"))
-                )
-                if video_url:
-                    return video_url
-                manifest = photo.get("manifest", {})
-                for adaptation_set in manifest.get("adaptationSet", []):
-                    for representation in adaptation_set.get("representation", []):
-                        backup_urls = representation.get("backupUrl") or []
-                        if backup_urls:
-                            return self._first_url(backup_urls)
-                        rep_url = representation.get("url")
-                        if rep_url:
-                            return self._normalize_url(rep_url)
-                return None
+                candidates = []
+                candidates.extend(self._collect_url_candidates(photo.get("mainMvUrls")))
+                candidates.extend(self._collect_url_candidates(photo.get("photoUrl")))
+                candidates.extend(self._collect_manifest_candidates(photo.get("manifest", {})))
+                best = select_best_video_candidate(candidates)
+                return best.get("url") if best else None
 
             if self.page_type == "VIDEO":
-                # 优先从标准表示层获取
-                video_url = self.client.get('VisionVideoSetRepresentation:1', {}).get('url')
-                # 兜底：直接从 Photo 对象获取
+                # 先比较 Apollo 客户端缓存中的所有清晰度表示层。
+                video_url = self._select_best_video_representation()
+                # 兜底：直接从 Photo 对象获取。
                 if not video_url:
                     photo_key = f"VisionVideoDetailPhoto:{self.video_id}"
-                    video_url = self.client.get(photo_key, {}).get('photoUrl')
-
-                return video_url.replace("\u002F", "/") if video_url else None
+                    photo = self.client.get(photo_key, {})
+                    video_url = self._normalize_url(photo.get('photoUrl')) if isinstance(photo, dict) else None
+                return video_url
 
             payload = self._get_atlas_payload()
             photo = payload.get("photo", {})
-            video_url = (
-                self._first_url(photo.get("mainMvUrls"))
-                or self._first_url(photo.get("photoUrls"))
-            )
-
-            if video_url:
-                return video_url
-
-            manifest = photo.get("manifest", {})
-            for adaptation_set in manifest.get("adaptationSet", []):
+            candidates = []
+            candidates.extend(self._collect_url_candidates(photo.get("mainMvUrls")))
+            candidates.extend(self._collect_url_candidates(photo.get("photoUrls")))
+            candidates.extend(self._collect_manifest_candidates(photo.get("manifest", {})))
+            best = select_best_video_candidate(candidates)
+            if best:
+                return best.get("url")
+            # 兼容仅返回 m3u8Slice 的旧结构，保留原始顺序作为最后回退。
+            for adaptation_set in photo.get("manifest", {}).get("adaptationSet", []):
                 for representation in adaptation_set.get("representation", []):
-                    backup_urls = representation.get("backupUrl") or []
-                    if backup_urls:
-                        return self._first_url(backup_urls)
                     m3u8_slice = representation.get("m3u8Slice")
                     if m3u8_slice and "http" in m3u8_slice:
                         for line in m3u8_slice.splitlines():
                             line = line.strip()
-                            if line.startswith("http://") or line.startswith("https://"):
+                            if line.startswith(("http://", "https://")):
                                 return line
         except Exception as e:
             logger.warning(f"Failed to parse video URL: {e}")

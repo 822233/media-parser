@@ -36,6 +36,8 @@ class DouyinParserTest(unittest.TestCase):
                             "bit_rate": 800000,
                             "is_h265": 0,
                             "play_addr": {
+                                "width": 1280,
+                                "height": 720,
                                 "url_list": [
                                     "http://cdn1.douyin.com/720p_1.mp4",
                                     "http://cdn2.douyin.com/720p_2.mp4",
@@ -47,6 +49,8 @@ class DouyinParserTest(unittest.TestCase):
                             "bit_rate": 3000000,
                             "is_h265": 1,  # H.265 超清
                             "play_addr": {
+                                "width": 1280,
+                                "height": 720,
                                 "url_list": [
                                     "http://origin.douyin.com/hevc_origin.mp4"
                                 ]
@@ -56,6 +60,8 @@ class DouyinParserTest(unittest.TestCase):
                             "bit_rate": 2000000,
                             "is_h265": 0,  # H.264 最高画质
                             "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
                                 "url_list": [
                                     "http://cdn1.douyin.com/1080p_1.mp4",
                                     "http://cdn2.douyin.com/1080p_2.mp4",
@@ -71,6 +77,172 @@ class DouyinParserTest(unittest.TestCase):
         # 应当优先选 H.264 中的最高码率 (2000000)，且优先取 url_list[2] 官方源站 CDN
         self.assertEqual(parser.get_real_video_url(), "http://origin.douyin.com/1080p_origin.mp4")
         self.assertEqual(parser.get_video_list(), ["http://origin.douyin.com/1080p_origin.mp4"])
+
+    def test_h265_4k_beats_h264_1080p_for_actual_quality(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [
+                        {
+                            "bit_rate": 12000000,
+                            "is_h265": 1,
+                            "play_addr": {
+                                "width": 3840,
+                                "height": 2160,
+                                "url_list": ["https://cdn.example/h265-4k.mp4"],
+                            },
+                        },
+                        {
+                            "bit_rate": 6000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h264-1080.mp4"],
+                            },
+                        },
+                    ],
+                },
+            },
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/h265-4k.mp4",
+        )
+
+    def test_h264_wins_only_when_h265_quality_is_equal(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [
+                        {
+                            "bit_rate": 6000000,
+                            "is_h265": 1,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h265-1080.mp4"],
+                            },
+                        },
+                        {
+                            "bit_rate": 6000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h264-1080.mp4"],
+                            },
+                        },
+                    ],
+                },
+            },
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/h264-1080.mp4",
+        )
+
+    def test_collection_uses_best_resolution_across_codecs(self):
+        data = {
+            "aweme_list": [
+                {
+                    "video": {
+                        "bit_rate": [
+                            {
+                                "bit_rate": 1800000,
+                                "is_h265": 0,
+                                "width": 1920,
+                                "height": 1080,
+                                "play_addr": {"url_list": ["https://cdn.example/collection-h264-1080.mp4"]}
+                            },
+                            {
+                                "bit_rate": 2800000,
+                                "is_h265": 1,
+                                "width": 3840,
+                                "height": 2160,
+                                "play_addr": {"url_list": ["https://cdn.example/collection-h265-4k.mp4"]}
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        parser = self.make_parser(data)
+        parser.is_collection = True
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/collection-h265-4k.mp4"],
+        )
+
+    def test_episode_dynamic_video_uses_highest_resolution(self):
+        data = {
+            "episode_list": [
+                {
+                    "video": {
+                        "videoModel": {
+                            "dynamicVideo": {
+                                "dynamic_video_list": [
+                                    {
+                                        "video_meta": {"codec_type": "h264", "width": 1920, "height": 1080, "bitrate": 2500000},
+                                        "main_url": "https://cdn.example/episode-h264-1080.mp4"
+                                    },
+                                    {
+                                        "video_meta": {"codec_type": "hevc", "width": 3840, "height": 2160, "bitrate": 3000000},
+                                        "main_url": "https://cdn.example/episode-hevc-4k.mp4"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        parser = self.make_parser(data)
+        parser.is_lvdetail = True
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/episode-hevc-4k.mp4"],
+        )
+
+    def test_collection_uri_only_play_addr_uses_default_original_endpoint(self):
+        parser = self.make_parser({
+            "aweme_list": [
+                {"video": {"play_addr": {"uri": "v0300collectionoriginal"}}}
+            ]
+        })
+        parser.is_collection = True
+        parser._build_play_endpoint_url = Mock(
+            return_value="https://cdn.example/collection-original.mp4"
+        )
+
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/collection-original.mp4"],
+        )
+        parser._build_play_endpoint_url.assert_called_once_with(
+            "v0300collectionoriginal", ratio="default"
+        )
+
+    def test_collection_download_addr_is_last_resort(self):
+        parser = self.make_parser({
+            "aweme_list": [
+                {
+                    "video": {
+                        "download_addr": {
+                            "url_list": ["https://cdn.example/collection-fallback.mp4"]
+                        }
+                    }
+                }
+            ]
+        })
+        parser.is_collection = True
+
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/collection-fallback.mp4"],
+        )
 
     def test_h265_fallback_when_no_h264(self):
         data = {
@@ -141,6 +313,42 @@ class DouyinParserTest(unittest.TestCase):
         self.assertIsNone(parser.get_real_video_url())
         self.assertEqual(parser.get_video_list(), [])
         self.assertEqual(len(parser.get_image_list()), 1)
+
+    def test_download_addr_audio_is_skipped_before_video_fallback(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [],
+                    "play_addr": {},
+                    "download_addr": {
+                        "url_list": [
+                            "https://cdn.example/ies-music/audio.mp3",
+                            "https://cdn.example/video-fallback.mp4",
+                        ]
+                    },
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(
+            parser.get_real_video_url(),
+            "https://cdn.example/video-fallback.mp4",
+        )
+
+    def test_download_addr_audio_only_does_not_return_audio_as_video(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "bit_rate": [],
+                    "play_addr": {},
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/ies-music/audio.mp3"]
+                    },
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertIsNone(parser.get_real_video_url())
 
     def test_audio_fallback_filtered_out(self):
         data = {
@@ -1020,12 +1228,12 @@ class DouyinParserTest(unittest.TestCase):
         self.assertEqual(images[1], "https://p3.douyinpic.com/static.jpg")
 
     def test_video_download_addr_original_endpoint_and_multi_metric_selection(self):
-        """测试无 bit_rate 时从 download_addr 提取原画端点，以及多分辨率综合仲裁"""
+        """测试无 bit_rate 时从 play_addr URI 提取原片端点，以及多分辨率综合仲裁"""
         data_orig = {
             "aweme_detail": {
                 "desc": "原画端点测试",
                 "video": {
-                    "download_addr": {
+                    "play_addr": {
                         "uri": "v0300fg10000xyz7890"
                     }
                 }
@@ -1064,6 +1272,67 @@ class DouyinParserTest(unittest.TestCase):
         parser_stream = self.make_parser(data_streams)
         # 应当优选 1080p 分辨率流（像素数 1920*1080 > 1280*720）
         self.assertEqual(parser_stream.get_real_video_url(), "http://cdn.douyin.com/1080p.mp4")
+
+    def test_clean_bitrate_stream_precedes_download_addr_original_endpoint(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {"uri": "v0300original4k"},
+                    "bit_rate": [
+                        {
+                            "bit_rate": 8000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/h264-1080.mp4"],
+                            },
+                        },
+                    ],
+                },
+            },
+        }
+        parser = self.make_parser(data)
+        url = parser.get_real_video_url()
+        self.assertEqual(url, "https://cdn.example/h264-1080.mp4")
+
+    def test_download_addr_url_is_only_a_last_resort(self):
+        data = {
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-download.mp4"]
+                    },
+                    "bit_rate": [
+                        {
+                            "bit_rate": 4000000,
+                            "is_h265": 0,
+                            "play_addr": {
+                                "width": 1920,
+                                "height": 1080,
+                                "url_list": ["https://cdn.example/clean-1080.mp4"],
+                            },
+                        }
+                    ],
+                }
+            }
+        }
+        parser = self.make_parser(data)
+        self.assertEqual(parser.get_real_video_url(), "https://cdn.example/clean-1080.mp4")
+
+        fallback = self.make_parser({
+            "aweme_detail": {
+                "video": {
+                    "download_addr": {
+                        "url_list": ["https://cdn.example/watermarked-fallback.mp4"]
+                    }
+                }
+            }
+        })
+        self.assertEqual(
+            fallback.get_real_video_url(),
+            "https://cdn.example/watermarked-fallback.mp4",
+        )
 
     def test_uifid_extracted_and_header_injected(self):
         """测试从 Cookie、纯 hash 或独立环境变量中自动提取 UIFID 并注入到 uifid 请求头"""
@@ -1120,6 +1389,35 @@ class DouyinParserTest(unittest.TestCase):
         self.assertNotIn("fpk", cookie_header)
         self.assertNotIn("x_tt_token", cookie_header)
         self.assertNotIn("sdk_source_info", cookie_header)
+
+    def test_records_uifid_block_for_live_diagnostics(self):
+        parser = DouyinParser.__new__(DouyinParser)
+        parser.headers = {}
+        parser.signer = Mock()
+        parser.signer.get_ms_token.return_value = "mock-token"
+        parser.signer.get_abogus.return_value = "mock-signature"
+        parser.session = Mock()
+        response = Mock()
+        response.status_code = 403
+        response.text = "Blocked by ArgusSecurityPlugin Uifid Not Found"
+        response.headers = {}
+        parser.session.get.return_value = response
+        parser._get_ttwid = Mock(return_value="test-ttwid")
+        parser._get_cookie_header = Mock(return_value="ttwid=test-ttwid")
+        parser._get_uifid = Mock(return_value=None)
+        parser.real_url = "https://www.douyin.com/note/123456"
+        parser._last_api_error = None
+
+        result = parser._request_api_with_retry(
+            "https://www.douyin.com/aweme/v1/web/aweme/detail/?aweme_id=123456",
+            referer="https://www.douyin.com/note/123456",
+            validate=lambda data: bool(data.get("aweme_detail")),
+            max_attempts=1,
+        )
+
+        self.assertIsNone(result)
+        self.assertIn("403", parser._last_api_error)
+        self.assertIn("Uifid Not Found", parser._last_api_error)
 
     def test_sign_secsdk_calculation(self):
         """测试 x-secsdk-web-signature 签名纯算与参数规范化"""

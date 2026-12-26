@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 from configs.logging_config import get_logger
 from src.parser_factory import register_parser
 from src.parsers.douyin_parser import DouyinParser
+from src.utils.video_quality import select_best_video_candidate
 
 logger = get_logger(__name__)
 
@@ -89,18 +90,36 @@ class XiguaParser(DouyinParser):
         if self.data and isinstance(self.data, dict) and "vod_data" in self.data:
             vod_data = self.data.get("vod_data") or {}
             play_list = vod_data.get("PlayInfoList") or []
-            if play_list:
-                # 优先按码率降序选择最高清晰度流
-                valid_streams = [p for p in play_list if isinstance(p, dict) and (p.get("MainPlayUrl") or p.get("BackupPlayUrl"))]
-                if valid_streams:
-                    valid_streams.sort(key=lambda x: x.get("Bitrate", 0), reverse=True)
-                    best = valid_streams[0]
-                    return best.get("MainPlayUrl") or best.get("BackupPlayUrl")
-
+            candidates = []
+            for item in play_list:
+                if not isinstance(item, dict):
+                    continue
+                url = item.get("MainPlayUrl") or item.get("BackupPlayUrl")
+                if not url:
+                    continue
+                candidate = dict(item)
+                candidate["url"] = url
+                candidate["bitrate"] = item.get("Bitrate") or item.get("bitrate")
+                candidate["quality"] = item.get("Definition") or item.get("definition")
+                candidates.append(candidate)
+            # 合并 VOD 主列表与文章备用列表，避免主列表先返回较低画质而跳过更高清候选。
             article_info = self.data.get("xigua_article_info") or {}
             play_url_list = article_info.get("playUrlList") or []
-            if play_url_list:
-                return play_url_list[0].get("mainUrl") or play_url_list[0].get("backupUrl")
+            for item in play_url_list:
+                if not isinstance(item, dict):
+                    continue
+                url = item.get("mainUrl") or item.get("backupUrl")
+                if not url:
+                    continue
+                candidate = dict(item)
+                candidate["url"] = url
+                candidate["bitrate"] = item.get("bitrate") or item.get("Bitrate")
+                candidate["quality"] = item.get("definition") or item.get("Definition") or item.get("quality")
+                candidates.append(candidate)
+
+            best = select_best_video_candidate(candidates)
+            if best:
+                return best["url"]
 
         return super().get_real_video_url()
 
