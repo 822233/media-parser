@@ -65,6 +65,14 @@ def validate_public_https_url(url):
     return parsed
 
 
+def create_media_session():
+    """创建不继承解析器登录态的独立 CDN 会话。"""
+    session = requests.Session()
+    session.trust_env = False
+    session.cookies.clear()
+    return session
+
+
 def download_bounded(url, session, headers, output_path, max_bytes, timeout, max_redirects=5):
     """手动跟随受限 HTTPS 跳转，并按块下载；不会把签名 URL 写入日志。"""
     current_url = url
@@ -203,10 +211,12 @@ def verify_case(case, args):
             return result
         with tempfile.TemporaryDirectory(prefix="media-parser-verify-") as temp_dir:
             media_path = Path(temp_dir) / "sample.media"
-            download_info = download_bounded(
-                video_url, parser.session, parser.headers, media_path,
-                max_bytes=args.max_bytes, timeout=args.timeout,
-            )
+            # 绝不复用 parser.session：它可能携带平台登录 Cookie。
+            with create_media_session() as media_session:
+                download_info = download_bounded(
+                    video_url, media_session, parser.headers, media_path,
+                    max_bytes=args.max_bytes, timeout=args.timeout,
+                )
             result["download"] = download_info
             result["probe"] = probe_media(media_path, ffprobe=args.ffprobe)
             result["downloaded"] = True
