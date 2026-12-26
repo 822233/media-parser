@@ -144,6 +144,68 @@ class DouyinParserTest(unittest.TestCase):
             "https://cdn.example/h264-1080.mp4",
         )
 
+    def test_collection_uses_best_resolution_across_codecs(self):
+        data = {
+            "aweme_list": [
+                {
+                    "video": {
+                        "bit_rate": [
+                            {
+                                "bit_rate": 1800000,
+                                "is_h265": 0,
+                                "width": 1920,
+                                "height": 1080,
+                                "play_addr": {"url_list": ["https://cdn.example/collection-h264-1080.mp4"]}
+                            },
+                            {
+                                "bit_rate": 2800000,
+                                "is_h265": 1,
+                                "width": 3840,
+                                "height": 2160,
+                                "play_addr": {"url_list": ["https://cdn.example/collection-h265-4k.mp4"]}
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        parser = self.make_parser(data)
+        parser.is_collection = True
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/collection-h265-4k.mp4"],
+        )
+
+    def test_episode_dynamic_video_uses_highest_resolution(self):
+        data = {
+            "episode_list": [
+                {
+                    "video": {
+                        "videoModel": {
+                            "dynamicVideo": {
+                                "dynamic_video_list": [
+                                    {
+                                        "video_meta": {"codec_type": "h264", "width": 1920, "height": 1080, "bitrate": 2500000},
+                                        "main_url": "https://cdn.example/episode-h264-1080.mp4"
+                                    },
+                                    {
+                                        "video_meta": {"codec_type": "hevc", "width": 3840, "height": 2160, "bitrate": 3000000},
+                                        "main_url": "https://cdn.example/episode-hevc-4k.mp4"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+        parser = self.make_parser(data)
+        parser.is_lvdetail = True
+        self.assertEqual(
+            parser.get_video_list(),
+            ["https://cdn.example/episode-hevc-4k.mp4"],
+        )
+
     def test_h265_fallback_when_no_h264(self):
         data = {
             "aweme_detail": {
