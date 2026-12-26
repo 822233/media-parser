@@ -68,21 +68,19 @@ def validate_public_https_url(url):
 def download_bounded(url, session, headers, output_path, max_bytes, timeout, max_redirects=5):
     """手动跟随受限 HTTPS 跳转，并按块下载；不会把签名 URL 写入日志。"""
     current_url = url
-    original_origin = None
     deadline = time.monotonic() + timeout
     total = 0
     digest = hashlib.sha256()
-    safe_headers = dict(headers or {})
-    # 媒体 CDN 与分享页通常不同域；绝不把解析页 Cookie 手工转发给媒体主机。
-    safe_headers.pop("Cookie", None)
-    safe_headers.pop("cookie", None)
+    source_headers = headers or {}
+    safe_headers = {
+        key: value for key, value in source_headers.items()
+        if key.lower() in {"user-agent", "referer", "accept", "accept-language"}
+    }
+    # 不转发 Cookie、Authorization 或其他会话凭据到媒体 CDN。
     session.trust_env = False
 
     for redirect_index in range(max_redirects + 1):
         parsed = validate_public_https_url(current_url)
-        origin = (parsed.scheme, parsed.hostname, parsed.port or 443)
-        if original_origin is None:
-            original_origin = origin
         request_headers = dict(safe_headers)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -210,11 +208,13 @@ def verify_case(case, args):
             result["status"] = "PASSED"
         return result
     except Exception as exc:
+        # 不把异常中可能包含的签名 URL、Cookie 或查询参数写入报告。
+        detail = "网络请求失败" if isinstance(exc, requests.RequestException) else "验证步骤发生异常"
         return {
             "status": "UNVERIFIED",
             "platform": platform,
             "pattern": pattern,
-            "reason": f"{type(exc).__name__}: {str(exc)[:300]}",
+            "reason": f"{type(exc).__name__}: {detail}",
         }
 
 
