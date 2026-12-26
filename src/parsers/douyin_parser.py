@@ -1107,8 +1107,16 @@ class DouyinParser(BaseParser):
                 download_urls = download_addr.get('url_list') or download_addr.get('download_url_list') or []
                 if isinstance(download_urls, list):
                     for item in download_urls:
-                        if isinstance(item, str) and item.strip():
-                            return item.strip()
+                        if not isinstance(item, str) or not item.strip():
+                            continue
+                        candidate_url = item.strip()
+                        clean_path = candidate_url.split('?')[0].lower()
+                        if (
+                            clean_path.endswith(('.mp3', '.m4a', '.aac', '.wav'))
+                            or 'ies-music' in candidate_url.lower()
+                        ):
+                            continue
+                        return candidate_url
 
             return None
         except Exception as e:
