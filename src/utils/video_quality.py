@@ -76,7 +76,6 @@ def video_quality_key(candidate):
             or candidate.get("qualityLabel")
             or candidate.get("resolution")
         )
-
     rank = _positive_int(candidate.get("rank") or candidate.get("quality_rank"))
     bitrate = _positive_int(
         candidate.get("bit_rate")
