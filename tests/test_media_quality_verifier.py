@@ -7,12 +7,21 @@ from unittest.mock import patch, Mock
 
 from verify_media_quality import (
     VerificationError,
+    create_media_session,
     probe_media,
     validate_public_https_url,
 )
 
 
 class MediaQualityVerifierTests(unittest.TestCase):
+    def test_media_session_does_not_inherit_parser_cookies(self):
+        session = create_media_session()
+        try:
+            self.assertFalse(session.trust_env)
+            self.assertEqual(list(session.cookies), [])
+        finally:
+            session.close()
+
     def test_rejects_plain_http(self):
         with self.assertRaisesRegex(VerificationError, "不是 HTTPS"):
             validate_public_https_url("http://cdn.example.com/video.mp4")
