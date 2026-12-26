@@ -23,6 +23,7 @@ def without_platform_cookies():
 PLATFORM_COOKIE_ALIASES = {
     "xhs": ["XIAOHONGSHU_COOKIE", "XHS_COOKIE"],
     "xiaohongshu": ["XIAOHONGSHU_COOKIE", "XHS_COOKIE"],
+    "rednote": ["REDNOTE_COOKIE"],
     "pinduoduo": ["PINDUODUO_COOKIE", "PDD_COOKIE"],
     "douyin": ["DOUYIN_COOKIE", "DY_COOKIE"],
     "yuanbao": ["YUANBAO_COOKIE", "WECHAT_CHANNELS_COOKIE"],
