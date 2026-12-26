@@ -1167,6 +1167,14 @@ class DouyinParser(BaseParser):
         fallback_candidates = []
         for key in ('play_addr_h264', 'play_addr', 'play_addr_265'):
             address = video.get(key)
+            if (
+                key == 'play_addr'
+                and isinstance(address, dict)
+                and not (address.get('url_list') or address.get('download_url_list'))
+                and address.get('uri')
+            ):
+                # 只有 URI 时使用与单视频一致的 ratio=default 原片端点。
+                continue
             url = self._extract_best_url_from_play_addr(address)
             if not url:
                 continue
@@ -1178,7 +1186,35 @@ class DouyinParser(BaseParser):
                 candidate['codec'] = 'h265'
             fallback_candidates.append(candidate)
         best = select_best_video_candidate(fallback_candidates)
-        return best['url'] if best else None
+        if best:
+            return best['url']
+
+        # 合集/分集与单视频保持一致：无转码直链时请求上传原片档。
+        play_addr = video.get('play_addr')
+        play_uri = play_addr.get('uri') if isinstance(play_addr, dict) else None
+        if (
+            isinstance(play_uri, str)
+            and play_uri.strip()
+            and not play_uri.strip().lower().startswith('http')
+            and 'mp3' not in play_uri.lower()
+        ):
+            original_url = self._build_play_endpoint_url(play_uri.strip(), ratio='default')
+            if original_url:
+                return original_url
+
+        # download_addr 仅作为末级兼容回退，避免覆盖已知无水印播放流。
+        download_addr = video.get('download_addr')
+        if isinstance(download_addr, dict):
+            download_urls = download_addr.get('url_list') or download_addr.get('download_url_list') or []
+            if isinstance(download_urls, list):
+                for item in download_urls:
+                    if isinstance(item, str) and item.strip():
+                        candidate_url = item.strip()
+                        clean_path = candidate_url.split('?')[0].lower()
+                        if clean_path.endswith(('.mp3', '.m4a', '.aac', '.wav')) or 'ies-music' in candidate_url:
+                            continue
+                        return candidate_url
+        return None
 
     def get_video_list(self):
         """获取视频列表；合集和分集均按真实画质选择每一集的最佳视频流。"""
