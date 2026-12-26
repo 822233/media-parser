@@ -54,7 +54,7 @@ class MediaQualityVerifierTests(unittest.TestCase):
         self.assertEqual(result["codec"], "h264")
         self.assertEqual(result["file_size_bytes"], 5)
 
-    @patch("tests.verify_media_quality.subprocess.run")
+    @patch("verify_media_quality.subprocess.run")
     def test_probe_rejects_file_without_video_stream(self, run):
         run.return_value = Mock(returncode=0, stdout='{"streams":[]}', stderr="")
         with tempfile.TemporaryDirectory() as directory:
