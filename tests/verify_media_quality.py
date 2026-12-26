@@ -145,7 +145,8 @@ def probe_media(path, ffprobe="ffprobe", timeout=25):
     command = [
         ffprobe, "-v", "error", "-show_entries",
         "format=duration,size,format_name:stream=codec_type,codec_name,width,height,"
-        "avg_frame_rate,r_frame_rate,bit_rate,pix_fmt,color_transfer,color_primaries,color_space",
+        "avg_frame_rate,r_frame_rate,bit_rate,pix_fmt,color_transfer,color_primaries,color_space:"
+        "stream_disposition=attached_pic",
         "-of", "json", str(path),
     ]
     try:
@@ -161,7 +162,15 @@ def probe_media(path, ffprobe="ffprobe", timeout=25):
     except (TypeError, ValueError) as exc:
         raise VerificationError("ffprobe 返回了无效 JSON") from exc
     streams = data.get("streams") or []
-    video = next((item for item in streams if item.get("codec_type") == "video"), None)
+    # MP4/MOV 可能先列出封面图（attached_pic）；不能把封面尺寸当成视频分辨率。
+    video = next(
+        (
+            item for item in streams
+            if item.get("codec_type") == "video"
+            and not (item.get("disposition") or {}).get("attached_pic")
+        ),
+        None,
+    )
     if not video or not video.get("width") or not video.get("height"):
         raise VerificationError("文件中没有有效视频流或缺少真实宽高")
     return {
