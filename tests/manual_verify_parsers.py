@@ -20,6 +20,33 @@ from utils.web_fetcher import UrlParser, WebFetcher
 SAMPLES_PATH = Path(__file__).with_name("live_parser_samples.json")
 
 
+def _normalize_quality_url(url):
+    """归一化媒体 URL 的协议与主机大小写，避免把 // CDN 地址误判为不同流。"""
+    if not isinstance(url, str) or not url.strip():
+        return None
+    from urllib.parse import urlsplit
+
+    value = url.strip()
+    if value.startswith("//"):
+        value = "https:" + value
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return value
+        port = parsed.port
+        host = parsed.hostname.lower()
+        if port and not ((parsed.scheme == "http" and port == 80) or (parsed.scheme == "https" and port == 443)):
+            host = f"{host}:{port}"
+        return (host, parsed.path, parsed.query)
+    except ValueError:
+        return value
+
+
+def _quality_urls_match(left, right):
+    normalized_left = _normalize_quality_url(left)
+    return normalized_left is not None and normalized_left == _normalize_quality_url(right)
+
+
 def load_cases():
     return json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))["cases"]
 
@@ -267,10 +294,17 @@ def collect_quality_report(parser, platform):
     codec = best.get("codec") or ("h265" if h265_flag else "h264" if "is_h265" in best else "未知编码")
     bitrate = best.get("bit_rate") or best.get("bitrate") or best.get("Bitrate") or 0
     selected_url = parser.get_real_video_url()
-    matched = best.get("url") == selected_url
-    play_addr = video.get("play_addr") if platform == "抖音" else None
-    play_uri = play_addr.get("uri") if isinstance(play_addr, dict) else None
-    selected_play_uri = bool(play_uri and selected_url and str(play_uri) in selected_url)
+    matched = _quality_urls_match(best.get("url"), selected_url)
+    selected_play_uris = []
+    if platform == "抖音":
+        for address_key in ("play_addr", "play_addr_h264", "play_addr_265"):
+            address = video.get(address_key)
+            uri = address.get("uri") if isinstance(address, dict) else None
+            if isinstance(uri, str) and uri.strip():
+                selected_play_uris.append(uri.strip())
+    selected_play_uri = bool(
+        selected_url and any(uri in selected_url for uri in selected_play_uris)
+    )
     download_addr = video.get("download_addr") if platform == "抖音" else None
     download_urls = download_addr.get("url_list") or download_addr.get("download_url_list") or [] if isinstance(download_addr, dict) else []
     download_urls = [item for item in download_urls if isinstance(item, str) and item.strip()] if isinstance(download_urls, list) else []
