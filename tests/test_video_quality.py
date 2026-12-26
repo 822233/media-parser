@@ -30,6 +30,20 @@ class VideoQualitySelectionTest(unittest.TestCase):
         ]
         self.assertEqual(select_best_video_candidate(candidates)["url"], "1080p")
 
+    def test_actual_dimensions_override_stale_higher_quality_label(self):
+        candidates = [
+            {"url": "mislabelled-1080p", "width": 640, "height": 360, "definition": "1080p", "bitrate": 12_000_000},
+            {"url": "actual-720p", "width": 1280, "height": 720, "definition": "720p", "bitrate": 2_000_000},
+        ]
+        self.assertEqual(select_best_video_candidate(candidates)["url"], "actual-720p")
+
+    def test_actual_dimensions_override_stale_lower_quality_label(self):
+        candidates = [
+            {"url": "actual-1080p", "width": 1920, "height": 1080, "definition": "720p", "bitrate": 1_000_000},
+            {"url": "actual-720p", "width": 1280, "height": 720, "definition": "1080p", "bitrate": 20_000_000},
+        ]
+        self.assertEqual(select_best_video_candidate(candidates)["url"], "actual-1080p")
+
     def test_string_zero_h265_flag_does_not_disable_h264_preference(self):
         candidates = [
             {"url": "hevc", "width": 1920, "height": 1080, "bitrate": 4000000, "codec": "hevc", "is_h265": "1"},
